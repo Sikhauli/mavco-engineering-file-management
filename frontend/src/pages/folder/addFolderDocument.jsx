@@ -33,6 +33,7 @@ function AddFolderDocument({ open, handleOpen, currentUser, folderDatas, fetchFo
       };
     });
   };
+  
   const submitDocument = (e) => {
     e.preventDefault();
     dispatch(showLoading());

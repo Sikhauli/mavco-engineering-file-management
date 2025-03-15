@@ -124,7 +124,9 @@ const getPostsController = async (req, res) => {
 const getFolderFilesController = async (req, res) => {
   try {
     const { folder } = req.query
-    const posts = await Upload.find({folder: folder}).sort({ created: -1 })
+    const posts = await Upload.find({folder: folder})
+        .sort({ created: -1 })
+        .populate('editor');
     
     // Attach image URL to each post asynchronously
     const postsWithImageUrl = await Promise.all(posts.map(async (post) => {

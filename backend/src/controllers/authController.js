@@ -104,12 +104,6 @@ const registerUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check if user already exists
-    // const existingUser = await documentExists(res, email, User);
-    // console.log("existingUser :", existingUser)
-    // if (existingUser) {
-    //   return res.status(400).send("User already exists with this email.");
-    // }
 
     // Hash the password
     const salt = await bcrypt.genSalt(BCRYPT_SALT);

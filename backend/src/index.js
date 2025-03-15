@@ -36,7 +36,7 @@ app.use(cookieParser());
 app.use("/api/uploads", express.static("./src/uploads")); //for accessing images
 app.use(
   cors({
-    origin: ['https://mavco-preview.netlify.app', 'http://localhost:5173'],
+    origin: ['https://mavco-previews.netlify.app', 'http://localhost:5173'],
     credentials: true,
   })
 );

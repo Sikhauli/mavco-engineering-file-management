@@ -1,0 +1,211 @@
+// icons imports
+import axios from "axios";
+
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/";
+
+export const COMPANY_NAME = "Mavco Engineering";
+
+export const GOOGLE_MAPS_LIBRARIES = ["places"];
+
+export const API = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+});
+
+export const AUTH_ENDPOINTS = {
+  login: "auth/login",
+  emailVerification: "auth/email-verification",
+  logout: "auth/logout",
+  forgotPassword: "auth/forgot-password",
+  authenticate: "/auth/authenticate",
+};
+
+export const USER_ENDPOINTS = {
+  get: "users/",
+  update: "/users/",
+  delete: "/users/",
+  onbording: "/users/onbording",
+  invite: "/users/invite",
+  companyUsers: "/users/company-users",
+};
+
+export const FOLDER_ENDPOINTS = {
+  get: "folder/",
+  update: "/folder/",
+  delete: "/folder/",
+  add: "/folder/add",
+};
+
+export const UPLOAD_ENDPOINTS = {
+  get: "upload/",
+  update: "/upload/",
+  delete: "/upload/",
+  add: "/upload/add",
+  folder: "/upload/add-to-folder",
+  folder_files: "/upload/folder_files",
+  download: "/upload/get-presigned-url"
+};
+
+{/* ********************************* */}
+
+export const USER_PERMISSIONS = [
+  "FULL-ACCESS",
+  "READ-WRITE",
+  "READ-ONLY",
+];
+
+export const USER_TYPES = [
+  "EMPLOYEE",
+  "ADMIN",
+  "SUPER-ADMIN",
+];
+
+export const USER_STATUS = [
+  "ACTIVE",
+  "PENDING",
+  "BLOCKED",
+];
+
+export const getAxiosError = (error) => {
+  if (error.response) {
+    // The request was made and the server responded with a status code
+    // that falls out of the range of 2xx
+
+    return error.response.data;
+  } else if (error.request) {
+    // The request was made but no response was received
+    // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
+    // http.ClientRequest in node.js
+    return error.request.data;
+  } else {
+    console.error(error);
+    return "Internal error occured!";
+    // return error.message;
+  }
+};
+
+export const dataGridStyle = (theme) => {
+  return {
+    ".MuiDataGrid-columnSeparator": {
+      display: "none",
+    },
+    "&.MuiDataGrid-root": {
+      color: theme === "dark" ? "#a1a1aa" : "inherit",
+      border: "none",
+      "*::-webkit-scrollbar": {
+        width: 5,
+        height: 5,
+      },
+      "*::-webkit-scrollbar-track": {
+        // "-webkit-box-shadow": "inset 0 0 6px rgba(0,0,0,0.00)",
+      },
+      "*::-webkit-scrollbar-thumb": {
+        backgroundColor: theme === "dark" ? "#52525b" : "#cecece",
+        borderRadius: 12,
+      },
+    },
+    "& .MuiDataGrid-columnHeaders": {
+      // color: ,
+      // borderColor: ,
+      backgroundColor: theme === "dark" ? "#101013" : "#d4d4d8",
+      borderColor: "transparent",
+      textTransform: "uppercase",
+      paddingX: 1,
+    },
+    "& .MuiDataGrid-columnHeaderTitle": {
+      fontWeight: 700,
+    },
+    "& .MuiDataGrid-cell": {
+      borderBottomColor: theme === "dark" ? "#27272a" : "#f2f2f2",
+    },
+    "& .MuiDataGrid-row": {
+      // borderRadius: 2,
+      transition: "ease-in-out 0.3s",
+      paddingX: 1,
+
+      "&:nth-child(even)": {
+        // backgroundColor: ,
+      },
+      "&:hover": {
+        // background:,
+        // color:
+      },
+    },
+  };
+};
+export const isPermitted = (currentUser) => {
+  const temp = currentUser?.permission === "READ-ONLY";
+  return temp;
+};
+
+export const isAdmin = (currentUser) => {
+  const temp =
+    currentUser?.type === "ADMIN" && currentUser?.permission === "READ-WRITE";
+  return temp;
+};
+
+export const isSuperUser = (currentUser) => {
+  const temp = currentUser?.permission === "FULL-ACCESS";
+  return temp;
+};
+
+export const reactSelectStyle = (currentTheme) => {
+  return {
+    container: (styles, state) => ({
+      ...styles,
+      padding: 0,
+    }),
+    valueContainer: (styles, state) => ({
+      ...styles,
+      height: "2.25rem",
+      padding: "0 1.25rem",
+    }),
+    control: (styles, state) => ({
+      ...styles,
+      borderRadius: "0.75rem",
+      backgroundColor: "transparent",
+      "&:hover": {
+        border: `0.0625rem solid ${getThemeColor(currentTheme)}`,
+      },
+    }),
+    multiValueRemove: (styles, state) => ({
+      ...styles,
+      borderRadius: "50%",
+    }),
+    multiValue: (styles, state) => ({
+      ...styles,
+      // backgroundColor: "#edf2f6",
+      // fontSize: "14px",
+      // padding: "0.25rem",
+      borderRadius: "0.75rem",
+    }),
+    // singleValue: (styles, state) => ({
+    //   ...styles,
+    //   // backgroundColor: "#edf2f6",
+    //   fontSize: "14px",
+    //   padding: "8px",
+    //   borderRadius: "1rem",
+    // }),
+    option: (styles, state) => ({
+      ...styles,
+      "&:first-child": {
+        borderRadius: "0.75rem 0.75rem 0 0",
+      },
+      "&:last-child": {
+        borderRadius: "0 0 0.75rem 0.75rem",
+      },
+    }),
+    menuList: (provided, state) => ({
+      ...provided,
+      borderRadius: "0.75rem",
+      border: "none",
+      padding: 0,
+    }),
+    menu: (provided, state) => ({
+      ...provided,
+      borderRadius: "0.75rem",
+      border: "none",
+      padding: 0,
+    }),
+  };
+};

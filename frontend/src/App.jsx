@@ -1,0 +1,90 @@
+import {
+  createBrowserRouter,
+  RouterProvider,
+  redirect,
+  Navigate
+} from "react-router-dom";
+import React, { Suspense } from 'react'
+import { useSelector } from "react-redux";
+import { SnackbarProvider } from "notistack";
+import { Circles } from "react-loading-icons";
+
+
+// ============= components ==============
+import ErrorPage from "./pages/ErrorPage/error";
+import Signin from "./pages/auth/SignIn";
+import Register from "./pages/auth/SignUp";
+import Files from "./pages/documents"
+import Folder from "./pages/folder"
+import DocsLayout from "./pages/DocsLayout"
+
+const LoadingScreen = () => {
+  return (
+    <div
+      className={`fixed top-0 left-0 right-0 bottom-0 z-[10000] flex items-center justify-center backdrop-blur-sm bg-black/10`}
+    >
+      <Circles fill="#006FEE" height="3rem" speed={2} />
+    </div>
+  );
+};
+
+
+const homeLoader = async () => {
+  return redirect("/auth/signin");
+};
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    loader: homeLoader,
+    errorElement: <ErrorPage />,
+  },
+  {
+    path: "auth",
+    children: [
+      {
+        path: "signin",
+        element: <Signin />,
+      },
+      {
+        path: "onboarding",
+        element: <Register />,
+      },
+      // {
+      //   path: "forgot-password",
+      //   element: <ForgotPassword />,
+      // },
+    ],
+  },
+  {
+    path: "docs",
+    element: <DocsLayout />,
+    children: [
+      {
+        path: "management",
+        element: <Files />,
+      },
+      {
+        path: "folder/:id",
+        element: <Folder />,
+      },
+    ],
+  },
+]);
+
+function App() {
+  const loading = useSelector((state) => state.loading.value);
+
+  return (
+    <SnackbarProvider maxSnack={3}>
+      <div className={``}>
+        <Suspense fallback={<LoadingScreen />}> 
+          <RouterProvider router={router} />
+          {loading && <LoadingScreen />}
+        </Suspense>
+      </div>
+    </SnackbarProvider>
+  );
+}
+
+export default App;

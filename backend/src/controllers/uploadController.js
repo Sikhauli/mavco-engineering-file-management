@@ -1,0 +1,201 @@
+const Upload = require('../models/uploadModel')
+const Folder = require("../models/folderModel")
+const { upload, processImage } = require('../services/fileUploadService')
+const { uploadToS3, deleteFromS3, generateSignedUrl } = require('../services/s3Service');
+const { routeErrors, documentExists } = require("../helpers/helper");
+const crypto = require('crypto');
+
+// Helper function to generate file names
+const generateFileName = (bytes = 32) => crypto.randomBytes(bytes).toString('hex');
+
+const uploadForCompanyController = async (req, res) => {
+    const files = req.files; 
+    const editor = req.body.editor;
+    const uploadedFiles = []; 
+  
+    if (!files || files.length === 0) {
+      return res.status(400).send('No files uploaded.');
+    }
+  
+    try {
+      const uploadPromises = files.map(async (file) => {
+        const fileBuffer = file.buffer;
+        const originalFileName = file.originalname;
+        const fileName = generateFileName(); 
+  
+        let processedFileBuffer = fileBuffer;
+        if (file.mimetype.startsWith('image/')) {
+          processedFileBuffer = await processImage(file.buffer);
+        }
+  
+        const post = new Upload({
+          imageName: fileName,
+          originalFileName: originalFileName,
+          editor: editor,
+        });
+  
+        await post.save();
+        uploadedFiles.push(post);
+  
+        uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
+        
+      });
+    
+      await Promise.all(uploadPromises);
+  
+      res.status(201).json(uploadedFiles);
+
+    } catch (err) {
+      console.error(err);
+      routeErrors(res, err, "Error uploading!");
+    }
+  };
+    
+const uploadToFolderController = async (req, res) => {
+
+    const files = req.files; 
+    const editor = req.body.editor;
+    const folder = req.body.folder;
+    const uploadedFiles = []; 
+
+    if (!files || files.length === 0) {
+      return res.status(400).send('No files uploaded.');
+    }
+
+    const folderExists = await documentExists(res, folder, Folder);
+    if (!folderExists) return routeErrors(res, "", "Folder does not exist.");
+    
+    try {
+      const uploadPromises = files.map(async (file) => {
+        const fileBuffer = file.buffer;
+        const originalFileName = file.originalname;
+        const fileName = generateFileName(); 
+  
+        let processedFileBuffer = fileBuffer;
+        if (file.mimetype.startsWith('image/')) {
+          processedFileBuffer = await processImage(file.buffer);
+        }
+  
+        const post = new Upload({
+          imageName: fileName,
+          originalFileName: originalFileName,
+          editor: editor,
+          folder: folderExists?._id,
+        });
+  
+        await post.save();
+        uploadedFiles.push(post);
+  
+        uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName, folderExists.title)
+        
+      });
+    
+      await Promise.all(uploadPromises);
+  
+      res.status(201).json(uploadedFiles);
+
+    } catch (err) {
+      console.error(err);
+      routeErrors(res, err, "Error uploading!");
+    }
+  };
+
+const getPostsController = async (req, res) => {
+  try {
+    const posts = await Upload.find({ 
+      $or: [{ folder: null }, { folder: { $exists: false } }]
+    })
+    .sort({ created: -1 })
+    .populate('editor');
+
+    // Attach image URL to each post asynchronously
+    const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
+        const imageUrl = await generateSignedUrl(post.imageName);
+        post.imageUrl = imageUrl;
+        return post;
+    }));
+
+    res.status(200).json(postsWithImageUrl);
+  } catch (err) {
+    routeErrors(res, err, "Error fetching files"); 
+  }
+};
+
+const getFolderFilesController = async (req, res) => {
+  try {
+    const { folder } = req.query
+    const posts = await Upload.find({folder: folder}).sort({ created: -1 })
+    
+    // Attach image URL to each post asynchronously
+    const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
+        const imageUrl = await generateSignedUrl(post.imageName);
+        post.imageUrl = imageUrl;
+        return post;
+    }));
+
+    res.status(200).json(postsWithImageUrl);
+  } catch (err) {
+    routeErrors(res, err, "Error fetching files"); 
+  }
+};
+
+const deletePostController = async (req, res) => {
+  const id = req.params.id;
+
+  try {
+    const post = await Upload.findByIdAndDelete(id);
+    if (post) {
+      // Delete image from S3
+      await deleteFromS3(post.imageName);
+      res.status(200).json(post);
+    } else {
+      res.status(404).send('Post not found');
+    }
+  } catch (err) {
+    routeErrors(res, err, "Error deleting files"); 
+  }
+};
+
+const updateFileController = async (req, res) => {
+  try {
+    const file = await documentExists(res, req.params.id, Upload);
+    if (!file) return;
+
+    const updatedFile = await Upload.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    res.send(updatedFile);
+  } catch (error) {
+    routeErrors(res, error, "Unable to update file!");
+  }
+};
+
+const getPresignedUrl = async (req, res) => {
+  try {
+    const { fileName } = req.query;
+    
+    if (!fileName) {
+      return res.status(400).json({ message: "File name is required" });
+    }
+
+    const presignedUrl = await generateSignedUrl(fileName);
+    
+    return res.status(200).json({ presignedUrl });
+  } catch (error) {
+    console.error("Error generating pre-signed URL:", error);
+    return res.status(500).json({ message: "Failed to generate pre-signed URL" });
+  }
+};
+
+
+module.exports = {
+    uploadForCompanyController,
+    getPostsController, 
+    deletePostController,
+    updateFileController,
+    uploadToFolderController,
+    getFolderFilesController,
+    getPresignedUrl
+};

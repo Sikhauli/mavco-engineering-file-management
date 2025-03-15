@@ -1,0 +1,36 @@
+const COOKIE_MAX_AGE = 1000 * 60 * 60; //1h
+
+const BCRYPT_SALT = 10;
+const MAX_LOGIN_ATTEMPTS = 4;
+const MAX_CONFIRM_EMAIL_ATTEMPTS = 5;
+
+const USERS = {
+  ADMIN: "ADMIN",
+  SUPER_ADMIN: "SUPER ADMIN",
+  EMPLOYEE: "EMPLOYEE"
+};
+
+/*
+handling file paths in the upload folder
+ <<<<<DON'T FORGET TO ADD '/' AT THE END OF THE STRING>>>>>
+ */
+
+const FILE_STORAGE_PATH = {
+  avatar: "image/",
+};
+
+const ADMIN_PERMISSIONS = {
+  FULL_ACCESS: "FULL-ACCESS",
+  READ_WRITE: "READ-WRITE",
+  READ_ONLY: "READ-ONLY",
+};
+
+module.exports = {
+  ADMIN_PERMISSIONS,
+  COOKIE_MAX_AGE,
+  USERS,
+  BCRYPT_SALT,
+  FILE_STORAGE_PATH,
+  MAX_LOGIN_ATTEMPTS,
+  MAX_CONFIRM_EMAIL_ATTEMPTS,
+};

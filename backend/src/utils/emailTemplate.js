@@ -1,5 +1,6 @@
 require("dotenv").config();
 const companyName = process.env.COMPANY_NAME;
+const CLIENT_WEBSITE = process.env.CLIENT_WEBSITE;
 const year = new Date().getFullYear();
 
 const emailVerificationTemplate = (hashedCompanyCode, expiringTime) => {
@@ -155,7 +156,7 @@ const EmployeeEmailVerificationTemplate = (email) => {
           </p>                  
           
           <p style="font-size:0.8rem text-align:center;">
-            <a href="http://localhost:5173/auth/onboarding?email=${email}">
+            <a href="${CLIENT_WEBSITE}/auth/onboarding?email=${email}">
               Click here to Onboard
             </a>
           </p>

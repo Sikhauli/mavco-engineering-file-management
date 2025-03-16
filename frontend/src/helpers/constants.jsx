@@ -1,7 +1,7 @@
 // icons imports
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL
+export const API_URL = import.meta.env.VITE_API_URL || 'https://mavco-engineering-file-management.onrender.com/api/'
 
 export const COMPANY_NAME = "Mavco Engineering";
 

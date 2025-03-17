@@ -2,4 +2,4 @@
 # /src/uploads
 .vercel
 .env
-
+.DS_Store

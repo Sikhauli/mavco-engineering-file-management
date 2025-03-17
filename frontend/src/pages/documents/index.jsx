@@ -23,6 +23,7 @@ import "react-confirm-alert/src/react-confirm-alert.css";
 import AddEmployee  from "./modal/addEmployee"
 import AddFolderDialog from "./modal/AddFolderDialog"
 import AddDocument from './modal/addDocument'
+import DropdownMenu from '../../components/dropdown';
 
 import { IoFolderOpenOutline, IoEyeOutline } from "react-icons/io5";
 import { FiFolderPlus } from "react-icons/fi";
@@ -148,17 +149,19 @@ function index() {
 
           {/* <!-- Cards --> */}
 
-
           <div className='flex justify-between items-center gap-4 p-2 border border-gray-500 rounded-xl'>
-            <div className='flex gap-4 text-black'>
-               <img src={Icon} alt='' className='w-auto h-20' />
-               <div className='mt-1'>
-                  <h3 className='bold text-xl'>File Management</h3>
-                  <p className="text-xs">Manage all your files with ease</p>
-               </div>
-         
+            <div className='flex justify-end gap-4 text-black'>
+              <img src={Icon} alt='' className='w-auto h-20' />
+              <div className='mt-1'>
+                <h3 className='font-bold text-xl'>File Management</h3>
+                <p className="text-xs">Manage all your files with ease</p>
+              </div>
             </div>
-            <div className='flex gap-4'>
+            <DropdownMenu />
+            
+          </div>
+          <div className='flex justify-between items-center'>
+           <div className='flex gap-4 my-8'>
               <button 
               className="flex items-center gap-2 p-2 rounded-lg border border-green-500 text-xs bg-transparent hover:bg-green-500 hover:scale-105 transition-all duration-300 ease-in-out"
                 onClick={toggleDialog}
@@ -171,14 +174,7 @@ function index() {
               >
                 <p className='text-[10px]'> Upload </p>
               </button>   
-            </div>     
-          </div>
-          <div className='flex justify-between items-center'>
-            <input
-                type="text"
-                placeholder="Search folders"
-                className='p-2 border border-gray-500 rounded-lg my-8 w-1/2 text-gray-700 text-xs'
-            />
+            </div>  
             <button className='bg-green-500 rounded-lg ' 
                 onClick={toggleInviteUserModel}
                 >

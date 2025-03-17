@@ -17,6 +17,7 @@ import Register from "./pages/auth/SignUp";
 import Files from "./pages/documents"
 import Folder from "./pages/folder"
 import DocsLayout from "./pages/DocsLayout"
+import Profile from "./pages/profile"
 
 const LoadingScreen = () => {
   return (
@@ -67,6 +68,10 @@ const router = createBrowserRouter([
       {
         path: "folder/:id",
         element: <Folder />,
+      },
+      {
+        path: "profile",
+        element: <Profile />,
       },
     ],
   },

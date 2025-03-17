@@ -131,7 +131,7 @@ function FolderPage({  }) {
             <p>Back</p>
         </button>
         <div className="text-end">
-          <h1 className="text-3xl font-bold capitalize">{data.title} Folder</h1>
+          <h1 className="text-3xl font-bold capitalize">{data?.title} Folder</h1>
           <p className="mt-2">Keep documents secured and visible only to you and your authorized team</p>
         </div>
       </div>

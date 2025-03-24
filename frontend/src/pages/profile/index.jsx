@@ -54,15 +54,7 @@ function Personal() {
     
 
     return (
-        <div className="bg-white w-screen p-8 max-w-screen overflow-x-hidden">
-            <button
-                onClick={() => navigate(-1)}
-                className="flex items-center space-x-2 text-gray-700 hover:text-gray-900 bg-green-500"
-            >
-                <FaArrowLeft className="h-5 w-5" />
-                <span>Back</span>
-            </button>
-
+        <div className="bg-white p-4 overflow-x-hidden">
             {/* Profile Section */}
             <div className="px-6 md:py-8 bg-white border border-gray-300 shadow-lg my-6 rounded-lg">
                 <div className="flex justify-between items-center mb-6">
@@ -78,7 +70,7 @@ function Personal() {
                             {user?.position && user?.company ? (
                                 <p className="text-sm text-gray-500">{user?.lastName} at <span className="font-medium text-gray-700">{user?.company?.name}</span></p>
                             ):(
-                                <p className="text-sm text-gray-500"> Unkown at <span className="font-medium text-gray-700"> Unkown </span></p>
+                                <p className="text-sm text-gray-500"> Unknown at <span className="font-medium text-gray-700"> Unknown </span></p>
                             )}
                         </div>
                     </div>

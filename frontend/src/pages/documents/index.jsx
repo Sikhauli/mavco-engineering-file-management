@@ -20,14 +20,11 @@ import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 
-import AddEmployee  from "./modal/addEmployee"
 import AddFolderDialog from "./modal/AddFolderDialog"
 import AddDocument from './modal/addDocument'
-import DropdownMenu from '../../components/dropdown';
 
 import { IoFolderOpenOutline, IoEyeOutline } from "react-icons/io5";
 import { FiFolderPlus } from "react-icons/fi";
-import Icon from "../../assets/mavco_new_dark.png"
 import TableComponent from '../../components/table';
 
 function index() {
@@ -145,22 +142,13 @@ function index() {
   ]);
 
   return (
-    <div className='bg-white w-screen min-h-screen w-screen p-8'>
+    <div className='bg-transparent min-h-screen p-8'>
 
           {/* <!-- Cards --> */}
+          
+          {/* put some data cards here */}
 
-          <div className='flex justify-between items-center gap-4 p-2 border border-gray-500 rounded-xl'>
-            <div className='flex justify-end gap-4 text-black'>
-              <img src={Icon} alt='' className='w-auto h-20' />
-              <div className='mt-1'>
-                <h3 className='font-bold text-xl'>File Management</h3>
-                <p className="text-xs">Manage all your files with ease</p>
-              </div>
-            </div>
-            <DropdownMenu />
-            
-          </div>
-          <div className='flex justify-between items-center'>
+          <div className='flex justify-end items-center'>
            <div className='flex gap-4 my-8'>
               <button 
               className="flex items-center gap-2 p-2 rounded-lg border border-green-500 text-xs bg-transparent hover:bg-green-500 hover:scale-105 transition-all duration-300 ease-in-out"
@@ -174,12 +162,7 @@ function index() {
               >
                 <p className='text-[10px]'> Upload </p>
               </button>   
-            </div>  
-            <button className='bg-green-500 rounded-lg ' 
-                onClick={toggleInviteUserModel}
-                >
-                <p className='text-[10px]'> Add Employees </p>
-            </button>  
+            </div>    
           </div>
           
           <div className='scrollable-wrapper flex gap-4 w-full'>
@@ -213,11 +196,6 @@ function index() {
             handleUpdateFileStatus={handleUpdateFileStatus} 
             deleteFile={deleteFile} 
             tableData={tableData}
-          />
-
-          <AddEmployee 
-            isOpen={isModalOpen} 
-            handleOpen={toggleInviteUserModel}
           />
 
           <AddFolderDialog 

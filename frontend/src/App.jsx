@@ -18,6 +18,8 @@ import Files from "./pages/documents"
 import Folder from "./pages/folder"
 import DocsLayout from "./pages/DocsLayout"
 import Profile from "./pages/profile"
+import Employee from "./pages/employee"
+import EmployeeProfile from "./pages/emp-profile"
 
 const LoadingScreen = () => {
   return (
@@ -72,6 +74,14 @@ const router = createBrowserRouter([
       {
         path: "profile",
         element: <Profile />,
+      },
+      {
+        path: "employees",
+        element: <Employee />,
+      },
+      {
+        path: "employee/:id",
+        element: <EmployeeProfile />,
       },
     ],
   },

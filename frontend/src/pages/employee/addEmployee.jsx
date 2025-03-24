@@ -8,9 +8,9 @@ import {
   isSuperUser,
   isAdmin,
   isPermitted
-} from "../../../helpers/constants";
+} from "../../helpers/constants";
 import { useDispatch, useSelector } from "react-redux";
-import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
 
 

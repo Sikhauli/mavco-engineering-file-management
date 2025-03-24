@@ -122,17 +122,13 @@ function FolderPage({  }) {
   ]);
 
   return (
-    <div className="min-h-screen w-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100">
       {/* Page Header */}
      
-      <div className="flex justify-between py-6 px-4 bg-green-500 text-white">
-        <button className="flex items-center text-center gap-2 border border-white h-10 hover:bg-green-600" onClick={() => navigate(-1)}>
-            <MdArrowBackIosNew />
-            <p>Back</p>
-        </button>
+      <div className="flex justify-end py-6 px-4 bg-green-100 text-black">
         <div className="text-end">
-          <h1 className="text-3xl font-bold capitalize">{data?.title} Folder</h1>
-          <p className="mt-2">Keep documents secured and visible only to you and your authorized team</p>
+          <h1 className="text-xl font-bold capitalize">{data?.title} Folder</h1>
+          <p className="mt-2">Keep {data?.title} documents secured and visible only to you and your authorized team</p>
         </div>
       </div>
 

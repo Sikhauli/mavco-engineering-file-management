@@ -183,7 +183,8 @@ const userSchema = new mongoose.Schema(
         type: Number, // Optional: Tax rate
       },
       taxFilingStatus: {
-        type: String, // Optional: Tax filing status
+        type: String,
+        default: "SINGLE",
         enum: ["SINGLE", "MARRIED", "DIVORCED"],
       },
     },

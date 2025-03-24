@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from "react-router-dom";
 import {
   API,
   UPLOAD_ENDPOINTS,
@@ -14,7 +15,7 @@ import { hideLoading, showLoading } from "../redux/slices/loadingSlice";
 
 import FileViewer from '../components/FileView/FileViewer';
 import { RiDeleteBin5Line } from "react-icons/ri";
-import { LuFileSearch } from "react-icons/lu";
+import { LuFileSearch, LuScanEye } from "react-icons/lu";
 import { IoCloudDownloadOutline } from "react-icons/io5";
 
 const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFileStatus, tableData }) => {
@@ -30,6 +31,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
 
   const currentUser = useSelector((state) => state.user.value);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
 
   const handlePageChange = (pageNumber) => {
@@ -134,24 +136,31 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                   <div
                     className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
                     onClick={() => deleteUser(row[0])} 
+                    
                   >
                     <RiDeleteBin5Line title="Delete account" className="text-red-500 cursor-pointer" size={15} />
                     <p className="text-[10px]">Delete</p>
                   </div>
-                  <div
-                    className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                    onClick={() => handleViewFile(row)}
-                  >
-                    <LuFileSearch title="View Employee's account" className="text-green-500 cursor-pointer" />
-                    <p className="text-[10px]">View</p>
-                  </div>
-                  <div
-                    className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                    onClick={() => handleDownload(row)}
-                  >
-                    <IoCloudDownloadOutline title="View Employee's account" className="text-green-500 cursor-pointer" />
-                    <p className="text-[10px]">Download</p>
-                  </div>
+                  {row[1].includes('.') && (
+                      <>
+                        <div
+                          className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
+                          onClick={() => handleDownload(row)}
+                        >
+                          <IoCloudDownloadOutline title="Download File" className="text-green-500 cursor-pointer" />
+                          <p className="text-[10px]">Download</p>
+                        </div>
+                      </>
+                    )}
+                    {!row[1].includes('.') && ( 
+                      <div
+                        className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
+                        onClick={() => navigate(`/docs/employee/${row[0]}`)}
+                      >
+                        <LuScanEye title="View File" className="text-green-500 cursor-pointer" />
+                        <p className="text-[10px]">View</p>
+                      </div>
+                    )}
                 </div>
               </td>
             </tr>
@@ -199,7 +208,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
           </ul>
         </nav>
       )}
-        {/* Display the file viewer if a file is selected */}
+        {/* Display the file viewer if a file is selected */} {/* not using no more */}
         {selectedFile && (
           <div className="mt-4">
             <h3>Viewing: {matchingData.originalFileName}</h3>

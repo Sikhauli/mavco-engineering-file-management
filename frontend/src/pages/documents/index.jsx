@@ -117,13 +117,18 @@ function index() {
     });
   };
 
-  const handleUpdateFileStatus = (file) => {
-    const newStatus = file.status === 'OPEN' ? 'CLOSED' : 'OPEN';
+  const handleUpdateFileStatus = (fileId, currentUser, newFolderId) => {  
+
+    console.log(fileId, currentUser, newFolderId)
+
     dispatch(showLoading());
-    API.patch(`${UPLOAD_ENDPOINTS.update}${file}`, { status: newStatus })
+    API.patch(`${UPLOAD_ENDPOINTS.update}${fileId}`, { 
+        folder: newFolderId,
+        editor: currentUser
+      })
       .then(() => {
         fetchFiles();
-        enqueueSnackbar(`File status is now ${newStatus}!`, { variant: "success" });
+        enqueueSnackbar(`File moved to a new folder!`, { variant: "success" });
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -131,7 +136,7 @@ function index() {
       .finally(() => {
         dispatch(hideLoading());
       });
-  };
+  };  
 
   const columns = ['ID', 'File Name', 'status', 'Editor',  'Action'];
   const tableFormattedData = tableData.map(item => [
@@ -196,6 +201,7 @@ function index() {
             handleUpdateFileStatus={handleUpdateFileStatus} 
             deleteFile={deleteFile} 
             tableData={tableData}
+            currentUser={currentUser}
           />
 
           <AddFolderDialog 

@@ -46,10 +46,11 @@ function index() {
 
   const navigate = useNavigate();
   
-  const columns = ['ID', 'Name', 'Phone Number', 'Status', 'Action'];
+  const columns = ['ID', 'Name', 'Type', 'Phone Number', 'Status', 'Action'];
   const tableFormattedData = usersData?.users?.map(item => [
     item._id,
     `${item.firstName} ${item.lastName}`,
+    item.type,
     item.phoneNumber,
     (item.status?.toLowerCase()) || "N/A",
   ]);

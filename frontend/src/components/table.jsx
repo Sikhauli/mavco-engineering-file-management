@@ -13,14 +13,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
 import { hideLoading, showLoading } from "../redux/slices/loadingSlice";
 
-import FileViewer from '../components/FileView/FileViewer';
 import { RiDeleteBin5Line } from "react-icons/ri";
 import { LuScanEye } from "react-icons/lu";
 import { IoCloudDownloadOutline, IoMove } from "react-icons/io5";
+import MoveDocument from '../pages/documents/modal/editFile';
 
 const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFileStatus, tableData }) => {
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null);
   const [matchingData, setMatchingData] = useState([])
   const itemsPerPage = 10;
@@ -42,9 +43,10 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
     deleteFile(userId)
   };
 
-  const handleUpdateUserStatus = (userId) => {
-    handleUpdateFileStatus(userId)
-  };
+  const updateFile = (file) => {
+    setSelectedFile(file)
+    setIsModalOpen(!isModalOpen)
+  }
 
   const handleDownload = (file) => {
     if (currentUser) {
@@ -73,11 +75,6 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
           dispatch(hideLoading());
         });
     }
-  };
-
-  const handleViewFile = (file) => {
-    setSelectedFile(file);
-    setMatchingData(tableData.find(item => item._id === file[0]))
   };
 
   return (
@@ -151,7 +148,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                         </div>
                         <div
                           className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                          onClick={() => console.error.log('')}
+                          onClick={() => updateFile(row)}
                         >
                           <IoMove  title="Update File" />
                         </div>
@@ -213,13 +210,14 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
           </ul>
         </nav>
       )}
-        {/* Display the file viewer if a file is selected */} {/* not using no more */}
-        {selectedFile && (
-          <div className="mt-4">
-            <h3>Viewing: {matchingData.originalFileName}</h3>
-            <FileViewer file={matchingData} />
-          </div>
-      )}
+        
+      <MoveDocument 
+        open={isModalOpen} 
+        handleUpdateFileStatus={handleUpdateFileStatus}
+        file={selectedFile}
+        currentUser={currentUser}
+        handleOpen={updateFile} 
+      />
     </div>
   );
 };

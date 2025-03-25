@@ -15,15 +15,15 @@ import { hideLoading, showLoading } from "../redux/slices/loadingSlice";
 
 import FileViewer from '../components/FileView/FileViewer';
 import { RiDeleteBin5Line } from "react-icons/ri";
-import { LuFileSearch, LuScanEye } from "react-icons/lu";
-import { IoCloudDownloadOutline } from "react-icons/io5";
+import { LuScanEye } from "react-icons/lu";
+import { IoCloudDownloadOutline, IoMove } from "react-icons/io5";
 
 const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFileStatus, tableData }) => {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFile, setSelectedFile] = useState(null);
   const [matchingData, setMatchingData] = useState([])
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -45,7 +45,6 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
   const handleUpdateUserStatus = (userId) => {
     handleUpdateFileStatus(userId)
   };
-
 
   const handleDownload = (file) => {
     if (currentUser) {
@@ -149,6 +148,12 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                         >
                           <IoCloudDownloadOutline title="Download File" className="text-green-500 cursor-pointer" />
                           <p className="text-[10px]">Download</p>
+                        </div>
+                        <div
+                          className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
+                          onClick={() => console.error.log('')}
+                        >
+                          <IoMove  title="Update File" />
                         </div>
                       </>
                     )}

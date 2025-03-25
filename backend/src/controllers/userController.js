@@ -56,14 +56,16 @@ const getUsers = async (req, res) => {
 };
 
 const InviteUser = async (req, res) => {
-  const { emails } = req.body;
-  let emailList = emails;
 
-  if (typeof emails === 'string') {
-    emailList = [emails];
+  const { emails: emailData, type} = req.body;
+
+  let emailList = emailData?.emails;
+  
+  if (typeof emailList === 'string') {
+    emailList = [emailList];
   }
 
-  if (!emails || (Array.isArray(emails) && emails.length === 0) || (typeof emails === 'string' && !emails.trim())) {
+  if (!emailList || emailList.length === 0) {
     return res.status(400).send("No valid emails provided.");
   }
 
@@ -73,10 +75,9 @@ const InviteUser = async (req, res) => {
     const emailPromises = emailList.map(async (email) => {
       try {
         const newInvitation = new Invitation({
-          type: "employee",
-          email: email
+          type,
+          email
         });
-
         await newInvitation.save(); 
 
         await sendEmail(
@@ -85,7 +86,7 @@ const InviteUser = async (req, res) => {
           EmployeeEmailVerificationTemplate(email)
         );
       } catch (err) {
-        console.error(`Error sending invitation to ${email}: `, err);
+        routeErrors(res, err, `Error sending invitation to ${email}: `);
       }
     });
 

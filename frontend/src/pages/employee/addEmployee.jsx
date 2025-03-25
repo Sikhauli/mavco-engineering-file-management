@@ -4,6 +4,7 @@ import {
   API,
   USER_ENDPOINTS,
   COMPANY_NAME,
+  USER_TYPES,
   getAxiosError,
   isSuperUser,
   isAdmin,
@@ -63,8 +64,12 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
 
     const submit = (e) => {
       e.preventDefault();
-      dispatch(showLoading());   
-      API.post(USER_ENDPOINTS.invite, emails)
+      dispatch(showLoading());
+        const values = {
+          emails,
+          type: USER_TYPES[1]
+        }  
+      API.post(USER_ENDPOINTS.invite, values)
         .then((response) => {
           enqueueSnackbar("Invite email will be received in 5 minutes!", {
             variant: "success",

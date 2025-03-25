@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   API,
   USER_ENDPOINTS,
+  USER_TYPES,
   COMPANY_NAME,
   getAxiosError,
   isSuperUser,
@@ -33,6 +34,7 @@ function index() {
   const [usersData, setUsersData] = useState({ users: [], numUsers: 0 });
   const [userToDelete, setUserToDelete] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [statuses, setStatuses] = useState([{ blocked: 0, active: 0, pending: 0 }]);
   
   const [page, setPage] = useState(1)
@@ -59,7 +61,7 @@ function index() {
   const fetchUsers = (data) => {
       if (currentUser) {
         dispatch(showLoading());
-        API.get(USER_ENDPOINTS.get)
+        API.get(`${USER_ENDPOINTS.get}?type=${USER_TYPES[1]}`)
           .then((response) => {
             setUsersData(response.data);
             processCompanies(response?.data?.users)
@@ -150,23 +152,44 @@ function index() {
     });
   };
 
+  const onChange = (e) => {
+    e?.preventDefault();
+    setSearch(e.target.value);
+  };
+
   useEffect(() => {
     fetchUsers();
   }, [currentUser]);
 
+  useEffect(() => {
+    if (search && search?.length > 2) {
+      dispatch(showLoading());
+      API.get(
+        `${USER_ENDPOINTS.get}?keyword=${search}&type=${USER_TYPES[1]}`
+      )
+        .then((response) => {
+            setUsersData(response.data);
+        })
+        .catch((error) => {
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
+        })
+        .finally(() => dispatch(hideLoading()));
+    } 
+  }, [search]);
+
   return (
     <div className='min-h-screen p-6'>
-      
       <div className='flex justify-between items-center gap-4 mb-8'>
         <input
           type="text"
-          placeholder="Search folders"
+          onChange={onChange}
+          placeholder="Search employees"
           className='p-2 border border-green-500 rounded-lg w-1/2 text-gray-700 text-xs'
         />
         <div className='flex gap-4'>
             <button className='flex gap-2 p-2 rounded-lg border border-green-500' onClick={setIsModalOpen}>
               <FaUserTie className='text-green-500' size={15}/>
-              <p className='text-[10px] text-black'>Invite Learners</p>
+              <p className='text-[10px] text-black'>Invite Employee</p>
             </button>  
         </div> 
       </div>

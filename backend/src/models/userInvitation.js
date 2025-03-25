@@ -18,6 +18,7 @@ const userInvitationSchema = new mongoose.Schema(
       required: [true, "Please enter user type."],
       enum: {
         values: [
+          "LEARNER",
           "EMPLOYEE",
           "SUPER-ADMIN",
           "ADMIN",

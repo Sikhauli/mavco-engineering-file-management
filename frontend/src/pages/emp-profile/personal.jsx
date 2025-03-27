@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { CiEdit } from "react-icons/ci";
+import { useParams } from 'react-router-dom';
 import PersonalModal from "./modals/personalModal"
 
 import {
@@ -30,11 +31,12 @@ function Personal() {
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.user.value);
+  const { id } = useParams();
 
     const fetchUserData = () => {
       if (currentUser) {
         dispatch(showLoading());
-        API.get(`${USER_ENDPOINTS.get}${currentUser?._id}`)
+        API.get(`${USER_ENDPOINTS.get}${id}`)
           .then((response) => {
             setUser(response.data);
           })
@@ -46,7 +48,6 @@ function Personal() {
           });
       }
     };
-
 
     useEffect(() => {
       fetchUserData()

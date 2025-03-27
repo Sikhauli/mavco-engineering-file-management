@@ -5,6 +5,7 @@ import {
   API,
   USER_ENDPOINTS,
   COMPANY_NAME,
+  LEARNER_ENDPOINTS,
   USER_TYPES,
   getAxiosError,
   isSuperUser,
@@ -31,7 +32,7 @@ import TableComponent from "../../components/table"
 function index() {
 
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [usersData, setUsersData] = useState({ users: [], numUsers: 0 });
+  const [usersData, setUsersData] = useState([]);
   const [userToDelete, setUserToDelete] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -47,13 +48,14 @@ function index() {
   const navigate = useNavigate();
   
   
-  const columns = ['ID', 'Name', 'Type', 'Phone Number', 'Status', 'Action'];
-  const tableFormattedData = usersData?.users?.map(item => [
+  const columns = ['ID', 'Learner', 'Race','Editor', 'Action'];
+  console.log("usersData :", usersData)
+  const tableFormattedData = usersData.map(item => [
     item._id,
-    `${item.firstName} ${item.lastName}`,
-    item.type,
-    item.phoneNumber,
-    (item.status?.toLowerCase()) || "N/A",
+    `${item.learnerName} ${item.surname}`,
+    item.race,
+    `${item?.editor?.firstName} ${item?.editor?.lastName}`,
+    
   ]);
 
   const toggleInviteUserModel = () => {
@@ -63,10 +65,9 @@ function index() {
   const fetchUsers = (data) => {
       if (currentUser) {
         dispatch(showLoading());
-        API.get(`${USER_ENDPOINTS.get}?type=${USER_TYPES[0]}`)
+        API.get(LEARNER_ENDPOINTS.get)
           .then((response) => {
             setUsersData(response.data);
-            processCompanies(response?.data?.users)
           })
           .catch((error) => {
             enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -77,23 +78,23 @@ function index() {
       }
     };
 
-  const processCompanies = (users) => {
-    let active = 0;
-    let blocked = 0;
-    let pending = 0;
+  // const processCompanies = (users) => {
+  //   let active = 0;
+  //   let blocked = 0;
+  //   let pending = 0;
 
-    users.forEach((user) => {
-      if (user.status === 'ACTIVE') {
-        active += 1;
-      } else if(user.status === 'BLOCKED') {
-        blocked += 1;
-      } else if (user.status === 'PENDING'){
-        pending += 1;
-      }
-    });
+  //   users.forEach((user) => {
+  //     if (user.status === 'ACTIVE') {
+  //       active += 1;
+  //     } else if(user.status === 'BLOCKED') {
+  //       blocked += 1;
+  //     } else if (user.status === 'PENDING'){
+  //       pending += 1;
+  //     }
+  //   });
 
-    setStatuses({ blocked, active, pending });
-  };
+  //   setStatuses({ blocked, active, pending });
+  // };
 
   const cards = [
     { title: 'Total employees', value: usersData?.numUsers, icon: FaUserTie },
@@ -189,10 +190,13 @@ useEffect(() => {
           className='p-2 border border-green-500 rounded-lg w-1/2 text-gray-700 text-xs'
         />
         <div className='flex gap-4'>
-            <button className='flex gap-2 p-2 rounded-lg border border-green-500' onClick={setIsModalOpen}>
-              <FaUserTie className='text-green-500' size={15}/>
-              <p className='text-[10px] text-black'>Invite Learners</p>
-            </button>  
+          <button className='flex gap-2 p-2 rounded-lg bg-green-500' onClick={() => navigate("/docs/learners/add")}>
+            <p className='text-[10px] text-black'>add Learner</p>
+          </button>  
+          <button className='flex gap-2 p-2 rounded-lg border border-green-500' onClick={setIsModalOpen}>
+            <FaUserTie className='text-green-500' size={15}/>
+            <p className='text-[10px] text-black'>Invite Learners</p>
+          </button>  
         </div> 
       </div>
 

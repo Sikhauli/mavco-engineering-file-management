@@ -10,6 +10,7 @@ const userRoute = require("./routes/user");
 const authRoute = require("./routes/auth");
 const folderRoute = require("./routes/folder");
 const uploadRoute = require("./routes/upload")
+const learnersRoute = require("./routes/learner")
 
 dotenv.config();
 const app = express();
@@ -46,6 +47,7 @@ app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
 app.use("/api/folder", folderRoute);
 app.use("/api/upload", uploadRoute);
+app.use("/api/learner", learnersRoute);
 
 //this middleware should be after all other middlewares ALWAYS!!!
 app.use((error, req, res, next) => {

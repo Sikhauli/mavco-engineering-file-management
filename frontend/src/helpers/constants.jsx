@@ -46,6 +46,13 @@ export const UPLOAD_ENDPOINTS = {
   download: "/upload/get-presigned-url"
 };
 
+export const LEARNER_ENDPOINTS = {
+  get: "learner/",
+  update: "/learner/",
+  delete: "/learner/",
+  add: "/learner/add",
+};
+
 {/* ********************************* */}
 
 export const USER_PERMISSIONS = [

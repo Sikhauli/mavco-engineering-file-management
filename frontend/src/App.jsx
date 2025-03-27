@@ -21,6 +21,7 @@ import Profile from "./pages/profile"
 import Employee from "./pages/employee"
 import EmployeeProfile from "./pages/emp-profile"
 import Learners from "./pages/learner"
+import AddLearners from "./pages/learner/insertLearnersData"
 
 const LoadingScreen = () => {
   return (
@@ -83,6 +84,10 @@ const router = createBrowserRouter([
       {
         path: "learners",
         element: <Learners />,
+      },
+      {
+        path: "learners/add",
+        element: <AddLearners />,
       },
       {
         path: "employee/:id",

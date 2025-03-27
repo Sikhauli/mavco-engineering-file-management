@@ -32,7 +32,6 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
     API.get(FOLDER_ENDPOINTS.get)
       .then((response) => {
         setFolders(response.data.folders);
-        console.log(JSON.stringify(response.data.folders))
         setFilteredFolders(response.data.folders);
       })
       .catch((error) => {
@@ -43,9 +42,7 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
       });
   }, []);
 
-  console.log("selectedFolder :". selectedFolder)
-
-    useEffect(() => {
+  useEffect(() => {
     if (searchTerm && searchTerm?.length > 2) {
       dispatch(showLoading());
       API.get(
@@ -68,6 +65,7 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
       return;
     }
     handleUpdateFileStatus(file[0], currentUser, selectedFolder._id);
+    handleOpen()
   };
  
   return (

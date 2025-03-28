@@ -1,27 +1,62 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom';
+
+import { API, LEARNER_ENDPOINTS } from '../../helpers/constants';
+import { useDispatch, useSelector } from 'react-redux';
+import { showLoading, hideLoading } from '../../redux/slices/loadingSlice';
+import { useSnackbar } from 'notistack';
+
 import PersonalComponent from "./personal"
+
 import JobComponent from "./job"
-import SalaryComponent from "./salary"
-import PayComponent from "./pay"
+import AssessorModeratorInfo from "./salary"
+import CertificationInfo from "./pay"
 import DocComponent from "./documents"
-import { useSelector } from "react-redux";
+import TradeTestInfo from "./TradeTestInfo"
+import AgreementInfo from "./AgreementInfo"
+
+
 
 const index = () => {
 
-  const [selectedComponent, setSelectedComponent] = useState("Personal");
+  const [user, setUser] = useState([]);
+  const { id } = useParams();
+
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
+
+  const [selectedComponent, setSelectedComponent] = useState("Learner");
   const currentUser = useSelector((state) => state.user.value);
 
   const initialPages = {
-    Personal: "Personal Information",
-    Job: "Job Information",
-    Salary: "Salary Information",
-    Doc: "Documents"
+    Learner: "Learners Information",
+    Salary: "Trade Information",
+    Certification: "Certification Information",
+    Assessor: "Assessor Information",
+    Agreement: "Agreement Info",
+    Doc: "Documents",
+  };
+
+  const fetchLearnersData = () => {
+    if (currentUser) {
+      dispatch(showLoading());
+      API.get(`${LEARNER_ENDPOINTS.get}${id}`)
+        .then((response) => {
+          setUser(response.data);
+        })
+        .catch((error) => {
+          // Handle errors
+        })
+        .finally(() => {
+          dispatch(hideLoading());
+        });
+    }
   };
 
   const [pagesArray, setPagesArray] = useState(
     Object.keys(initialPages).map((key, index) => ({
       name: initialPages[key],
-      isActive: key === "Personal" 
+      isActive: key === "Learner" 
     }))
   );
 
@@ -35,21 +70,33 @@ const index = () => {
     setSelectedComponent(pageName);
   };
 
-
   const renderComponent = () => {
     switch (selectedComponent) {
-      case "Personal":
-        return <PersonalComponent />;
-      case "Job":
-        return <JobComponent />;
+      case "Learner":
+        return <JobComponent learnerData={user}/>;
+      
+      case "Certification":
+        return <CertificationInfo learnerData={user}/>;
+     
+      case "Assessor":
+      return <AssessorModeratorInfo learnerData={user}/>;
+      
       case "Salary":
-        return <SalaryComponent />;
+      return <TradeTestInfo learnerData={user}/>;
+      
+      case "Agreement":
+        return <AgreementInfo learnerData={user}/>;
+      
       case "Doc":
-        return <DocComponent />;
+        return <DocComponent learnerData={user}/>;
       default:
         return null;
     }
   };
+
+ useEffect(() => {
+    fetchLearnersData();
+  }, [currentUser]);
 
   return (    
     <>

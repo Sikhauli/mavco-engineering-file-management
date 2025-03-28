@@ -39,6 +39,12 @@ const folderSchema = new mongoose.Schema(
       ref: "User",
       required: [true, "Editor id is required."],
     },
+    folder: {
+      //person who updated/created this doc
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Folder",
+      // required: [true, "Editor id is required."],
+    },
   },
   { timestamps: true }
 );

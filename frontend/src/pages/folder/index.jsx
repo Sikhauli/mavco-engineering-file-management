@@ -17,15 +17,22 @@ import { useLocation } from 'react-router-dom';
 
 import AddDocumentToFolder from "./addFolderDocument";
 import TableComponent from "../../components/table"
+import AddFolderDialog from "./AddSubFolder"
 
 import { IoNewspaperOutline } from "react-icons/io5";
 import { MdArrowBackIosNew } from "react-icons/md";
+import { IoFolderOpenOutline, IoEyeOutline } from "react-icons/io5";
+import { FiFolderPlus } from "react-icons/fi";
+import { IoChevronBackSharp } from "react-icons/io5";
 
 function FolderPage({  }) {
 
   const [openModal, setOpenModal] = useState(false);
   const [folderTableData, setFolderTableData] = useState([]);
   const [page, setPage] = useState(1);
+  const [subFolderModal, setSubModalOpen] = useState(false);
+  const [folderDatas, setFolderDatas] = useState([]);
+  
 
   const { enqueueSnackbar } = useSnackbar();
   const currentUser = useSelector((state) => state.user.value);
@@ -33,7 +40,6 @@ function FolderPage({  }) {
 
   const { id } = useParams();
   const navigate = useNavigate();
-  
   const location = useLocation();
   const { data } = location.state || {};
 
@@ -41,6 +47,21 @@ function FolderPage({  }) {
   const toggleModal = () => {
     setOpenModal(!openModal);
   };
+
+  const toggleSubFolderModal = () => {
+    setSubModalOpen(!subFolderModal);
+  };
+
+  const fetchSubFolders = () => {
+    if (currentUser) {
+      dispatch(showLoading());
+      API.get(`${FOLDER_ENDPOINTS.sub}?folderId=${id}`) 
+        .then((response) => {
+          setFolderDatas(response.data);
+        })
+        .finally(() => dispatch(hideLoading()));
+    }
+  }
 
   const fetchFolderFiles = (data) => {
     if (currentUser && data) {
@@ -110,6 +131,7 @@ function FolderPage({  }) {
 
   useEffect(() => {
     fetchFolderFiles(data);
+    fetchSubFolders()
   }, [data]);
 
   const columns = ['ID', 'File Name', 'status', 'Editor', 'Action'];
@@ -125,7 +147,14 @@ function FolderPage({  }) {
     <div className="min-h-screen bg-gray-100">
       {/* Page Header */}
      
-      <div className="flex justify-end py-6 px-4 bg-green-100 text-black">
+      <div className="flex justify-between py-6 px-4 bg-green-100 text-black">
+        <div
+          className="flex gap-2 border border-green-500 rounded-xl h-10 p-2 hover:bg-green-500 cursor-pointer"
+          onClick={() => navigate(-1)}
+        >
+            <IoChevronBackSharp  size={24}/>
+            Back
+        </div>
         <div className="text-end">
           <h1 className="text-xl font-bold capitalize">{data?.title} Folder</h1>
           <p className="mt-2">Keep {data?.title} documents secured and visible only to you and your authorized team</p>
@@ -141,13 +170,46 @@ function FolderPage({  }) {
             placeholder="Search your files"
             className="p-2 border border-green-500 rounded-lg w-1/2 text-gray-700 text-xs"
           />
-          <button
-            className="flex gap-2 p-2 rounded-lg border border-green-500"
-            onClick={toggleModal}
-          >
-            <IoNewspaperOutline className="text-green-500" size={15} />
-            <p className="text-xs text-black">Add documents</p>
-          </button>
+          <div className="flex justify-center gap-2">
+            <button 
+              className="flex items-center gap-2 p-2 rounded-lg bg-green-500 text-xs border border-transparent hover:bg-green-100 hover:border-green-500 hover:scale-105 transition-all duration-300 ease-in-out"
+              onClick={toggleSubFolderModal}
+            >
+                  <FiFolderPlus className='text-black ' size={15}/>
+                  <p className='text-[10px] text-black'>Sub Folder </p>
+            </button>
+            <button
+              className="flex gap-2 p-2 rounded-lg border border-green-500"
+              onClick={toggleModal}
+            >
+              <IoNewspaperOutline className="text-green-500" size={15} />
+              <p className="text-xs text-black">Add documents</p>
+            </button>
+          </div>
+          
+        </div>
+
+        <div className='scrollable-wrapper flex gap-4 w-full'>
+          <div className="scrollable-content flex gap-4 overflow-x-auto scroll-smooth w-full">
+            {folderDatas?.map((data, i) => (
+              <div className="min-w-[25%]  max-w-[30%]  cursor-pointer" onClick={() => navigate(`/docs/folder/${data._id}`, { state: { data } })} key={i}>
+                <div className={`p-3 transition-all transform hover:scale-95 hover:shadow-2xl rounded-xl w-full h-40`} style={{ backgroundColor: data.color }}>
+                  <div className="flex justify-between items-center my-2">
+                    <div className="flex justify-center items-center p-2 bg-white rounded-4xl">
+                      <IoFolderOpenOutline className="text-green-500" />
+                    </div>
+                    <div className="flex justify-center items-center p-1 bg-gray-300 rounded-lg">
+                      <p className="text-[10px] text-black">{data?.documentsCount} Document</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-start items-start my-4 text-xs capitalize">{data.title}</div>
+                  <div className="flex justify-start items-start my-2 text-xs">
+                    <p className='text-[10px]'>{data.description} </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Table */}
@@ -169,6 +231,14 @@ function FolderPage({  }) {
         folderDatas={data}
         currentUser={currentUser}
         fetchFolderFiles={fetchFolderFiles}
+      />
+
+      <AddFolderDialog 
+        open={subFolderModal} 
+        handleOpen={toggleSubFolderModal} 
+        fetchFolders={fetchSubFolders}
+        folder={id}
+        navigate={navigate}
       />
     </div>
   );

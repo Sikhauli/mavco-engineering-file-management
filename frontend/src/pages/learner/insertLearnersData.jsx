@@ -87,10 +87,8 @@ const ArtisanForm = () => {
       [field]: value,
     }));
   };
-
-  console.log("formData :", formData)
-
-    const submit = (e) => {
+ 
+  const submit = (e) => {
     e.preventDefault();
     dispatch(showLoading());
         const values = {

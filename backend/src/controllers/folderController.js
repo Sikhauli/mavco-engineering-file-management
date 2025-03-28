@@ -6,19 +6,17 @@ const { routeErrors, documentExists, generateRandomColor } = require("../helpers
 const { newFilePaths, deleteFiles } = require("../utils/filehandler");
 
 
-
 const getFolders = async (req, res) => {
     const page = req.query.page ? Number(req.query.page) - 1 : 0;
     const keyword = req.query.keyword || "";
-    const company = req.query.company || "";
+    const folder = req.query.folder || "";
     const status = req.query?.status || "";
-    const dataPerPage = req.query.dataPerPage ? Number(req.query.dataPerPage) : 10;
   
     try {
   
       const filters = {};  
-      if (company) {
-        filters.company = { $regex: company, $options: "i" };
+      if (folder) {
+        filters.folder = { $regex: folder, $options: "i" };
       }  
       if (status) {
         filters.status = { $regex: status, $options: "i" };
@@ -35,10 +33,7 @@ const getFolders = async (req, res) => {
       const numFolders = await Folder.countDocuments(filters);
   
       const folders = await Folder.find(filters)
-        // .populate("company")
         .populate("users")
-        .skip(page * dataPerPage)
-        .limit(dataPerPage)
         .sort({ createdAt: -1 });
   
       res.send({ folders, numFolders });
@@ -47,6 +42,18 @@ const getFolders = async (req, res) => {
     }
   };
   
+
+
+const getSubFolders = async (req, res) => {
+    try {
+      const folderId = req.query.folderId;
+      const subFolders = await Folder.find({ folder: folderId });
+      res.send(subFolders);
+    } catch (error) {
+      routeErrors(res, error, "Unable to get sub folders!");
+    }
+};
+
 const addFolder = async (req, res) => {
     try {
         const randomColor = generateRandomColor();
@@ -101,6 +108,7 @@ const deleteFolder = async (req, res) => {
 
 module.exports = {
     getFolders,
+    getSubFolders,
     addFolder,
     getFolder,
     updateFolder,

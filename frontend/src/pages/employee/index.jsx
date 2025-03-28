@@ -120,7 +120,6 @@ function index() {
   };
 
   const deleteFile = (id) => {
-    console.log("id :", id)
     confirmAlert({
       title: "DELETE FILE",
       message: "Are you sure you want to do this?",
@@ -129,7 +128,6 @@ function index() {
           label: "Confirm",
           onClick: () => {
             dispatch(showLoading());
-            console.log("id :", id)
             API.delete(`${USER_ENDPOINTS.delete}${id}`)
               .then(() => {
                 enqueueSnackbar("Successfully deleted!", {

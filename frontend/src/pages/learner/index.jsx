@@ -49,7 +49,6 @@ function index() {
   
   
   const columns = ['ID', 'Learner', 'Race','Editor', 'Action'];
-  console.log("usersData :", usersData)
   const tableFormattedData = usersData.map(item => [
     item._id,
     `${item.learnerName} ${item.surname}`,
@@ -130,7 +129,6 @@ function index() {
           label: "Confirm",
           onClick: () => {
             dispatch(showLoading());
-            console.log("id :", id)
             API.delete(`${USER_ENDPOINTS.delete}${id}`)
               .then(() => {
                 enqueueSnackbar("Successfully deleted!", {

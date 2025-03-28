@@ -70,7 +70,6 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
  
   return (
     <>
-     
         <div
           id="crud-modal"
           tabIndex="-1"
@@ -90,7 +89,7 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
               <div
                 type="button"
                 className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
-                onClick={handleOpen} 
+                onClick={() => handleOpen()} 
               >
                 <svg
                   className="w-3 h-3"
@@ -130,10 +129,10 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
                     filteredFolders.map((folder) => (
                     <li
                         key={folder._id}
-                        className={`p-2 cursor-pointer rounded text-black text-[14px] ${
+                        className={`p-2 cursor-pointer rounded text-black text-[14px] capitalize ${
                         selectedFolder?._id === folder._id
                             ? "bg-green-500 text-black"
-                            : "hover:bg-gray-200"
+                            : "hover:bg-gray-700"
                         }`}
                         onClick={() => setSelectedFolder(folder)}
                     >
@@ -151,13 +150,13 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
                   onClick={submit}
                   className="text-white mt-4 inline-flex items-center bg-green-500 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2 gap-2 text-center p-2"
                 >
-                  <img width="20" height="20" src="https://img.icons8.com/windows/32/FFFFFF/submit-document.png" alt="submit-document"/>
                   <p className="text-xs">
                       Submit
                   </p>
                 </button>
                 <button
-                  onClick={handleOpen} 
+                  type="button"
+                  onClick={() => handleOpen()} 
                   className="text-white mt-4 inline-flex items-center bg-red-500 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2 gap-2 text-center p-2"
                 >
                   <p className="text-xs">

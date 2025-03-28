@@ -2,7 +2,7 @@
 import axios from "axios";
 
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/";
-
+// 
 export const COMPANY_NAME = "Mavco Engineering";
 
 export const GOOGLE_MAPS_LIBRARIES = ["places"];
@@ -34,6 +34,7 @@ export const FOLDER_ENDPOINTS = {
   update: "/folder/",
   delete: "/folder/",
   add: "/folder/add",
+  sub:"/folder/sub"
 };
 
 export const UPLOAD_ENDPOINTS = {

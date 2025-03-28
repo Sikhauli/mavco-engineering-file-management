@@ -32,7 +32,7 @@ function index() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false);
   const [addDocumentOpen, setAddDocumentOpen] = useState(false);
-  const [folderDatas, setFolderDatas] = useState({folders: [], numFolders: 0});
+  const [folderDatas, setFolderDatas] = useState([]);
   const [tableData, setTableData] = useState([])
 
   const navigate = useNavigate();
@@ -58,7 +58,10 @@ function index() {
       dispatch(showLoading());
       API.get(FOLDER_ENDPOINTS.get)
         .then((response) => {
-          setFolderDatas(response.data)
+          const filteredFolders = response.data.folders.filter(folder => {
+            return !folder.folder || folder.folder === ''; 
+          });  
+          setFolderDatas(filteredFolders);
         })
         .finally(() => dispatch(hideLoading()));
     }
@@ -118,9 +121,6 @@ function index() {
   };
 
   const handleUpdateFileStatus = (fileId, currentUser, newFolderId) => {  
-
-    console.log(fileId, currentUser, newFolderId)
-
     dispatch(showLoading());
     API.patch(`${UPLOAD_ENDPOINTS.update}${fileId}`, { 
         folder: newFolderId,
@@ -172,7 +172,7 @@ function index() {
           
           <div className='scrollable-wrapper flex gap-4 w-full'>
             <div className="scrollable-content flex gap-4 overflow-x-auto scroll-smooth w-full">
-              {folderDatas.folders.map((data, i) => (
+              {folderDatas?.map((data, i) => (
                 <div className="min-w-[25%] cursor-pointer" onClick={() => navigate(`/docs/folder/${data._id}`, { state: { data } })} key={i}>
                   <div className={`p-3 transition-all transform hover:scale-95 hover:shadow-2xl rounded-xl w-full h-40`} style={{ backgroundColor: data.color }}>
                     <div className="flex justify-between items-center my-2">

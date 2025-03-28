@@ -1,5 +1,6 @@
 const {
     getFolders,
+    getSubFolders,
     addFolder,
     getFolder,
     updateFolder,
@@ -22,6 +23,11 @@ const {
      getFolders
     );
     
+  router.get("/sub", 
+      // userAuthentication,
+      getSubFolders 
+  );
+
   router.post(
     "/add",
     // managerAuthentication,

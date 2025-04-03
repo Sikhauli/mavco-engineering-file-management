@@ -2,7 +2,8 @@
 import axios from "axios";
 
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/";
-// 
+
+// import.meta.env.VITE_API_URL ||
 export const COMPANY_NAME = "Mavco Engineering";
 
 export const GOOGLE_MAPS_LIBRARIES = ["places"];
@@ -44,7 +45,8 @@ export const UPLOAD_ENDPOINTS = {
   add: "/upload/add",
   folder: "/upload/add-to-folder",
   folder_files: "/upload/folder_files",
-  download: "/upload/get-presigned-url"
+  download: "/upload/get-presigned-url",
+  owner: "/upload/owner"
 };
 
 export const LEARNER_ENDPOINTS = {
@@ -52,6 +54,7 @@ export const LEARNER_ENDPOINTS = {
   update: "/learner/",
   delete: "/learner/",
   add: "/learner/add",
+  bulk: "/learner/upload"
 };
 
 {/* ********************************* */}

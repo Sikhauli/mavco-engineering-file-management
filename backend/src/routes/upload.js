@@ -1,6 +1,8 @@
 const {
     uploadForCompanyController, 
-    getPostsController, 
+    uploadForOwnerController,
+    getPostsController,
+    getOwnerPostsController,
     deletePostController,
     updateFileController,
     uploadToFolderController,
@@ -34,6 +36,12 @@ const {
     );
 
   router.post(
+    '/owner',
+    upload.array('files'),
+    uploadForOwnerController
+    );
+
+  router.post(
     '/add-to-folder',
     upload.array('files'),
     uploadToFolderController
@@ -43,8 +51,13 @@ const {
     '/',
     getPostsController
     );
+    
+  router.get(
+      '/owner',
+      getOwnerPostsController
+    );
 
-    router.get(
+  router.get(
       '/folder_files',
       getFolderFilesController
       );

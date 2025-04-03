@@ -14,7 +14,7 @@ const FileUpload = ({ onFileSelect }) => {
     setProgress({});
 
     const validFiles = selectedFiles.filter(file => {
-      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB size limit
+      const isValidSize = file.size <= 3 * 1024 * 1024; // 3MB size limit
       return isValidSize;
     });
 
@@ -97,7 +97,7 @@ const FileUpload = ({ onFileSelect }) => {
           </div>
 
           <p className="mt-1 text-xs text-gray-400 dark:text-neutral-400">
-            Pick files up to 5MB each.
+            Pick files up to 3MB each.
           </p>
         </div>
       </div>

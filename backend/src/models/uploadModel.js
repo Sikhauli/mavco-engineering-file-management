@@ -24,6 +24,11 @@ const uploadSchema = new mongoose.Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
     }],
+    owner: {
+       //person who owns this doc
+       type: mongoose.Schema.Types.ObjectId,
+       ref: "User",
+    },
     folder: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Folder",

@@ -10,13 +10,17 @@ const learnerSchema = new mongoose.Schema(
     surname: { type: String, required: true, trim: true },
     idNumber: { 
       type: String, 
-      trim: true, 
+      unique: [true, "identity number already exists."],
       validate: {
         validator: (v) => /^\d{13}$/.test(v),
         message: "ID Number must be 13 digits.",
       },
     },
-    passportNumber: { type: String, trim: true },
+    passportNumber: { 
+      type: Number,
+      unique: [true, "passport number already exists."], 
+      trim: true
+     },
     dateOfBirth: { type: Date },
     citizenship: { type: String, trim: true },
     race: { type: String, trim: true },

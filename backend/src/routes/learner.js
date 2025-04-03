@@ -3,19 +3,18 @@ const {
     addLearner,
     getLearner,
     updateLearner,
-    deleteLearner
+    deleteLearner,
+    uploadLearners
   } = require("../controllers/learnersController");
   
-  const { FILE_STORAGE_PATH } = require("../utils/constants");
-  
+  const { upload } = require("../services/fileUploadService");
+
   const router = require("express").Router();
   
   const {
     managerAuthentication,
     userAuthentication,
   } = require("../Middleware/authVerification");
-
-  const uploadFiles = require("../Middleware/uploads");
   
   router.get("/", 
     // userAuthentication,
@@ -29,6 +28,11 @@ const {
     addLearner
   );
   
+  router.post("/upload", 
+    upload.single("file"), 
+    uploadLearners
+  );
+
   router.get("/:id", 
     // userAuthentication, 
     getLearner

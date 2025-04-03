@@ -1,6 +1,14 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from "react-router-dom";
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  API,
+  API_URL,
+  AUTH_ENDPOINTS,
+  USER_ENDPOINTS,
+  getAxiosError,
+
+} from "../../helpers/constants";
 import { setCurrentPage } from '../../redux/slices/currentPageSlice';
 import { FaFileAlt, FaUser } from 'react-icons/fa';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -9,12 +17,20 @@ import DropdownMenu from '../../components/dropdown';
 import menuItems from "../../routes"
 import { FiLogOut } from "react-icons/fi";
 
+import { confirmAlert } from "react-confirm-alert";
+import "react-confirm-alert/src/react-confirm-alert.css";
+import { useSnackbar } from "notistack";
+
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { setUser } from "../../redux/slices/userSlice";
 
 export default function Dashboard() {
 
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
+  const currentUser = useSelector((state) => state.user.value);
+  const { enqueueSnackbar } = useSnackbar();
 
   useEffect(() => {
     if (location.pathname.includes('management')) {
@@ -23,6 +39,57 @@ export default function Dashboard() {
       dispatch(setCurrentPage('Employees Management'));
     }
   }, [location, dispatch]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      dispatch(showLoading());
+      API.get(AUTH_ENDPOINTS.authenticate)
+        .then((response) => {
+          const { password, ...temp } = response.data;
+          dispatch(setUser(temp));
+        })
+        .catch((error) => {
+          enqueueSnackbar(getAxiosError(error), {
+            variant: "error",
+          });
+          navigate("/auth/signin");
+        })
+        .finally(() => dispatch(hideLoading()));
+    }
+  }, [currentUser]);
+
+  const logout = () => {
+    confirmAlert({
+      title: "Log out",
+      message: "Are you sure you want to do this?",
+      buttons: [
+        {
+          label: "Confirm",
+          onClick: () => {
+            dispatch(showLoading());
+            API.get(AUTH_ENDPOINTS.logout)
+              .then(() => {
+                enqueueSnackbar("Successfully logged out!", {
+                  variant: "success",
+                });
+
+                dispatch(setUser(null));
+              })
+              .catch((error) => {
+                enqueueSnackbar(getAxiosError(error), { variant: "error" });
+              })
+              .finally(() => {
+                dispatch(hideLoading());
+              });
+          },
+        },
+        {
+          label: "Cancel",
+          onClick: () => {},
+        },
+      ],
+    });
+  };
 
   return (
     <div className="flex h-screen w-screen bg-gray-100 overflow-hidden">
@@ -48,7 +115,10 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-          <div className="flex justify-center items-center gap-4 p-4 bg-gray-200 rounded-lg cursor-pointer">
+          <div 
+            className="flex justify-center items-center gap-4 p-4 bg-gray-200 rounded-lg cursor-pointer"
+            onClick={() => logout()}
+            >
             <FiLogOut className="w-5 h-5 text-red-500 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white" />
             <p className="text-red-500 text-center text-xs ">Sign Out</p>
           </div>

@@ -1,5 +1,5 @@
 const Learner = require("../models/learner");
-const { routeErrors, documentExists} = require("../helpers/helper");
+const { routeErrors, documentExists, parseExcelAndSave} = require("../helpers/helper");
 
 require("dotenv").config();
 
@@ -46,6 +46,18 @@ async function getLearners(req, res) {
         res.status(200).json(learners);
     } catch (error) {
         routeErrors(res, error);
+    }
+}
+
+async function uploadLearners(req, res) {
+    if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+    try {
+      const editorId = req.body.editor
+      await parseExcelAndSave(req.file.buffer, editorId);
+      res.json({ message: "Learners uploaded successfully!" });
+    } catch (error) {
+      routeErrors(res, error)
     }
 }
 
@@ -104,5 +116,6 @@ module.exports = {
     addLearner,
     getLearner,
     updateLearner,
-    deleteLearner
+    deleteLearner,
+    uploadLearners
   };

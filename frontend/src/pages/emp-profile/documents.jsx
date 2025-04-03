@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react' 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import {
   API,
@@ -21,7 +21,7 @@ import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 
 // import AddFolderDialog from "./modal/AddFolderDialog"
-// import AddDocument from './modal/addDocument'
+import AddDocument from './modals/addLearnerDoc'
 
 import { IoFolderOpenOutline, IoEyeOutline } from "react-icons/io5";
 import { FiFolderPlus } from "react-icons/fi";
@@ -36,6 +36,7 @@ function index() {
   const [tableData, setTableData] = useState([])
 
   const navigate = useNavigate();
+  const { id } = useParams();
 
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
@@ -53,22 +54,22 @@ function index() {
     setDialogOpen(!dialogOpen);
   };
 
-  const fetchFolders = () => {
-    if (currentUser) {
-      dispatch(showLoading());
-      API.get(FOLDER_ENDPOINTS.get)
-        .then((response) => {
-          setFolderDatas(response.data)
-        })
-        .finally(() => dispatch(hideLoading()));
-    }
-  }
+  // const fetchFolders = () => {
+  //   if (currentUser) {
+  //     dispatch(showLoading());
+  //     API.get(FOLDER_ENDPOINTS.get)
+  //       .then((response) => {
+  //         setFolderDatas(response.data)
+  //       })
+  //       .finally(() => dispatch(hideLoading()));
+  //   }
+  // }
 
   const fetchFiles = () => {
     if (currentUser) {
       dispatch(showLoading());
-      API.get(UPLOAD_ENDPOINTS.get)
-        .then((response) => {
+      API.get(`${UPLOAD_ENDPOINTS.owner}?id=${id}`)
+      .then((response) => {
           setTableData(response.data);
         })
         .catch((error) => {
@@ -80,10 +81,10 @@ function index() {
     }
   };
 
-  // useEffect(() => {
-  //   fetchFiles();
-  //   fetchFolders();
-  // }, [currentUser]);
+  useEffect(() => {
+    fetchFiles();
+    // fetchFolders();
+  }, [currentUser]);
 
   const deleteFile = (id) => {
     confirmAlert({
@@ -151,8 +152,9 @@ function index() {
           <div className='flex justify-end items-center'>
            <div className='flex gap-4 my-8'>
               <button 
-              className="flex items-center gap-2 p-2 rounded-lg border border-green-500 text-xs bg-transparent hover:bg-green-500 hover:scale-105 transition-all duration-300 ease-in-out"
+                className="flex items-center gap-2 p-2 rounded-lg border border-green-500 text-xs bg-transparent hover:bg-green-500 hover:scale-105 transition-all duration-300 ease-in-out"
                 onClick={toggleDialog}
+                disabled
               >
                 <FiFolderPlus className='text-black ' size={15}/>
                 <p className='text-[10px] text-black'>Create Folder </p>
@@ -175,18 +177,20 @@ function index() {
             // tableData={tableData}
           />
 
-          {/* <AddFolderDialog 
+          {/*
+          <AddFolderDialog 
             open={dialogOpen} 
             handleOpen={toggleDialog} 
             fetchFolders={fetchFolders} 
-          />
+          /> 
+          */}
 
           <AddDocument 
             open={addDocumentOpen} 
             handleOpen={toggleAddDocumentDialog} 
             currentUser={currentUser}
             fetchFiles={fetchFiles}
-          /> */}
+          /> 
     </div>
   )
 }

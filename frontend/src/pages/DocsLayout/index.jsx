@@ -25,7 +25,6 @@ import Icon from "../../assets/mavco_new_dark.png";
 import DropdownMenu from '../../components/dropdown';
 
 
-
 export default function Dashboard() {
   const dispatch = useDispatch();
   const location = useLocation();

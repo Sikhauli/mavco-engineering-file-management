@@ -1,31 +1,32 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
-import {
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
   API,
-  API_URL,
   AUTH_ENDPOINTS,
-  USER_ENDPOINTS,
   getAxiosError,
-
 } from "../../helpers/constants";
 import { setCurrentPage } from '../../redux/slices/currentPageSlice';
-import { FaFileAlt, FaUser } from 'react-icons/fa';
-import { Link, Outlet, useLocation } from 'react-router-dom';
-import Icon from "../../assets/mavco_new_dark.png";
-import DropdownMenu from '../../components/dropdown';
-import menuItems from "../../routes"
-import { FiLogOut } from "react-icons/fi";
-
-import { confirmAlert } from "react-confirm-alert";
-import "react-confirm-alert/src/react-confirm-alert.css";
-import { useSnackbar } from "notistack";
-
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { setUser } from "../../redux/slices/userSlice";
+import { useSnackbar } from "notistack";
+import { confirmAlert } from "react-confirm-alert";
+import "react-confirm-alert/src/react-confirm-alert.css";
+import menuItems from "../../routes"
+
+// Icons
+import { 
+  FiLogOut, 
+  FiChevronRight
+} from "react-icons/fi";
+import { RiDashboardLine } from "react-icons/ri";
+import Icon from "../../assets/mavco_new_dark.png";
+import DropdownMenu from '../../components/dropdown';
+
+
 
 export default function Dashboard() {
-
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,10 +34,10 @@ export default function Dashboard() {
   const { enqueueSnackbar } = useSnackbar();
 
   useEffect(() => {
-    if (location.pathname.includes('management')) {
-      dispatch(setCurrentPage('File Management'));
-    } else if (location.pathname.includes('employees')) {
-      dispatch(setCurrentPage('Employees Management'));
+    // Set current page based on route
+    const activeItem = menuItems.find(item => location.pathname.includes(item.path.split('/')[1]));
+    if (activeItem) {
+      dispatch(setCurrentPage(activeItem.label));
     }
   }, [location, dispatch]);
 
@@ -45,95 +46,153 @@ export default function Dashboard() {
       dispatch(showLoading());
       API.get(AUTH_ENDPOINTS.authenticate)
         .then((response) => {
-          const { password, ...temp } = response.data;
-          dispatch(setUser(temp));
+          const { password, ...userData } = response.data;
+          dispatch(setUser(userData));
         })
         .catch((error) => {
-          enqueueSnackbar(getAxiosError(error), {
-            variant: "error",
-          });
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
           navigate("/auth/signin");
         })
         .finally(() => dispatch(hideLoading()));
     }
   }, [currentUser]);
 
-  const logout = () => {
+  const handleLogout = () => {
     confirmAlert({
-      title: "Log out",
-      message: "Are you sure you want to do this?",
+      title: "Confirm Logout",
+      message: "Are you sure you want to log out?",
       buttons: [
         {
-          label: "Confirm",
-          onClick: () => {
-            dispatch(showLoading());
-            API.get(AUTH_ENDPOINTS.logout)
-              .then(() => {
-                enqueueSnackbar("Successfully logged out!", {
-                  variant: "success",
-                });
-
-                dispatch(setUser(null));
-              })
-              .catch((error) => {
-                enqueueSnackbar(getAxiosError(error), { variant: "error" });
-              })
-              .finally(() => {
-                dispatch(hideLoading());
-              });
-          },
+          label: "Logout",
+          className: "bg-red-500 hover:bg-red-600",
+          onClick: () => performLogout()
         },
         {
           label: "Cancel",
-          onClick: () => {},
-        },
+          className: "bg-gray-500 hover:bg-gray-600"
+        }
       ],
+      closeOnEscape: true,
+      closeOnClickOutside: true,
     });
   };
 
+  const performLogout = () => {
+    dispatch(showLoading());
+    API.get(AUTH_ENDPOINTS.logout)
+      .then(() => {
+        enqueueSnackbar("Successfully logged out!", { variant: "success" });
+        dispatch(setUser(null));
+        navigate("/auth/signin");
+      })
+      .catch((error) => {
+        enqueueSnackbar(getAxiosError(error), { variant: "error" });
+      })
+      .finally(() => {
+        dispatch(hideLoading());
+      });
+  };
+
   return (
-    <div className="flex h-screen w-screen bg-gray-100 overflow-hidden">
-      <aside 
-        id="logo-sidebar" 
-        className="fixed top-0 left-0 z-40 w-54 h-screen transition-transform -translate-x-full sm:translate-x-0"
-        aria-label="Sidebar"
+    <div className="flex h-screen w-screen bg-gradient-to-br from-green-50 to-gray-100 overflow-hidden">
+      {/* ✨ Magic Sidebar ✨ */}
+      <motion.aside 
+        initial={{ x: -300 }}
+        animate={{ x: 0 }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
       >
-        <div className="h-full flex flex-col px-3 py-4 bg-gray-50">
-          <div className="flex items-center ps-2.5 mb-12">
-            <img src={Icon} className="h-16 w-auto me-3" alt="Flowbite Logo" />
+        <div className="h-full flex flex-col p-4">
+          {/* Logo */}
+          <div className="flex items-center justify-center p-4 mb-8">
+            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
           </div>
-          <div className="flex-grow overflow-y-auto space-y-2 font-medium pb-16"> 
+
+          {/* Navigation */}
+          <nav className="flex-1 space-y-2 overflow-y-auto">
             {menuItems.map((item, index) => (
-              <div key={index}>
-                <div 
-                  className="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group cursor-pointer"
+              <motion.div
+                key={index}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <div
                   onClick={() => navigate(item.path)}
+                  className={`flex items-center p-3 rounded-lg transition-all ${
+                    location.pathname.includes(item.path.split('/')[1])
+                      ? 'bg-white/10 text-white shadow-lg'
+                      : 'text-white/70 hover:bg-white/5 hover:text-white'
+                  }`}
                 >
-                  {item.icon}
-                  <span className="ms-3 text-gray-900 hover:white text-[10px]">{item.label}</span>
+                  <div className="text-lg mr-3">
+                    {item.icon}
+                  </div>
+                  <span className="text-sm font-medium cursor-pointer">{item.label}</span>
+                  {location.pathname.includes(item.path.split('/')[1]) && (
+                    <FiChevronRight className="ml-auto text-white/50" />
+                  )}
+                </div>
+              </motion.div>
+            ))}
+          </nav>
+
+          {/* User & Logout */}
+          <div className="mt-auto pt-4 border-t border-white/10">
+            <div className="flex items-center justify-between p-3">
+              <div className="flex items-center">
+                <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize">
+                  {`${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />}
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm font-medium text-white capitalize">
+                    {currentUser?.firstName || 'User'}
+                  </p>
+                  <p className="text-xs text-white/60 ">
+                    {currentUser?.type?.toLowerCase() || 'Admin'}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
-          <div 
-            className="flex justify-center items-center gap-4 p-4 bg-gray-200 rounded-lg cursor-pointer"
-            onClick={() => logout()}
-            >
-            <FiLogOut className="w-5 h-5 text-red-500 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white" />
-            <p className="text-red-500 text-center text-xs ">Sign Out</p>
+              <button
+                onClick={handleLogout}
+                className="p-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                title="Logout"
+              >
+                <FiLogOut />
+              </button>
+            </div>
           </div>
         </div>
-      </aside>
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col p-1 overflow-y-auto ml-54">
-        {/* Navbar */}
-        <nav className="flex justify-end items-center gap-4 bg-white shadow-md p-4 flex justify-between items-center">
-          <DropdownMenu />
-        </nav>
+      </motion.aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col ml-64 overflow-hidden">
+        {/* Header */}
+        <header className="bg-white shadow-sm z-10">
+          <div className="flex justify-between items-center px-6 py-4">
+            <h1 className="text-xl font-semibold text-gray-800">
+              {menuItems.find(item => 
+                location.pathname.includes(item.path.split('/')[1])
+              )?.label || ''}
+            </h1>
+            <div className="flex items-center space-x-4">
+              <DropdownMenu />
+            </div>
+          </div>
+        </header>
 
         {/* Content */}
-        <main className="flex-1 bg-transparent rounded-lg shadow-md">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

@@ -70,6 +70,7 @@ export const USER_TYPES = [
   "EMPLOYEE",
   "ADMIN",
   "SUPER-ADMIN",
+  "FINANCE"
 ];
 
 export const USER_STATUS = [

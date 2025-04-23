@@ -63,6 +63,7 @@ const userSchema = new mongoose.Schema(
           "EMPLOYEE",
           "SUPER-ADMIN",
           "ADMIN",
+          "FINANCE"
         ],
         message: "{VALUE} is an Invalid user type.",
       },

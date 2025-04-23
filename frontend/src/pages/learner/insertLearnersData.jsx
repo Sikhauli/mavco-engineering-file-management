@@ -1,25 +1,14 @@
-import { useState, useEffect } from 'react'
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import {
-  API,
-  LEARNER_ENDPOINTS,
-  COMPANY_NAME,
-  USER_TYPES,
-  getAxiosError,
-  isSuperUser,
-  isAdmin,
-  isPermitted
-} from "../../helpers/constants";
+import { useState } from 'react';
+import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
-
-import { Card, Typography, Button } from "@material-tailwind/react";
-import CustomDatePicker from "../../components/date-picker"
-import ListboxDropdown from "../../components/customDropdown"
+import { motion, AnimatePresence } from "framer-motion";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { API, LEARNER_ENDPOINTS, getAxiosError } from "../../helpers/constants";
+import { codes, gender, race, boolState, boolValue, ceta } from "../../helpers/const_data";
+import CustomDatePicker from "../../components/date-picker";
+import ListboxDropdown from "../../components/customDropdown";
 import 'react-datepicker/dist/react-datepicker.css';
-
-import { codes, gender, race, boolState, boolValue, ceta } from "../../helpers/const_data"
 
 const ArtisanForm = () => {
   const [formData, setFormData] = useState({
@@ -64,13 +53,12 @@ const ArtisanForm = () => {
     certificationNumber: "",
   });
 
+  const [step, setStep] = useState("general");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
-
   const navigate = useNavigate();
-
-  const [step, setStep] = useState("general");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -82,229 +70,204 @@ const ArtisanForm = () => {
   };
 
   const handleDropdownChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
- 
-  const submit = (e) => {
+
+  const submit = async (e) => {
     e.preventDefault();
+    setIsSubmitting(true);
     dispatch(showLoading());
-        const values = {
-          ...formData, 
-            editor: currentUser._id
-        }
-        API.post(LEARNER_ENDPOINTS.add, values)
-        .then((response) => {
-        enqueueSnackbar("Learner has been added successfully 😊!", {
-            variant: "success",
-        });        })
-        .catch((error) =>
-        enqueueSnackbar(getAxiosError(error), {
-        variant: "error",
-        })
-        )
-        .finally(() => {
-        // setFormData({});
-        // navigate(0)
-        dispatch(hideLoading());
-        })
-    };
-
-
-  return (
-    <Card className="max-w-screen mx-auto shadow-lg p-6 rounded-lg bg-white">
-      <Typography variant="h2" className="text-center mb-16">Artisan Form</Typography>
+    
+    try {
+      const values = { ...formData, editor: currentUser._id };
+      await API.post(LEARNER_ENDPOINTS.add, values);
       
-      {step === "general" && (
-        <div className="grid grid-cols-3 gap-4">
-          <div className="relative">
-            <ListboxDropdown 
-                items={codes}
-                name="Ofo code"
-                selectedValue={formData.ofoCode}
-                onChange={(value) => handleDropdownChange("ofoCode", value)}
-            />
-          </div>
-          <div className="relative">
-            <ListboxDropdown 
-                items={boolValue}
-                name="Ssp Needs"
-                selectedValue={formData.sspNeeds}
-                onChange={(value) => handleDropdownChange("sspNeeds", value)}
-            />
-          </div>
-          <div className="relative">
-            <ListboxDropdown 
-                items={boolValue} 
-                name="Pwd"
-                selectedValue={formData.pwd}
-                onChange={(value) => handleDropdownChange("pwd", value)}
-            />
-          </div>
-          <div className="relative">
-            <ListboxDropdown 
-                items={race}
-                name="Race"
-                selectedValue={formData.race}
-                onChange={(value) => handleDropdownChange("race", value)}
-            />
-          </div>
-          <div className="relative">
-            <ListboxDropdown 
-                items={gender} 
-                name="Gender"
-                selectedValue={formData.gender}
-                onChange={(value) => handleDropdownChange("gender", value)} 
-            />
-          </div>
-          <div className="relative">
-            <ListboxDropdown 
-                items={boolValue} 
-                name="SA citizenship"
-                selectedValue={formData.citizenship}
-                onChange={(value) => handleDropdownChange("citizenship", value)} 
-            />
-          </div>
-          {["learnerName", "otherNames", "surname", "idNumber", "passportNumber", "municipality"].map((key) => (
-            <div key={key} className="relative">
-              <label className="block mb-2 text-sm font-medium text-gray-900">{key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())}</label>
-              <input
-                type="text"
-                id={key}
-                name={key}
-                value={formData[key]}
-                onChange={handleChange}
-                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
-                placeholder={`Enter ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`}
-              />
-            </div>
-          ))}
+      enqueueSnackbar("✨ Learner added successfully!", { variant: "success" });
+      setTimeout(() => navigate(0), 1500);
+    } catch (error) {
+      enqueueSnackbar(getAxiosError(error), { variant: "error" });
+    } finally {
+      setIsSubmitting(false);
+      dispatch(hideLoading());
+    }
+  };
 
-          {/* Date Field */}
+  const fieldGroups = {
+    general: [
+      { type: "dropdown", name: "ofoCode", label: "Ofo Code", options: codes },
+      { type: "dropdown", name: "sspNeeds", label: "SSP Needs", options: boolValue },
+      { type: "dropdown", name: "pwd", label: "PWD", options: boolValue },
+      { type: "dropdown", name: "race", label: "Race", options: race },
+      { type: "dropdown", name: "gender", label: "Gender", options: gender },
+      { type: "dropdown", name: "citizenship", label: "SA Citizenship", options: boolValue },
+      { type: "input", name: "learnerName", label: "Learner Name" },
+      { type: "input", name: "otherNames", label: "Other Names" },
+      { type: "input", name: "surname", label: "Surname" },
+      { type: "input", name: "idNumber", label: "ID Number" },
+      { type: "input", name: "passportNumber", label: "Passport Number" },
+      { type: "input", name: "municipality", label: "Municipality" },
+      { type: "date", name: "dateOfBirth", label: "Date of Birth" }
+    ],
+    trade: [
+      { type: "dropdown", name: "seta", label: "Skills Training", options: ceta },
+      { type: "input", name: "knowledgeProvider", label: "Knowledge Provider" },
+      { type: "input", name: "knowledgeAccreditation", label: "Knowledge Accreditation" },
+      { type: "input", name: "practicalProvider", label: "Practical Provider" },
+      { type: "input", name: "practicalAccreditation", label: "Practical Accreditation" },
+      { type: "input", name: "leadEmployer", label: "Lead Employer" },
+      { type: "input", name: "employerApprovalNumber", label: "Employer Approval Number" },
+      { type: "input", name: "cancelationReason", label: "Cancellation Reason" },
+      { type: "date", name: "agreementRegistrationDate", label: "Agreement Registration Date" },
+      { type: "date", name: "agreementCancelationDate", label: "Agreement Cancellation Date" },
+      { type: "date", name: "agreementCompletionDate", label: "Agreement Completion Date" }
+    ],
+    certification: [
+      { type: "input", name: "tradeTestStages", label: "Trade Test Stages" },
+      { type: "input", name: "notYetCompetentReason", label: "Not Yet Competent Reason" },
+      { type: "input", name: "tradeTestCentre", label: "Trade Test Centre" },
+      { type: "input", name: "tradeTestAccreditation", label: "Trade Test Accreditation" },
+      { type: "input", name: "assessorName", label: "Assessor Name" },
+      { type: "input", name: "assessorSurname", label: "Assessor Surname" },
+      { type: "input", name: "assessorID", label: "Assessor ID" },
+      { type: "input", name: "moderatorName", label: "Moderator Name" },
+      { type: "input", name: "moderatorSurname", label: "Moderator Surname" },
+      { type: "input", name: "moderatorID", label: "Moderator ID" },
+      { type: "input", name: "certificationNumber", label: "Certification Number" },
+      { type: "date", name: "certificationDate", label: "Certification Date" },
+      { type: "date", name: "competentDate", label: "Competent Date" },
+      { type: "date", name: "tradeTestDate", label: "Trade Test Date" }
+    ]
+  };
+
+  const renderField = (field) => {
+    switch (field.type) {
+      case "dropdown":
+        return (
+          <ListboxDropdown
+            items={field.options}
+            name={field.label}
+            selectedValue={formData[field.name]}
+            onChange={(value) => handleDropdownChange(field.name, value)}
+          />
+        );
+      case "date":
+        return (
           <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Date of Birth</label>
-            <CustomDatePicker
-              selectedDate={formData.dateOfBirth}
-              setSelectedDate={(date) => handleDateChange('dateOfBirth', date)}
-            />
+            <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+          <CustomDatePicker
+            selectedDate={formData[field.name]}
+            setSelectedDate={(date) => handleDateChange(field.name, date)}
+            label={field.label}
+          />
           </div>
-      
-        </div>
-      )}
-
-      {step === "trade" && (
-        <div className="grid grid-cols-3 gap-4">
-
-            <div className="relative">
-                <ListboxDropdown 
-                    items={ceta} 
-                    name="Skills training"
-                    selectedValue={formData.seta}
-                    onChange={(value) => handleDropdownChange("seta", value)}
-                />
-            </div>
-          {["knowledgeProvider", "knowledgeAccreditation", "practicalProvider", "practicalAccreditation", "leadEmployer", "employerApprovalNumber", "cancelationReason"].map((key) => (
-            <div key={key} className="relative">
-              <label className="block mb-2 text-sm font-medium text-gray-900">{key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())}</label>
-              <input
-                type="text"
-                id={key}
-                name={key}
-                value={formData[key]}
-                onChange={handleChange}
-                placeholder={`Enter ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`}
-                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
-              />
-            </div>
-          ))}
-
-          {/* Date Fields */}
+        );
+      default:
+        return (
           <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Agreement Registration Date</label>
-            <CustomDatePicker
-              selectedDate={formData.agreementRegistrationDate}
-              setSelectedDate={(date) => handleDateChange('agreementRegistrationDate', date)}
-            />
-          </div>
-
-          <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Agreement Cancellation Date</label>
-            <CustomDatePicker
-              selectedDate={formData.agreementCancelationDate}
-              setSelectedDate={(date) => handleDateChange('agreementCancelationDate', date)}
-            />
-          </div>
-          <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Agreement completion Date</label>
-            <CustomDatePicker
-              selectedDate={formData.agreementCompletionDate}
-              setSelectedDate={(date) => handleDateChange('agreementCompletionDate', date)}
-            />
-          </div>
-        </div>
-      )}
-
-      {step === "certification" && (
-        <div className="grid grid-cols-3 gap-4">
-        {["tradeTestStages", "notYetCompetentReason", "tradeTestCentre", "tradeTestAccreditation", "assessorName", "assessorSurname", "assessorID", "moderatorName", "moderatorSurname", "moderatorID", "certificationNumber"].map((key) => (
-          <div key={key} className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">{key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())}</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
             <input
               type="text"
-              id={key}
-              name={key}
-              value={formData[key]}
+              name={field.name}
+              value={formData[field.name]}
               onChange={handleChange}
-              placeholder={`Enter ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`}
-              className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder={`Enter ${field.label.toLowerCase()}`}
             />
           </div>
-        ))}
-          <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Certification Date</label>
-            <CustomDatePicker
-              selectedDate={formData.certificationDate}
-              setSelectedDate={(date) => handleDateChange('certificationDate', date)}
-            />
-          </div> 
-          <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Competent Date</label>
-            <CustomDatePicker
-              selectedDate={formData.competentDate}
-              setSelectedDate={(date) => handleDateChange('competentDate', date)}
-            />
-          </div> 
+        );
+    }
+  };
 
-          <div className="relative">
-            <label className="block mb-2 text-sm font-medium text-gray-900">Trade Test Date</label>
-            <CustomDatePicker
-              selectedDate={formData.tradeTestDate}
-              setSelectedDate={(date) => handleDateChange('tradeTestDate', date)}
-            />
-          </div> 
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="max-w-4xl mx-auto"
+      >
+        <div className="bg-white rounded-xl shadow-xl overflow-hidden">
+          {/* Form Header */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white">
+            <h1 className="text-2xl font-bold text-center">Artisan Registration</h1>
+            <div className="flex justify-center mt-4">
+              <div className="flex space-x-8">
+                {['general', 'trade', 'certification'].map((s, i) => (
+                  <div key={s} className="flex flex-col items-center">
+                    <div 
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${step === s ? 'bg-white text-blue-600' : 'bg-blue-400 text-white'}`}
+                    >
+                      {i + 1}
+                    </div>
+                    <span className="text-xs mt-1 capitalize">{s}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Form Body */}
+          <div className="p-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: step === "general" ? 50 : step === "certification" ? -50 : 0 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: step === "general" ? -50 : step === "certification" ? 50 : 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {fieldGroups[step].map((field) => (
+                    <div key={field.name}>
+                      {renderField(field)}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Form Navigation */}
+            <div className="flex justify-between mt-8">
+              {step !== "general" && (
+                <button
+                  onClick={() => setStep(step === "certification" ? "trade" : "general")}
+                  className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 bg-red-500 hover:bg-red-600 transition-colors"
+                >
+                  Back
+                </button>
+              )}
+              
+              <div className="ml-auto">
+                {step !== "certification" ? (
+                  <button
+                    onClick={() => setStep(step === "general" ? "trade" : "certification")}
+                    className="px-6 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors"
+                  >
+                    Next
+                  </button>
+                ) : (
+                  <button
+                    onClick={submit}
+                    disabled={isSubmitting}
+                    className={`px-6 py-2 rounded-md transition-colors ${isSubmitting ? 'bg-green-400' : 'bg-green-600 hover:bg-green-700'} text-white`}
+                  >
+                    {isSubmitting ? (
+                      <span className="flex items-center">
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Processing...
+                      </span>
+                    ) : 'Submit'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-       )}
-
-      <div className="flex justify-center mt-6">
-        {step === "general" && (
-          <Button color="blue" className="px-6" onClick={() => setStep("trade")}>Next</Button>
-        )}
-        {step === "trade" && (
-          <>
-            <Button color="gray" className="px-6 mr-2" onClick={() => setStep("general")}>Back</Button>
-            <Button color="blue" className="px-6" onClick={() => setStep("certification")}>Next</Button>
-          </>
-        )}
-        {step === "certification" && (
-          <>
-            <Button color="gray" className="px-6 mr-2" onClick={() => setStep("trade")}>Back</Button>
-            <Button color="green" className="px-6" onClick={(e) => submit(e)}>Submit</Button>
-          </>
-        )}
-      </div>
-    </Card>
+      </motion.div>
+    </div>
   );
 };
 

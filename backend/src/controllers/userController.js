@@ -17,8 +17,6 @@ const { adminEmailVerificationTemplate, EmployeeEmailVerificationTemplate } = re
 
 require("dotenv").config();
 
-
-
 const getUsers = async (req, res) => {
   const page = req.query.page ? Number(req.query.page) - 1 : 0;
   const keyword = req.query.keyword || "";
@@ -96,7 +94,6 @@ const InviteUser = async (req, res) => {
     routeErrors(res, error, "Unable to invite user!");
   }
 };
-
 
 const addUser = async (req, res) => {
   const {email, password } = req.body;

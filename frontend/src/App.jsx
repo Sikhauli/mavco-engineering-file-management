@@ -22,6 +22,9 @@ import Employee from "./pages/employee"
 import EmployeeProfile from "./pages/emp-profile"
 import Learners from "./pages/learner"
 import AddLearners from "./pages/learner/insertLearnersData"
+import ForgotPassword from "./pages/auth/forgot-password";
+import Settings from "./pages/settings"
+import Dashboard from "./pages/dashboard";
 
 const LoadingScreen = () => {
   return (
@@ -55,16 +58,20 @@ const router = createBrowserRouter([
         path: "onboarding",
         element: <Register />,
       },
-      // {
-      //   path: "forgot-password",
-      //   element: <ForgotPassword />,
-      // },
+      {
+        path: "forgot-password",
+        element: <ForgotPassword />,
+      },
     ],
   },
   {
-    path: "docs",
+    path: "/",
     element: <DocsLayout />,
     children: [
+      {
+        path: "dashboard",
+        element: <Dashboard />,
+      },
       {
         path: "management",
         element: <Files />,
@@ -93,6 +100,10 @@ const router = createBrowserRouter([
         path: "employee/:id",
         element: <EmployeeProfile />,
       },
+      {
+        path: "settings",
+        element: <Settings />
+      }
     ],
   },
 ]);

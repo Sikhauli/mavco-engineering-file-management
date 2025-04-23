@@ -10,7 +10,8 @@ import {
   isSuperUser,
   isAdmin,
   isPermitted,
-  dataGridStyle
+  dataGridStyle,
+  USER_TYPES
 } from "../../helpers/constants";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -146,12 +147,40 @@ function index() {
     item.editor ? `${item?.editor?.firstName} ${item?.editor?.lastName}` : "Unknown",  
   ]);
 
+  const deleteFolder = (id) => {
+    confirmAlert({
+      title: "DELETE FOLDER",
+      message: "Are you sure you want to do this?",
+      buttons: [
+        {
+          label: "Confirm",
+          onClick: () => {
+            dispatch(showLoading());
+            API.delete(`${FOLDER_ENDPOINTS.delete}${id}`)
+              .then(() => {
+                enqueueSnackbar("Successfully deleted!", {
+                  variant: "success",
+                });
+                fetchFiles();
+              })
+              .catch((error) => {
+                enqueueSnackbar(getAxiosError(error), { variant: "error" });
+              })
+              .finally(() => {
+                dispatch(hideLoading());
+              });
+          },
+        },
+        {
+          label: "Cancel",
+          onClick: () => {},
+        },
+      ],
+    });
+  };
+
   return (
     <div className='bg-transparent min-h-screen p-8'>
-
-          {/* <!-- Cards --> */}
-          
-          {/* put some data cards here */}
 
           <div className='flex justify-end items-center'>
            <div className='flex gap-4 my-8'>
@@ -169,29 +198,53 @@ function index() {
               </button>   
             </div>    
           </div>
-          
-          <div className='scrollable-wrapper flex gap-4 w-full'>
+
+          <div className='scrollable-wrapper flex gap-4 w-full mb-8'>
             <div className="scrollable-content flex gap-4 overflow-x-auto scroll-smooth w-full">
               {folderDatas?.map((data, i) => (
-                <div className="min-w-[25%] cursor-pointer" onClick={() => navigate(`/docs/folder/${data._id}`, { state: { data } })} key={i}>
-                  <div className={`p-3 transition-all transform hover:scale-95 hover:shadow-2xl rounded-xl w-full h-40`} style={{ backgroundColor: data.color }}>
+                <div
+                  className={`min-w-[25%] relative group ${
+                    data.title === "monthly accounting" && currentUser?.type === USER_TYPES[1] ? "cursor-not-allowed" : "cursor-pointer"
+                  }`}
+                  onClick={() => {
+                    if (data.title === "monthly accounting" && currentUser?.type === USER_TYPES[1]) return;
+                    navigate(`/folder/${data._id}`, { state: { data } });
+                  }}
+                  key={i}
+                >
+
+                  <div className={`p-3 transition-all transform hover:scale-95 hover:shadow-2xl relative overflow-hidden rounded-xl w-full h-40`} style={{ backgroundColor: data.color }}>
+                    <button 
+                        className="absolute top-2 right-2 p-1 bg-white bg-opacity-70 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
+                        onClick={(e) => {
+                          if (currentUser?.type !== USER_TYPES[2] || currentUser?.type !== USER_TYPES[3]) return;
+                          e.stopPropagation(); 
+                          deleteFolder(data._id);
+                        }}
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+  
                     <div className="flex justify-between items-center my-2">
                       <div className="flex justify-center items-center p-2 bg-white rounded-4xl">
                         <IoFolderOpenOutline className="text-green-500" />
                       </div>
                       <div className="flex justify-center items-center p-1 bg-gray-300 rounded-lg">
-                        <p className="text-[10px] text-black">{data?.documentsCount} Document</p>
+                        <p className="text-[10px] text-green-500 font-medium">{data?.documentsCount} Document{data?.documentsCount !== 1 ? 's' : ''}</p>
                       </div>
                     </div>
                     <div className="flex justify-start items-start my-4 text-xs capitalize">{data.title}</div>
                     <div className="flex justify-start items-start my-2 text-xs">
                       <p className='text-[10px]'>{data.description} </p>
                     </div>
+                    <div className="absolute bottom-0 right-0 w-12 h-12 bg-green-500 bg-opacity-10 transform rotate-45 translate-y-1/2 translate-x-1/2"></div>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </div> 
 
           {/* <!-- New Table --> */}
           <TableComponent 

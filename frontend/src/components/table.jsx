@@ -157,7 +157,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                     {!row[1].includes('.') && ( 
                       <div
                         className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                        onClick={() => navigate(`/docs/employee/${row[0]}`)}
+                        onClick={() => navigate(`/employee/${row[0]}`)}
                       >
                         <LuScanEye title="View File" className="text-green-500 cursor-pointer" />
                         <p className="text-[10px]">View</p>

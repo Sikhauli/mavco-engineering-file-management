@@ -61,7 +61,7 @@ function onboarding() {
       API.post(USER_ENDPOINTS.onbording, updatedUserData)
         .then((response) => {
         dispatch(setUser(response.data));
-        navigate("/docs/management")
+        navigate("/management")
         })
         .catch((error) =>
         enqueueSnackbar(getAxiosError(error), {

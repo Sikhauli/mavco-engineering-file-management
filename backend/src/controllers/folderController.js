@@ -42,8 +42,6 @@ const getFolders = async (req, res) => {
     }
   };
   
-
-
 const getSubFolders = async (req, res) => {
     try {
       const folderId = req.query.folderId;
@@ -96,7 +94,7 @@ const updateFolder = async (req, res) => {
 
 const deleteFolder = async (req, res) => {
     try {
-        const folder = await Folder.findByIdAndDelete(req.body.id);
+        const folder = await Folder.findByIdAndDelete(req.params.id);
         if (!folder) {
             return res.status(404).send({ message: "Folder not found!" });
         }

@@ -117,12 +117,10 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
   return (
 
     <div
-        id="crud-modal"
-        tabIndex="-1"
-        aria-hidden={!open}
-        className={`${
-            open ? "flex" : "hidden"
-        } overflow-y-auto overflow-x-hidden fixed top-0 right-0 bg-gray-100 bg-opacity-50 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] w-full max-h-full`}
+      id="crud-modal"
+      tabIndex="-1"
+      aria-hidden={!open}
+      className={`${open ? 'flex' : 'hidden'} overflow-y-auto overflow-x-hidden fixed top-0 right-0 bg-opacity-50 backdrop-blur-sm left-0 z-50 justify-center items-center w-full h-full md:inset-0 max-h-full`}
     >
     <div className="relative w-full max-w-3xl max-h-full">
       {/* Modal content */}

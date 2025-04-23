@@ -30,6 +30,16 @@ const learnerSchema = new mongoose.Schema(
       enum: ["MALE", "FEMALE", "OTHER"], 
       trim: true 
     },
+    status: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "PENDING",
+      enum: {
+        values: ["ACTIVE", "PENDING", "BLOCKED", "SUSPENDED"],
+        message: "{VALUE} is an Invalid status.",
+      },
+    },
     pwd: { type: String, trim: true }, 
     municipality: { type: String, trim: true },
     seta: { type: String, trim: true },

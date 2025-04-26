@@ -14,12 +14,13 @@ const {
   const router = require("express").Router();
   
   const {
-    managerAuthentication,
-    userAuthentication,
+    adminAuthentication,
+    userAuthentication
   } = require("../Middleware/authVerification");
   
   router.get(
     '/get-presigned-url',
+    userAuthentication,
     getPresignedUrl
   );
 
@@ -31,44 +32,52 @@ const {
 
   router.post(
     '/add',
+    userAuthentication,
     upload.array('files'),
     uploadForCompanyController
     );
 
   router.post(
     '/owner',
+    userAuthentication,
     upload.array('files'),
     uploadForOwnerController
     );
 
   router.post(
     '/add-to-folder',
+    userAuthentication,
     upload.array('files'),
     uploadToFolderController
     );
 
   router.get(
     '/',
+    userAuthentication,
     getPostsController
     );
     
   router.get(
       '/owner',
+      userAuthentication,
       getOwnerPostsController
     );
 
   router.get(
       '/folder_files',
+      userAuthentication,
       getFolderFilesController
       );
     
   router.patch(
     "/:id",
+    userAuthentication,
     updateFileController
     );
 
   router.delete(
     '/:id',
+    adminAuthentication,
     deletePostController
     );
   

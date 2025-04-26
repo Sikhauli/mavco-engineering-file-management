@@ -13,7 +13,7 @@ const {
   const router = require("express").Router();
   
   const {
-    managerAuthentication,
+    adminAuthentication,
     userAuthentication,
   } = require("../Middleware/authVerification");
 
@@ -21,43 +21,40 @@ const {
   
   router.get(
     "/",
-    // userAuthentication,
+    userAuthentication,
     getUsers
   );
     
-  // router.get("/num-user-types", userAuthentication, numUserTypes);
   
   router.get("/authenticate", authenticateUser);
   
   router.post(
     "/onbording",
-    // managerAuthentication,
-    // uploadFiles(FILE_STORAGE_PATH.carCoffinImages).single("avatar"),
     addUser
   );
   
   router.post(
     "/invite",
-    // managerAuthentication,
-    // uploadFiles(FILE_STORAGE_PATH.carCoffinImages).single("avatar"),
+    userAuthentication,
     InviteUser
   );
 
   router.get(
     "/:id",
-  //userAuthentication,
-    getUser);
+    userAuthentication,
+    getUser
+  );
   
   router.patch(
     "/:id",
-    // userAuthentication,
+    adminAuthentication,
     uploadFiles(FILE_STORAGE_PATH.avatar).single("file"),
     updateUser
   );
   
   router.delete(
     "/:id", 
-    // userAuthentication, 
+    adminAuthentication, 
     deleteUser);
   
   module.exports = router;

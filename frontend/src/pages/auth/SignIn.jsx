@@ -220,7 +220,7 @@ export default function SignIn() {
             {captchaPassed &&(
               <button
                 type="submit"
-                className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 shadow-sm"
+                className="w-full py-3 px-4 bg-green-500 hover:bg-green-700 text-white font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 shadow-sm"
               >
                 Sign in
               </button>

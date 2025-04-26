@@ -193,7 +193,7 @@ const login = async (req, res) => {
         { new: true }
       );
 
-    const token = createToken(user, user?.type?.toLowerCase());
+    const token = createToken(user, user?.type);
     sendCookie(res, token);
 
     //dont send password
@@ -226,14 +226,15 @@ const authenticateUser = async (req, res) => {
       if (
         decoded.type !== USERS.ADMIN &&
         decoded.type !== USERS.SUPER_ADMIN &&
-        decoded.type !== USERS.EMPLOYEE 
+        decoded.type !== USERS.EMPLOYEE &&
+        decoded.type !== USERS.FINANCE  
       )
         return res.status(403).send("Access denied.");
 
       req.user = decoded;
     });
 
-    const user = await User.findById(req.user?._id).populate("company");
+    const user = await User.findById(req.user?._id);
 
     if (!user) return res.status(402).send("Access Denied!");
     //leave out password

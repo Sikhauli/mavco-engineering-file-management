@@ -12,7 +12,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
 
-function AddSubFolder({ open, handleOpen, fetchFolders, folder, navigate }) {
+function AddSubFolder({ open, handleOpen, fetchSubFolders, folder, navigate }) {
 
   const [folderData, setFolderData] = useState([]);
 
@@ -42,8 +42,8 @@ function AddSubFolder({ open, handleOpen, fetchFolders, folder, navigate }) {
         enqueueSnackbar("Successfully created folder!", {
           variant: "success",
         });
-        fetchFolders()
         navigate(0)
+        fetchSubFolders()
         handleOpen();
       })
       .catch((error) =>

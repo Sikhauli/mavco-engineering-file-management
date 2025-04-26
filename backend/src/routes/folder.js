@@ -12,43 +12,41 @@ const {
   const router = require("express").Router();
   
   const {
-    managerAuthentication,
+    adminAuthentication,
     userAuthentication,
   } = require("../Middleware/authVerification");
 
   const uploadFiles = require("../Middleware/uploads");
   
   router.get("/", 
-    // userAuthentication,
+    userAuthentication,
      getFolders
     );
     
   router.get("/sub", 
-      // userAuthentication,
+      userAuthentication,
       getSubFolders 
   );
 
   router.post(
     "/add",
-    // managerAuthentication,
-    // uploadFiles(FILE_STORAGE_PATH.carCoffinImages).single("avatar"),
+    adminAuthentication,
     addFolder
   );
   
   router.get("/:id", 
-    // userAuthentication, 
+    userAuthentication, 
     getFolder
   );
   
   router.patch(
     "/:id",
-    // userAuthentication,
-    // uploadFiles(FILE_STORAGE_PATH.carCoffinImages).single("avatar"),
+    userAuthentication,
     updateFolder
   );
   
   router.delete("/:id",
-    //  userAuthentication,
+    adminAuthentication,
     deleteFolder
   );
   

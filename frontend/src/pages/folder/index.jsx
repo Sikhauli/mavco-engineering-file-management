@@ -134,9 +134,10 @@ function FolderPage() {
     item.editor ? `${item.editor.firstName} ${item.editor.lastName}` : "Unknown",  
   ]);
 
+
   const deleteFolder = (id) => {
     confirmAlert({
-      title: "DELETE FOLDER",
+      title: "DELETE SUB FOLDER",
       message: "Are you sure you want to do this?",
       buttons: [
         {
@@ -148,7 +149,7 @@ function FolderPage() {
                 enqueueSnackbar("Successfully deleted!", {
                   variant: "success",
                 });
-                fetchFiles();
+                fetchSubFolders();
               })
               .catch((error) => {
                 enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -163,6 +164,31 @@ function FolderPage() {
           onClick: () => {},
         },
       ],
+      closeOnEscape: true,
+      closeOnClickOutside: true,
+      overlayClassName: "react-confirm-alert-overlay",
+      customUI: ({ onClose, title, message, buttons }) => {
+        return (
+          <div className="custom-ui">
+            <h1>{title}</h1>
+            <p>{message}</p>
+            <div className="button-group">
+              {buttons.map((button, i) => (
+                <button
+                  key={i}
+                  className={i === 0 ? "confirm-button" : "cancel-button"}
+                  onClick={() => {
+                    button.onClick();
+                    onClose();
+                  }}
+                >
+                  {button.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      },
     });
   };
 
@@ -293,7 +319,7 @@ function FolderPage() {
       <AddFolderDialog 
         open={subFolderModal} 
         handleOpen={toggleSubFolderModal} 
-        fetchFolders={fetchSubFolders}
+        fetchSubFolders={fetchSubFolders}
         folder={id}
         navigate={navigate}
       />

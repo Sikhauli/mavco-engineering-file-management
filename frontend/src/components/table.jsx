@@ -129,14 +129,15 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
               ))}
               <td className="px-6 py-4">
                 <div className="flex items-center gap-3 justify-center">
+                 {isAdmin(currentUser) && (
                   <div
                     className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                    onClick={() => deleteUser(row[0])} 
-                    
+                    onClick={() => deleteUser(row[0])}   
                   >
                     <RiDeleteBin5Line title="Delete account" className="text-red-500 cursor-pointer" size={15} />
                     <p className="text-[10px]">Delete</p>
                   </div>
+                 )}
                   {row[1].includes('.') && (
                       <>
                         <div
@@ -146,12 +147,14 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                           <IoCloudDownloadOutline title="Download File" className="text-green-500 cursor-pointer" />
                           <p className="text-[10px]">Download</p>
                         </div>
+                        {isAdmin(currentUser) && (
                         <div
                           className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
                           onClick={() => updateFile(row)}
                         >
                           <IoMove  title="Update File" />
                         </div>
+                        )}
                       </>
                     )}
                     {!row[1].includes('.') && ( 

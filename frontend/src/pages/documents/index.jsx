@@ -161,7 +161,7 @@ function index() {
                 enqueueSnackbar("Successfully deleted!", {
                   variant: "success",
                 });
-                fetchFiles();
+                fetchFolders();
               })
               .catch((error) => {
                 enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -176,9 +176,34 @@ function index() {
           onClick: () => {},
         },
       ],
+      closeOnEscape: true,
+      closeOnClickOutside: true,
+      overlayClassName: "react-confirm-alert-overlay",
+      customUI: ({ onClose, title, message, buttons }) => {
+        return (
+          <div className="custom-ui">
+            <h1>{title}</h1>
+            <p>{message}</p>
+            <div className="button-group">
+              {buttons.map((button, i) => (
+                <button
+                  key={i}
+                  className={i === 0 ? "confirm-button" : "cancel-button"}
+                  onClick={() => {
+                    button.onClick();
+                    onClose();
+                  }}
+                >
+                  {button.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      },
     });
   };
-
+  
   return (
     <div className='bg-transparent min-h-screen p-8'>
 
@@ -217,7 +242,6 @@ function index() {
                     <button 
                         className="absolute top-2 right-2 p-1 bg-white bg-opacity-70 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
                         onClick={(e) => {
-                          if (currentUser?.type !== USER_TYPES[2] || currentUser?.type !== USER_TYPES[3]) return;
                           e.stopPropagation(); 
                           deleteFolder(data._id);
                         }}

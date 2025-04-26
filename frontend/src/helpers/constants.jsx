@@ -1,9 +1,11 @@
 // icons imports
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/";
+export const API_URL =  "http://localhost:5000/api/";
 
 // import.meta.env.VITE_API_URL ||
+// import.meta.env.VITE_API_URL ||
+
 export const COMPANY_NAME = "Mavco Engineering";
 
 export const GOOGLE_MAPS_LIBRARIES = ["places"];
@@ -153,7 +155,7 @@ export const isPermitted = (currentUser) => {
 
 export const isAdmin = (currentUser) => {
   const temp =
-    currentUser?.type === "ADMIN" && currentUser?.permission === "READ-WRITE";
+    currentUser?.type === "ADMIN" || currentUser?.type === "SUPER-ADMIN";
   return temp;
 };
 

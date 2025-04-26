@@ -14,7 +14,7 @@ import { useSnackbar } from "notistack";
 
 function AddFolderDialog({ open, handleOpen, fetchFolders }) {
 
-  const [folderData, setFolderData] = useState([]);
+  const [folderData, setFolderData] = useState({});
 
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
@@ -50,7 +50,6 @@ function AddFolderDialog({ open, handleOpen, fetchFolders }) {
       })
       )
       .finally(() => {
-        navigate(0)
         setDocuments([]);
         dispatch(hideLoading());
         handleOpen();

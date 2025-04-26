@@ -52,6 +52,11 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an Invalid status.",
       },
     },
+    situation: { 
+      type: String, 
+      enum: ['Active', 'On Leave', 'Terminated'], 
+      default: 'Active' 
+    },
     type: {
       type: String,
       trim: true,
@@ -73,7 +78,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
       default: "PERMANENT",
-      required: [true, "Please enter type of driver"],
+      required: [true, "Please enter type of employee"],
       enum: {
         values: ["PERMANENT", "CONTRACT"],
         message: "{VALUE} is an Invalid driver type.",
@@ -190,31 +195,55 @@ const userSchema = new mongoose.Schema(
         enum: ["SINGLE", "MARRIED", "DIVORCED"],
       },
     },
-    // Pay Information (optional)
+    department: {
+      type: String,
+      enum: ["HR", "Finance", "Engineering", "Sales", "Marketing", "Support", "Admin"],
+    },
+    position: {
+      type: String,
+    },
+    documents: [
+      {
+        name: String,
+        url: String,
+        type: String,
+      },
+    ],
+    salary: {
+      baseSalary: Number,
+      bonus: Number,
+      overtime: Number,
+      deductions: {
+        healthInsurance: Number,
+        retirementFund: Number,
+      },
+      netSalary: Number,
+    },
+    taxInformation: {
+      taxNumber: String,
+      taxRate: Number,
+      taxFilingStatus: {
+        type: String,
+        default: "SINGLE",
+        enum: ["SINGLE", "MARRIED", "DIVORCED"],
+      },
+    },
     payslips: [
       {
-        payslipId: {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "Payslip", // Reference to Payslip model
+        payslipId: { 
+          type: mongoose.Schema.Types.ObjectId, 
+          ref: "Payslip" 
         },
-        dateIssued: {
-          type: Date,
-        },
-        grossSalary: {
-          type: Number,
-        },
-        netSalary: {
-          type: Number,
-        },
-        fileURL: {
-          type: String, // URL to the uploaded payslip file (e.g., PDF)
-        },
+        dateIssued: Date,
+        grossSalary: Number,
+        netSalary: Number,
+        fileURL: String,
       },
     ],
     paymentMethods: [
       {
         methodType: {
-          type: String, // Payment method type (e.g., 'Credit Card', 'Bank Account')
+          type: String, 
           required: true,
           enum: ["CREDIT_CARD", "DEBIT_CARD", "BANK_ACCOUNT", "PAYPAL", "CRYPTO", "OTHER"],
         },
@@ -251,23 +280,7 @@ const userSchema = new mongoose.Schema(
             type: String, // Crypto wallet address for Cryptocurrency payments
           },
         },
-        billingAddress: {
-          street: {
-            type: String, // Street address for billing
-          },
-          city: {
-            type: String, // City for billing
-          },
-          state: {
-            type: String, // State for billing
-          },
-          postalCode: {
-            type: String, // Postal code for billing
-          },
-          country: {
-            type: String, // Country for billing
-          },
-        },
+
         isPrimary: {
           type: Boolean,
           default: false, // Mark the primary payment method

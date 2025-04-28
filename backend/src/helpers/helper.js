@@ -10,9 +10,13 @@ const sendCookie = (res, token, maxAge) => {
 
   res.cookie("TAST", token, {
     httpOnly: true,
-    maxAge: maxAge ? maxAge : COOKIE_MAX_AGE,
     secure: isDevelopment ? false : true,
+    sameSite: "None", 
+    partitioned: process.env.NODE_ENV === "production",  
+    maxAge: maxAge || COOKIE_MAX_AGE,
+    path: "/",
   });
+
 };
 
 const createToken = (user, userType) => {

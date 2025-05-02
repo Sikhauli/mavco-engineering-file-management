@@ -16,8 +16,8 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 5000;
 
-const testWebsite = process.env.TEST_WEBSITE  || "http://localhost:5173";
-const clientWebsite = process.env.CLIENT_WEBSITE
+const testWebsite = process.env.TEST_WEBSITE  
+const clientWebsite = process.env.CLIENT_WEBSITE || "http://localhost:5173";
 const productionWebsite = process.env.PRODUCTION_WEBSITE
 
 //connect to DB
@@ -37,7 +37,7 @@ app.use(cookieParser());
 app.use("/api/uploads", express.static("./src/uploads")); //for accessing images
 app.use(
   cors({
-    origin: [testWebsite, clientWebsite, productionWebsite],
+    origin: ['https://mavco-preview.netlify.app', 'https://mavco-client-site.netlify.app', 'http://localhost:5173'],
     credentials: true,
   })
 );

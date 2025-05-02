@@ -41,7 +41,7 @@ const {
   
   router.patch(
     "/:id",
-    userAuthentication,
+    adminAuthentication,
     updateFolder
   );
   

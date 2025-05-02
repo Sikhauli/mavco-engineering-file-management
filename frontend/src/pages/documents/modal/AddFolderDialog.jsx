@@ -50,7 +50,7 @@ function AddFolderDialog({ open, handleOpen, fetchFolders }) {
       })
       )
       .finally(() => {
-        setDocuments([]);
+        setFolderData({});
         dispatch(hideLoading());
         handleOpen();
       })

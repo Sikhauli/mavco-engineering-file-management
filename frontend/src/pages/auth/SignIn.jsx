@@ -184,7 +184,7 @@ export default function SignIn() {
               <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded border border-gray-300 dark:border-gray-600">
                 <div className="mb-2 text-gray-700 dark:text-gray-200 font-semibold">CAPTCHA</div>
                 <div className="flex items-center space-x-2">
-                  <div className="bg-white dark:bg-gray-600 px-3 py-1 rounded font-mono">
+                  <div className="bg-white dark:bg-gray-600 text-black px-3 py-1 rounded font-mono">
                     {captchaValues.a} {captchaValues.operator} {captchaValues.b} = ?
                   </div>
                   <input
@@ -195,7 +195,7 @@ export default function SignIn() {
                       setCaptchaAnswer(e.target.value);
                       setCaptchaPassed(val === calculateCaptcha());
                     }}
-                    className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-green-500"
+                    className="w-20 px-2 py-1 text-black rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-green-500"
                     placeholder="Ans"
                   />
                 </div>

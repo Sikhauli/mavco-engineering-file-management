@@ -49,6 +49,30 @@ const verifyEmail = async (req, res) => {
   }
 };
 
+const confirmVerificationCode = async (req, res) => {
+  try {
+    const user = await EmailVerification.findOne({
+      email: req.body.email,
+    });
+
+    if (!user)
+      return res.send(`No valid Verification code sent to your email.`);
+
+    JWT.verify(user?.code, process.env.ACCESS_TOKEN, async (err, decoded) => {
+      if (err) return res.status(402).send("Invalid Varification code.");
+
+      if (req.body?.code === decoded?.code) {
+        await EmailVerification.findByIdAndDelete(user?._id);
+        return res.send({ code: decoded?.code });
+      } else {
+        return res.status(402).send("Invalid Varification code.");
+      }
+    });
+  } catch (error) {
+    routeErrors(res, error, "Unable to confirm the varification code.");
+  }
+};
+
 const forgotPassword = async (req, res) => {
   try {
     const user = await User.findOne({
@@ -247,6 +271,7 @@ const authenticateUser = async (req, res) => {
 };
 
 module.exports = {
+  confirmVerificationCode,
   authenticateUser,
   registerUser,
   login,

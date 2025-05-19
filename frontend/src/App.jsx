@@ -19,12 +19,16 @@ import Folder from "./pages/folder"
 import DocsLayout from "./pages/DocsLayout"
 import Profile from "./pages/profile"
 import Employee from "./pages/employee"
-import EmployeeProfile from "./pages/emp-profile"
+import LearnerProfile from "./pages/learner-profile"
+import EmployeeProfile from "./pages/employeeProfile"
 import Learners from "./pages/learner"
 import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
 import Dashboard from "./pages/dashboard";
+import Payroll from "./pages/Payroll"
+import CheckIn from "./pages/EmployeeCheckIn"
+import CheckInApproval from "./pages/approvalPanel"
 
 const LoadingScreen = () => {
   return (
@@ -35,7 +39,6 @@ const LoadingScreen = () => {
     </div>
   );
 };
-
 
 const homeLoader = async () => {
   return redirect("/auth/signin");
@@ -76,17 +79,27 @@ const router = createBrowserRouter([
         path: "management",
         element: <Files />,
       },
-      {
-        path: "folder/:id",
-        element: <Folder />,
-      },
-      {
-        path: "profile",
-        element: <Profile />,
-      },
+
       {
         path: "employees",
-        element: <Employee />,
+        children: [
+          {
+            path: "",
+            element: <Employee />,
+          },
+          {
+            path: "payroll",
+            element: <Payroll />,
+          },
+          {
+            path: "check-in",
+            element: <CheckIn />,
+          },
+          {
+            path: "check-in-approval",
+            element: <CheckInApproval />,
+          },
+        ],
       },
       {
         path: "learners",
@@ -97,8 +110,20 @@ const router = createBrowserRouter([
         element: <AddLearners />,
       },
       {
+        path: "learner/:id",
+        element: <LearnerProfile />,
+      },
+      {
         path: "employee/:id",
         element: <EmployeeProfile />,
+      },
+      {
+        path: "folder/:id",
+        element: <Folder />,
+      },
+      {
+        path: "profile",
+        element: <Profile />,
       },
       {
         path: "settings",

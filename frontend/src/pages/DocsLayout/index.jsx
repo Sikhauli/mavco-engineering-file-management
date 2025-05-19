@@ -15,11 +15,13 @@ import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 import menuItems from "../../routes"
 
+
 // Icons
 import { 
   FiLogOut, 
   FiChevronRight
 } from "react-icons/fi";
+import { FaUser } from "react-icons/fa";
 import { RiDashboardLine } from "react-icons/ri";
 import Icon from "../../assets/mavco_new_dark.png";
 import DropdownMenu from '../../components/dropdown';
@@ -131,6 +133,29 @@ export default function Dashboard() {
                     <FiChevronRight className="ml-auto text-white/50" />
                   )}
                 </div>
+
+                {/* Render submenus if they exist */}
+                {item.children && location.pathname.startsWith(item.path) && (
+                  <div className="ml-8 mt-2 space-y-1">
+                    {item.children.map((child, i) => (
+                      <div
+                        key={i}
+                        onClick={() => navigate(child.path)}
+                        className={`flex items-center text-sm cursor-pointer p-2 rounded-md transition-all ${
+                          location.pathname === child.path
+                            ? 'bg-white/10 text-white'
+                            : 'text-white/60 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <div className="text-xs text-white mr-1 ">
+                          {child.icon}
+                        </div>
+                        <span className="text-sm text-white cursor-pointer capitalize font-bold">{child.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
               </motion.div>
             ))}
           </nav>

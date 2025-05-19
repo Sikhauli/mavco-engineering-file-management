@@ -45,7 +45,7 @@ const index = () => {
           setUser(response.data);
         })
         .catch((error) => {
-          // Handle errors
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
         })
         .finally(() => {
           dispatch(hideLoading());

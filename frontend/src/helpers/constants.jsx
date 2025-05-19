@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL ||  "http://localhost:5000/api/"; 
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -54,6 +54,17 @@ export const LEARNER_ENDPOINTS = {
   add: "/learner/add",
   bulk: "/learner/upload"
 };
+
+export const CHECKIN_ENDPOINTS = {
+  get: "/checkin/",
+  update: "/checkin/",
+  delete: "/checkin/",
+  add: "/checkin/add",
+  getPendingRequests: "/checkin/pending",
+  getCheckins: "/checkin/",
+  processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
+};
+
 
 {/* ********************************* */}
 
@@ -144,14 +155,13 @@ export const dataGridStyle = (theme) => {
     },
   };
 };
-export const isPermitted = (currentUser) => {
-  const temp = currentUser?.permission === "READ-ONLY";
-  return temp;
-};
 
 export const isAdmin = (currentUser) => {
-  const temp =
-    currentUser?.type === "ADMIN" || currentUser?.type === "SUPER-ADMIN";
+  return ["ADMIN", "SUPER-ADMIN"].includes(currentUser?.type);
+};
+
+export const isPermitted = (currentUser) => {
+  const temp = currentUser?.permission === "READ-ONLY";
   return temp;
 };
 

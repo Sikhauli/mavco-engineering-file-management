@@ -51,6 +51,7 @@ const StatCard = ({ title, value, icon, color = "green" }) => {
 };
 
 function EmployeeManagement() {
+
   // State Management
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [usersData, setUsersData] = useState({ users: [], numUsers: 0 });

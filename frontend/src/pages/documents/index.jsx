@@ -140,6 +140,7 @@ function index() {
   };  
 
   const columns = ['ID', 'File Name', 'status', 'Editor',  'Action'];
+  
   const tableFormattedData = tableData.map(item => [
     item._id,
     item.originalFileName,  
@@ -203,7 +204,7 @@ function index() {
       },
     });
   };
-  
+
   return (
     <div className='bg-transparent min-h-screen p-8'>
 

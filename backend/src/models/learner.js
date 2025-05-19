@@ -18,7 +18,7 @@ const learnerSchema = new mongoose.Schema(
     },
     passportNumber: { 
       type: Number,
-      unique: [true, "passport number already exists."], 
+      // unique: [true, "passport number already exists."], 
       trim: true
      },
     dateOfBirth: { type: Date },

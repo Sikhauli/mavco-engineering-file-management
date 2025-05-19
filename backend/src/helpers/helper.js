@@ -254,6 +254,11 @@ const parseExcelAndSave = async (buffer, editorId) => {
   }
 };
 
+// Helper function to format date
+const formatDate = async (dateString) => {
+  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  return new Date(dateString).toLocaleDateString(undefined, options);
+}
 
 module.exports = {
   getLoggedinUser,
@@ -264,5 +269,6 @@ module.exports = {
   isValidDocument,
   documentExists,
   generateRandomColor,
-  parseExcelAndSave
+  parseExcelAndSave,
+  formatDate
 };

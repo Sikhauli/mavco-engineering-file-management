@@ -1,5 +1,9 @@
 const dotenv = require("dotenv");
 const express = require("express");
+
+const { Server } = require('socket.io');
+const { createServer } = require('http');
+
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const multer = require("multer");
@@ -11,9 +15,11 @@ const authRoute = require("./routes/auth");
 const folderRoute = require("./routes/folder");
 const uploadRoute = require("./routes/upload")
 const learnersRoute = require("./routes/learner")
+const checkInRoute = require("./routes/checkIn")
 
 dotenv.config();
 const app = express();
+const server = createServer(app);
 const port = process.env.PORT || 5000;
 
 const testWebsite = process.env.TEST_WEBSITE  
@@ -48,6 +54,7 @@ app.use("/api/users", userRoute);
 app.use("/api/folder", folderRoute);
 app.use("/api/upload", uploadRoute);
 app.use("/api/learner", learnersRoute);
+app.use("/api/checkin", checkInRoute);
 
 //this middleware should be after all other middlewares ALWAYS!!!
 app.use((error, req, res, next) => {

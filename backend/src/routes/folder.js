@@ -6,9 +6,7 @@ const {
     updateFolder,
     deleteFolder
   } = require("../controllers/folderController");
-  
-  const { FILE_STORAGE_PATH } = require("../utils/constants");
-  
+    
   const router = require("express").Router();
   
   const {

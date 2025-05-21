@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { format, getDaysInMonth, getDay, startOfMonth, endOfMonth } from 'date-fns';
+import { 
+  format, 
+  getDaysInMonth, 
+  getDay, 
+  startOfMonth, 
+  endOfMonth, 
+  isWeekend, 
+  isToday,
+  isAfter,
+  isSameDay
+} from 'date-fns';
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
@@ -7,19 +17,13 @@ import { useSnackbar } from "notistack";
 // Helpers
 import {
   API,
-  USER_ENDPOINTS,
   CHECKIN_ENDPOINTS,
-  USER_TYPES,
   getAxiosError,
-  isAdmin
 } from "../../helpers/constants";
-import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
-
 
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function Calendar() {
-
   const [selectedDay, setSelectedDay] = useState(null);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [daysArray, setDaysArray] = useState([]);
@@ -32,41 +36,68 @@ function Calendar() {
   const currentUser = useSelector((state) => state.user.value);
 
   useEffect(() => {
-    const now = new Date();
-    generateCalendarDays(now);
-    fetchStatusUpdates();
-  }, []);
+    const init = async () => {
+      generateCalendarDays(currentDate); 
+      await fetchStatusUpdates(currentDate);
+    };
 
-  // const fetchStatusUpdates = async () => {
-  //   try {
-  //     const startDate = format(startOfWeek(currentDate), 'yyyy-MM-dd');
-  //     const endDate = format(endOfWeek(currentDate), 'yyyy-MM-dd');
-      
-  //     API.get(`${CHECKIN_ENDPOINTS.get}?start=${startDate}&end=${endDate}`)
-  //     .then((response) => {
-  //       setStatusUpdates(response.data);
-  //     })
+    init();
+  }, [currentDate]);
 
-  //   } catch (error) {
-  //     enqueueSnackbar('Failed to fetch attendance data', { variant: 'error' });
-  //   }
-  // };
-
-  const fetchStatusUpdates = async () => {
-    try {
-      const startDate = format(startOfMonth(currentDate), 'yyyy-MM-dd'); // 1st of month
-      const endDate = format(endOfMonth(currentDate), 'yyyy-MM-dd');     // last of month
-  
-      const response = await API.get(`${CHECKIN_ENDPOINTS.get}?start=${startDate}&end=${endDate}`);
-      setStatusUpdates(response.data);
-  
-    } catch (error) {
-      enqueueSnackbar('Failed to fetch attendance data', { variant: 'error' });
+  const shouldMarkRed = (day, statusUpdates, currentMonth) => {
+    if (!day) return false;
+    
+    const dayNumber = day.getDate();
+    const dateStr = format(day, 'yyyy-MM-dd');
+    
+    // Skip weekends
+    if (isWeekend(day)) return false;
+    
+    // Skip if already has a status
+    const hasStatus = statusUpdates.some(entry => entry.date === dateStr);
+    if (hasStatus) return false;
+    
+    // Check if it's a past day in the current month
+    const today = new Date();
+    if (day.getMonth() === currentMonth && day.getDate() < today.getDate() && day.getMonth() === today.getMonth()) {
+      return true;
     }
+    
+    return false;
   };
 
+  const fetchStatusUpdates = async (date) => {
+    if (!currentUser?._id) return;
+    
+    try {
+      const startDate = format(startOfMonth(date), 'yyyy-MM-dd');
+      const endDate = format(endOfMonth(date), 'yyyy-MM-dd');
 
-console.log("statusUpdates :", statusUpdates)
+      const response = await API.get(CHECKIN_ENDPOINTS.get, {
+        params: {
+          start: startDate,
+          end: endDate,
+          userId: currentUser._id
+        }
+      });
+
+      setStatusUpdates(response.data);
+      
+      // Set selected day if current day is marked
+      const today = new Date();
+      if (date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear()) {
+        const todayEntry = response.data.find(
+          entry => entry.day === today.getDate()
+        );
+        if (todayEntry) setSelectedDay(today.getDate());
+      }
+    } catch (error) {
+      console.error('Fetch status error:', error);
+      enqueueSnackbar(getAxiosError(error) || 'Failed to fetch attendance data', { 
+        variant: 'error' 
+      });
+    }
+  };
 
   const generateCalendarDays = (date) => {
     const month = date.getMonth();
@@ -79,10 +110,12 @@ console.log("statusUpdates :", statusUpdates)
     
     const days = [];
     
+    // Add empty slots for days before the 1st of the month
     for (let i = 0; i < startingIndex; i++) {
       days.push(null);
     }
     
+    // Add all days of the month
     for (let i = 1; i <= daysInMonth; i++) {
       days.push(new Date(year, month, i));
     }
@@ -91,9 +124,18 @@ console.log("statusUpdates :", statusUpdates)
   };
 
   const markPresent = async (day) => {
+    if (!day || !currentUser?._id) {
+      enqueueSnackbar('Please select a day and ensure you are logged in', { 
+        variant: 'error' 
+      });
+      return;
+    }
 
-    if (!day || !currentUser) {
-      enqueueSnackbar('Please select a day and ensure you are logged in', { variant: 'error' });
+    // Only allow marking for today
+    if (!isToday(day)) {
+      enqueueSnackbar('You can only mark attendance for today', { 
+        variant: 'error' 
+      });
       return;
     }
 
@@ -105,10 +147,8 @@ console.log("statusUpdates :", statusUpdates)
       
       if (selectedDay === dayNumber) {
         // Unmark present
-        API.delete(`${CHECKIN_ENDPOINTS.delete}?date=${dateStr}&userId=${currentUser._id}`)
-        .then((response) => {
-          setSelectedDay(null);
-        })
+        await API.delete(`${CHECKIN_ENDPOINTS.delete}?date=${dateStr}&userId=${currentUser._id}`);
+        setSelectedDay(null);
         enqueueSnackbar('Attendance unmarked successfully', { variant: 'success' });
       } else {
         // Mark present
@@ -123,10 +163,11 @@ console.log("statusUpdates :", statusUpdates)
       }
       
       // Refresh data
-      await fetchStatusUpdates();
+      await fetchStatusUpdates(currentDate);
       
     } catch (error) {
-      enqueueSnackbar('Failed to update attendance', { variant: 'error' });
+      const errorMessage = error?.response?.data?.error || 'Failed to update attendance';
+      enqueueSnackbar(errorMessage, { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -136,28 +177,20 @@ console.log("statusUpdates :", statusUpdates)
     const newDate = new Date(currentDate);
     newDate.setMonth(newDate.getMonth() + direction);
     setCurrentDate(newDate);
-    generateCalendarDays(newDate);
-    fetchStatusUpdates();
+  };
+
+  // Check if a day should be disabled (future days or not today)
+  const isDayDisabled = (day) => {
+    if (!day) return true;
+    return !isToday(day);
   };
 
   return (
     <div className="space-y-4 mt-8">
-      <div className="flex justify-between items-center">
-        <button 
-          onClick={() => navigateMonth(-1)}
-          className="px-3 py-1 bg-green-500 rounded text-xs"
-        >
-          Previous
-        </button>
+      <div className="flex justify-center items-center my-8">
         <h2 className="text-xl text-black font-semibold">
           {format(currentDate, 'MMMM yyyy')}
         </h2>
-        <button 
-          onClick={() => navigateMonth(1)}
-          className="px-3 py-1 bg-green-500 rounded text-xs"
-        >
-          Next
-        </button>
       </div>
 
       {/* Weekday Headers */}
@@ -171,20 +204,41 @@ console.log("statusUpdates :", statusUpdates)
       <div className="grid grid-cols-7 gap-1">
         {daysArray.map((day, index) => {
           const dayNumber = day ? day.getDate() : null;
+          const dateStr = day ? format(day, 'yyyy-MM-dd') : null;
           const isSelected = selectedDay === dayNumber;
-          const dayStatus = statusUpdates.find(
-            entry => entry.day === dayNumber && entry.user === user
-          )?.status;
+          const disabled = isDayDisabled(day);
+          
+          // Find status for this day
+          const dayEntry = statusUpdates.find(entry => entry.date === dateStr);
+          const dayStatus = dayEntry?.status;
+          
+          // Check if should be marked red (missing attendance on a weekday)
+          const isMissing = shouldMarkRed(day, statusUpdates, currentDate.getMonth());
+          
+          // Determine cell color
+          let cellColor = 'bg-white border-gray-200 text-black';
+          if (disabled) {
+            cellColor = 'bg-gray-100 border-gray-200 text-gray-400';
+          } else if (isMissing) {
+            cellColor = 'bg-red-500 border-red-300 text-red-900';
+          } else if (dayStatus === 'approved') {
+            cellColor = 'bg-green-100 border-green-300 text-green-900';
+          } else if (dayStatus === 'pending') {
+            cellColor = 'bg-yellow-100 border-yellow-300 text-yellow-900';
+          } else if (dayStatus === 'rejected') {
+            cellColor = 'bg-red-100 border-red-300 text-red-900';
+          } else if (isSelected) {
+            cellColor = 'bg-blue-100 border-blue-300 text-blue-900';
+          }
 
           return (
             <div
               key={index}
-              className={`min-h-12 p-2 border rounded cursor-pointer ${
-                !day ? 'bg-transparent border-transparent' :
-                isSelected ? 'bg-green-100 border-green-500 text-green-900' :
-                'bg-white hover:bg-gray-50 border-gray-200 text-black'
+              className={`min-h-12 p-2 border rounded ${cellColor} ${
+                !day ? 'bg-transparent border-transparent' : 
+                disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'
               }`}
-              onClick={() => markPresent(day)}
+              onClick={() => !disabled && day && markPresent(day)}
             >
               {day && (
                 <>
@@ -199,6 +253,11 @@ console.log("statusUpdates :", statusUpdates)
                         {dayStatus}
                       </span>
                     )}
+                    {isMissing && !dayStatus && !disabled && (
+                      <span className="px-1 py-0.5 rounded bg-red-200 text-red-800">
+                        missing
+                      </span>
+                    )}
                   </div>
                 </>
               )}
@@ -208,7 +267,6 @@ console.log("statusUpdates :", statusUpdates)
       </div>
     </div>
   );
-
 }
 
 export default Calendar;

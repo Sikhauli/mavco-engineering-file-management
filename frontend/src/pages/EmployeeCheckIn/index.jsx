@@ -13,8 +13,10 @@ import {
 import Calendar from '../../components/calender';
 import AdminApprovalPanel from '../approvalPanel';
 
+// Hooks
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { useSnackbar } from "notistack";
 
 // icons 
 import { FaUserTie, FaUsers } from 'react-icons/fa';
@@ -22,36 +24,9 @@ import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 
 function CheckIn() {
-  const [statusUpdates, setStatusUpdates] = useState([]);
+
   const [showAdminPanel, setShowAdminPanel] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
   const currentUser = useSelector((state) => state.user.value);
-
-  // Fetch initial status updates
-  const fetchStatusUpdates = async () => {
-    try {
-      setLoading(true);
-      API.get(CHECKIN_ENDPOINTS.get)
-      .then((response) => {
-        setStatusUpdates(response.data);
-      })
-    } catch (error) {
-      enqueueSnackbar(getAxiosError(error), { variant: "error" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Set up polling for status updates
-  useEffect(() => {
-    fetchStatusUpdates();
-    
-    // Poll every 30 seconds for updates
-    const interval = setInterval(fetchStatusUpdates, 30000);
-    
-    return () => clearInterval(interval);
-  }, []);
 
   const toggleAdminPanel = () => {
     setShowAdminPanel(!showAdminPanel);
@@ -69,14 +44,14 @@ function CheckIn() {
         </button>
       )}
       
-      <h1 className="text-2xl font-bold text-center mb-4 text-black my-8">
+      <h1 className="text-lg font-bold text-center mb-4 text-black my-8">
         Employee Attendance Check In
       </h1>
       
       {showAdminPanel && isAdmin(currentUser) ? (
         <AdminApprovalPanel />
       ) : (
-        <Calendar statusUpdates={statusUpdates} loading={loading} />
+        <Calendar />
       )}
     </div>
   );

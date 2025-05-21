@@ -22,18 +22,7 @@ const processRequest = async (req, res) => {
     request.processedAt = new Date();
     await request.save();
 
-    // Create user notification
-    const notification = new CheckInNotification({
-      recipientId: request.userId,
-      senderId: req.user.id,
-      senderName: req.user.name,
-      type: 'checkin_processed',
-      message: `Your check-in request for ${request.date} has been ${action === 'approve' ? 'approved' : 'rejected'}`,
-      relatedRequest: request._id
-    });
-    await notification.save();
-
-    res.json({ request, notification });
+    res.json(request);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -44,7 +33,7 @@ const getPendingRequests = async (req, res) => {
   try {
     const requests = await Availability.find({ status: 'pending' })
       .sort({ createdAt: 1 })
-      .populate('userId', 'name email');
+      .populate('userId');
     
     res.json(requests);
   } catch (error) {
@@ -52,22 +41,34 @@ const getPendingRequests = async (req, res) => {
   }
 };
 
-// Mark present
 const markPresent = async (req, res) => {
   try {
     const { userId, date, day, status } = req.body;
-    
-    // Check for existing entry
-    const existing = await Availability.findOne({ userId, date });
-    if (existing) {
-      return res.status(400).json({ error: 'Already marked for this date' });
+
+    // Validate required fields
+    if (!userId || !date || !day) {
+      return res.status(400).json({ error: 'Missing required fields: userId, date, and day are required' });
     }
 
+    // Check for existing entry with both userId and date
+    const existing = await Availability.findOne({ 
+      userId: userId, 
+      date: date 
+    });
+
+    if (existing) {
+      return res.status(400).json({ 
+        error: 'Attendance already marked for this user and date',
+        existingEntry: existing
+      });
+    }
+
+    // Create new availability record
     const availability = new Availability({
       userId,
       date,
       day,
-      status: status || 'pending'
+      status: status || 'pending' // Default to 'pending' if not provided
     });
 
     await availability.save();
@@ -76,13 +77,31 @@ const markPresent = async (req, res) => {
     const notification = new CheckInNotification({
       senderId: userId,
       message: `Employee requested check-in for ${date}`,
-      relatedRequest: availability._id
+      relatedRequest: availability._id,
+      createdAt: new Date()
     });
+
     await notification.save();
 
-    res.status(201).json(availability);
+    // Return success response with the created record
+    res.status(201).json({
+      message: 'Attendance marked successfully',
+      availability,
+      notification
+    });
+
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error('Error in markPresent:', error);
+    
+    // More specific error handling
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    
+    res.status(500).json({ 
+      error: 'Internal server error',
+      details: error.message 
+    });
   }
 };
 
@@ -96,6 +115,11 @@ const unmarkPresent = async (req, res) => {
       return res.status(404).json({ error: 'No check-in found for this date' });
     }
 
+    const notify = await CheckInNotification.deleteOne({ userId, date });
+    if (notify.deletedCount === 0) {
+      return res.status(404).json({ error: 'No check-in found for this date' });
+    }
+
     res.json({ message: 'Check-in removed successfully' });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -105,15 +129,24 @@ const unmarkPresent = async (req, res) => {
 // Get check-ins for period
 const getCheckIns = async (req, res) => {
   try {
-    const { start, end } = req.query;
+    const { start, end, userId } = req.query;
     
+    if (!start || !end || !userId) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+
     const checkIns = await Availability.find({
-      date: { $gte: start, $lte: end }
+      userId,
+      date: { 
+        $gte: start,
+        $lte: end 
+      }
     }).sort({ date: 1 });
 
     res.json(checkIns);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error('Error in getCheckIns:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 };
 

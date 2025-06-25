@@ -1,4 +1,5 @@
 const { COOKIE_MAX_AGE, USERS, ADMIN_PERMISSIONS } = require("../utils/constants");
+const PayrollCalculator = require('../services/payrollCalculator');
 const JWT = require("jsonwebtoken");
 const Learner = require('../models/learner') 
 const mongoose = require("mongoose");
@@ -260,6 +261,189 @@ const formatDate = async (dateString) => {
   return new Date(dateString).toLocaleDateString(undefined, options);
 }
 
+// Helper function to generate pay roll
+const generatePayrollExcel = async (payrollData, company) => {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Monthly Breakdown');
+
+  // Add headers like in your Excel
+  worksheet.mergeCells('A1:AE1');
+  worksheet.getCell('A1').value = `${company.name} STAFF MONTHLY SALARIES`;
+  
+  // Add UIF and SARS numbers
+  worksheet.mergeCells('Q1:V1');
+  worksheet.getCell('Q1').value = `UIF NUMBER ${company.uifNumber}`;
+  
+  worksheet.mergeCells('AA1:AE1');
+  worksheet.getCell('AA1').value = `SARS NO. ${company.sarsNumber}`;
+
+  // Add column headers
+  const headers = [
+    '', 'SURNAME', 'NAMES', 'ID', 'PROGRAMME', 'Email', 'CELL NUMBER', 
+    'Comment', 'MAX PAYABLE', 'Normal Pay', 'Overtime Saturday', 
+    'Overtime Sunday', 'Gross', 'Relocation Allowance (Non-taxable)', 
+    'Rate Per Hour/Day', 'Hour Worked', 'UIF', 'UIF Employer Contribution', 
+    'SDL Employer Contribution', 'TAX', 'Total Payable', 'Loans', 
+    'Extra/Bonus', 'Net Pay', 'Running Balance', 'Loan Balance', 'BANK', 
+    'ACCOUNT NUMBER', 'BRANCH CODE', 'Comment', 'Per Annum'
+  ];
+  
+  worksheet.addRow(headers);
+
+  // Add employee data
+  payrollData.forEach(employee => {
+    worksheet.addRow([
+      '', // empty first column
+      employee.surname,
+      employee.names,
+      employee.idNumber,
+      employee.programme,
+      employee.email,
+      employee.cellNumber,
+      employee.comment,
+      `=SUM(J${row}:L${row})`, // MAX PAYABLE
+      employee.normalPay,
+      employee.overtimeSaturday || '',
+      employee.overtimeSunday || '',
+      `=SUM(J${row},K${row},L${row})`, // Gross
+      employee.relocationAllowance || 0,
+      '', // Rate per hour
+      '', // Hours worked
+      `=M${row}*0.01`, // UIF
+      `=M${row}*0.01`, // UIF Employer
+      `=M${row}*0.01`, // SDL
+      employee.paye || '',
+      '', // Total payable
+      employee.loans || '',
+      employee.bonus || '',
+      `=M${row}-Q${row}-T${row}-V${row}+W${row}`, // Net pay
+      '', // Running balance
+      employee.loanBalance || '',
+      employee.bankName,
+      employee.accountNumber,
+      employee.branchCode,
+      employee.comment || '',
+      `=I${row}*12` // Per annum
+    ]);
+  });
+
+  // Add totals row
+  worksheet.addRow([
+    '', '', '', '', '', '', '', '',
+    `=SUM(I4:I${payrollData.length + 3})`,
+    `=SUM(J4:J${payrollData.length + 3})`,
+    `=SUM(K4:K${payrollData.length + 3})`,
+    `=SUM(L4:L${payrollData.length + 3})`,
+    `=SUM(M4:M${payrollData.length + 3})`,
+    '', '', '',
+    `=SUM(Q4:Q${payrollData.length + 3})`,
+    `=SUM(R4:R${payrollData.length + 3})`,
+    `=SUM(S4:S${payrollData.length + 3})`,
+    `=SUM(T4:T${payrollData.length + 3})`,
+    `=T${payrollData.length + 4}+S${payrollData.length + 4}+R${payrollData.length + 4}+Q${payrollData.length + 4}`,
+    `=SUM(V4:V${payrollData.length + 3})`,
+    '',
+    `=SUM(X4:X${payrollData.length + 3})`,
+    `=SUM(Y4:Y${payrollData.length + 3})`,
+    `=SUM(Z4:Z${payrollData.length + 3})`,
+    '', '', '', ''
+  ]);
+
+  // Generate buffer and return
+  const buffer = await workbook.xlsx.writeBuffer();
+  return buffer;
+};
+
+// Helper function to calculate next payment date
+function calculateNextPaymentDate(paymentDay) {
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  
+  // Get the payment date for current month
+  const paymentDate = new Date(currentYear, currentMonth, parseInt(paymentDay));
+  
+  // If payment date has passed this month, use next month
+  if (today > paymentDate) {
+    return new Date(currentYear, currentMonth + 1, parseInt(paymentDay));
+  }
+  
+  return paymentDate;
+}
+
+// Helper function to calculate the totals
+async function calculatePayrollTotals() {
+  try {
+    // Fetch all employees (you could add a filter to restrict this, e.g., only "EMPLOYEE" type)
+    const employees = await User.find();
+
+    let totalBaseSalary = 0;
+    let totalOvertimeHours = 0;
+    let totalHealthInsuranceDeductions = 0;
+    let totalRetirementFundDeductions = 0;
+
+    // Loop through all employees and accumulate the totals
+    employees.forEach((employee) => {
+      // Add the base salary
+      totalBaseSalary += employee.salary.baseSalary || 0;
+      
+      // Add the overtime hours (assuming the "overtime" field is in hours)
+      totalOvertimeHours += employee.salary.overtime || 0;
+      
+      // Add health insurance and retirement fund deductions
+      totalHealthInsuranceDeductions += employee.salary.deductions.healthInsurance || 0;
+      totalRetirementFundDeductions += employee.salary.deductions.retirementFund || 0;
+    });
+
+    // Calculate total deductions
+    const totalDeductions = totalHealthInsuranceDeductions + totalRetirementFundDeductions;
+
+    return {
+      totalBaseSalary,
+      totalOvertimeHours,
+      totalDeductions,
+    };
+  } catch (error) {
+    console.error("Error calculating payroll totals:", error);
+    throw error; 
+  }
+}
+
+// Helper function to re-calculate User Salary 
+const recalculateUserSalary = async (user, companySettings) => {
+  try {
+    if (!user.salary) return user;
+    
+    const oldSalary = user.salary;
+    const baseSalary = parseFloat(oldSalary.baseSalary || 0);
+    const bonus = parseFloat(oldSalary.bonus || 0);
+    const overtime = parseFloat(oldSalary.overtime || 0);
+    const grossSalary = baseSalary + bonus + overtime;
+
+    const payrollCalculation = PayrollCalculator.calculatePayroll(
+      grossSalary,
+      companySettings,
+      oldSalary.payrollCalculation
+    );
+
+    user.salary = {
+      ...oldSalary,
+      deductions: payrollCalculation.deductions,
+      netSalary: payrollCalculation.netSalary,
+      payrollCalculation
+    };
+
+    if (payrollCalculation.requiresRecalculation) {
+      user.requiresPayrollReview = true;
+    }
+
+    return user;
+  } catch (error) {
+    console.error(`Error recalculating salary for user ${user._id}:`, error);
+    return user;
+  }
+};
+
 module.exports = {
   getLoggedinUser,
   isSuperAdmin,
@@ -270,5 +454,9 @@ module.exports = {
   documentExists,
   generateRandomColor,
   parseExcelAndSave,
-  formatDate
+  formatDate,
+  generatePayrollExcel,
+  calculateNextPaymentDate,
+  calculatePayrollTotals,
+  recalculateUserSalary
 };

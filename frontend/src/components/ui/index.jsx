@@ -467,7 +467,7 @@ export const IconButton = ({
 export const Avatar = ({
   src,
   alt,
-  size = 'md',
+  size = 'sm',
   className,
   children,
   ...props
@@ -481,7 +481,7 @@ export const Avatar = ({
   return (
     <div
       className={clsx(
-        'inline-flex items-center justify-center rounded-full overflow-hidden bg-gray-300 text-white font-medium',
+        'inline-flex items-center justify-center rounded-full overflow-hidden bg-gray-300 text-white font-medium capitalize',
         sizeClasses[size],
         className
       )}

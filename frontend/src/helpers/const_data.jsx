@@ -30,5 +30,4 @@ export const boolValue = [
 export const ceta = [
     'Seta',
     'FET',
-
 ];

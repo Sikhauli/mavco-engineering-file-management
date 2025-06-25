@@ -202,10 +202,11 @@ export default function Dashboard() {
               <DropdownMenu />
             </div>
           </div>
-        </header>
+        </header> 
+  
 
         {/* Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto mt-4">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

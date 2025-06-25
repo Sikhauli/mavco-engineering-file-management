@@ -243,7 +243,7 @@ export const calculateAge = (birthDate) => {
   }
 };
 
-// Status color mapping utility
+// Utility stays the same
 export const getStatusColor = (status) => {
   const statusMap = {
     ACTIVE: 'success',
@@ -253,6 +253,14 @@ export const getStatusColor = (status) => {
     'On Leave': 'info',
     Terminated: 'danger',
   };
-  
-  return statusMap[status] || 'default';
+  return statusMap[status?.toUpperCase?.()] || 'default';
+};
+
+// Tailwind class mapping
+export const statusColorClasses = {
+  success: 'bg-green-100 text-green-800',
+  warning: 'bg-yellow-100 text-yellow-800',
+  danger: 'bg-red-100 text-red-800',
+  info: 'bg-blue-100 text-blue-800',
+  default: 'bg-gray-100 text-gray-800',
 };

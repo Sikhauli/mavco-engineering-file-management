@@ -1,8 +1,7 @@
 import axios from "axios";
 
-export const API_URL =  import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
 //  import.meta.env.VITE_API_URL ||
-
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -66,6 +65,14 @@ export const CHECKIN_ENDPOINTS = {
   getCheckins: "/checkin/",
   processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
 };
+
+// payroll Endpoints
+export const PAYROLL_ENDPOINTS = {
+  getPayments: '/payroll/payments/',
+  table: '/payroll/payroll-table/',
+  settings: '/payroll/settings/',
+  update_settings: '/payroll/update_settings'
+}
 
 
 {/* ********************************* */}

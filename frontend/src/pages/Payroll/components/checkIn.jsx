@@ -7,11 +7,11 @@ import {
   CHECKIN_ENDPOINTS,
   USER_TYPES,
   getAxiosError,
-} from "../../helpers/constants"
+} from "../../../helpers/constants"
 
 // component
-import Calendar from '../../components/calender';
-import AdminApprovalPanel from '../approvalPanel';
+import Calendar from '../../../components/calender';
+import AdminApprovalPanel from './approvalPanel';
 
 // Hooks
 import { useNavigate } from "react-router-dom";
@@ -23,7 +23,7 @@ import { FaUserTie, FaUsers } from 'react-icons/fa';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 
-function CheckIn() {
+function CheckIn({ activeTab }) {
 
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const currentUser = useSelector((state) => state.user.value);
@@ -37,16 +37,12 @@ function CheckIn() {
       {isAdmin(currentUser) && (
         <button
           onClick={toggleAdminPanel}
-          className="mb-4 p-2 bg-green-500 text-white rounded-full hover:bg-green-600 shadow-md transition-all duration-200 flex items-center justify-center"
+          className=" p-2 bg-green-500 text-white rounded-full hover:bg-green-600 shadow-md transition-all duration-200 flex items-center justify-center"
           title={showAdminPanel ? "Hide Admin Panel" : "Show Admin Panel"}
         >
           <FaUserTie className="w-5 h-5" />
         </button>
       )}
-      
-      <h1 className="text-lg font-bold text-center mb-4 text-black my-8">
-        Employee Attendance Check In
-      </h1>
       
       {showAdminPanel && isAdmin(currentUser) ? (
         <AdminApprovalPanel />

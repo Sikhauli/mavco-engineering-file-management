@@ -28,8 +28,9 @@ import {
   FiCalendar,    
   FiCheckCircle,
 } from "react-icons/fi";
+import { TbTaxPound } from "react-icons/tb";
 
-const EmployeeTaxSection = ({ employee }) => {
+const EmployeeTaxSection = ({ employee, open }) => {
   const taxInfo = employee?.taxInformation || {};
   const currentYear = new Date().getFullYear();
   const taxHistory = [
@@ -56,8 +57,11 @@ const EmployeeTaxSection = ({ employee }) => {
         <Heading as="h3" size="md">
           Tax Information
         </Heading>
-        <Button variant="outline" size="sm">
-          Generate Tax Certificate
+        <Button variant="outline" size="sm"
+          onClick={open}
+          className="border border-green-500"
+        >
+          edit
         </Button>
       </Flex>
       <Grid columns={2} gap={6} className="my-16">
@@ -69,7 +73,7 @@ const EmployeeTaxSection = ({ employee }) => {
           />
           <InfoItem
             label="Tax Rate"
-            value={taxInfo.taxRate ? `${taxInfo.taxRate}%` : 'Not set'}
+            value={employee?.taxInformation?.taxRate ? `${taxInfo.taxRate}%` : 'Not set'}
             icon={<FiPercent />}
           />
           <InfoItem
@@ -81,12 +85,8 @@ const EmployeeTaxSection = ({ employee }) => {
         <div className="grid grid-cols-3 space-y-4">
           <InfoItem
             label="Estimated Annual Tax"
-            value={`$${(
-              (employee?.salary?.baseSalary || 0) *
-              (taxInfo?.taxRate || 0) /
-              100
-            ).toLocaleString()}`}
-            icon={<FiDollarSign />}
+            value={`R${(employee?.taxInformation?.taxAmount || 0).toLocaleString()}`}
+            icon={<TbTaxPound />}
           />
           <InfoItem
             label="Last Payment"
@@ -99,40 +99,7 @@ const EmployeeTaxSection = ({ employee }) => {
             icon={<FiCheckCircle />}
           />
         </div>
-      </Grid>
-      <Heading as="h4" size="sm" className="mb-4">
-        Tax History
-      </Heading>
-      <Table.Root>
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeaderCell>Year</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>Amount</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>Actions</Table.ColumnHeaderCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {taxHistory.map((tax) => (
-            <Table.Row key={tax.year}>
-              <Table.Cell>{tax.year}</Table.Cell>
-              <Table.Cell>
-                <Badge
-                  variant={tax.status === 'Paid' ? 'success' : 'warning'}
-                >
-                  {tax.status}
-                </Badge>
-              </Table.Cell>
-              <Table.Cell>${tax.amount.toLocaleString()}</Table.Cell>
-              <Table.Cell>
-                <Button variant="ghost" size="sm">
-                  View Details
-                </Button>
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
+      </Grid> 
     </Card>
   );
 };

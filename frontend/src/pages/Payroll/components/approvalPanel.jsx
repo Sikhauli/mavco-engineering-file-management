@@ -11,8 +11,8 @@ import {
   USER_TYPES,
   getAxiosError,
   isAdmin
-} from "../../helpers/constants";
-import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+} from "../../../helpers/constants";
+import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
 
 const AdminApprovalPanel = () => {
 

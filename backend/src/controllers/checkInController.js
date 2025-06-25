@@ -150,6 +150,78 @@ const getCheckIns = async (req, res) => {
   }
 };
 
+// @desc    Record employee clock in/out
+// @route   POST /api/employees/:id/clock
+// @access  Private
+{/*
+const recordClock = async (req, res) => {
+  try {
+    const { type } = req.body; // 'in' or 'out'
+    
+    const employee = await Employee.findById(req.params.id);
+    
+    if (!employee) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+    
+    if (employee.company.toString() !== req.user.company.toString()) {
+      return res.status(401).json({ message: 'Not authorized' });
+    }
+    
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    
+    if (type === 'in') {
+      // Check if already clocked in today
+      const existingClockIn = employee.clockInTimes.find(
+        time => time.date.toISOString().split('T')[0] === today
+      );
+      
+      if (existingClockIn) {
+        return res.status(400).json({ message: 'Already clocked in today' });
+      }
+      
+      employee.clockInTimes.push({
+        date: now,
+        clockIn: now
+      });
+    } else {
+      // Find today's clock in record
+      const todayRecord = employee.clockInTimes.find(
+        time => time.date.toISOString().split('T')[0] === today
+      );
+      
+      if (!todayRecord) {
+        return res.status(400).json({ message: 'Not clocked in today' });
+      }
+      
+      if (todayRecord.clockOut) {
+        return res.status(400).json({ message: 'Already clocked out today' });
+      }
+      
+      todayRecord.clockOut = now;
+      
+      // Calculate working hours
+      const hoursWorked = (todayRecord.clockOut - todayRecord.clockIn) / (1000 * 60 * 60);
+      todayRecord.hoursWorked = hoursWorked;
+      
+      // Check for overtime
+      if (hoursWorked > 8) {
+        todayRecord.overtime = hoursWorked - 8;
+      }
+    }
+    
+    await employee.save();
+    
+    res.json(employee);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+*/}
+
+
 module.exports = {
   processRequest,
   getPendingRequests,

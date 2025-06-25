@@ -1,227 +1,214 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-// import { zodResolver } from '@hookform/resolvers/zod';
-// import { employeeSchema } from '@/lib/validations';
+import { useState, useRef } from 'react';
+import axios from 'axios';
 import {
-  Button,
-  Dialog,
-  Flex,
-  Heading,
-  Text,
-  TextField,
-  Select,
-  TextArea,
-  Divider,
-  Tabs,
-  Box,
-  Grid
-} from '../../../components/ui';
+  API, 
+  USER_ENDPOINTS,
+  getAxiosError,
+} from '../../../helpers/constants'
 
-const EditEmployeeModal = ({ isOpen, onClose, employee }) => {
+import { useDispatch, useSelector } from "react-redux";
+import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
+import { useSnackbar } from "notistack";
 
-  const [activeTab, setActiveTab] = useState('personal');
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset
-  } = useForm({
-    // resolver: zodResolver(employeeSchema),
-    defaultValues: employee
-  });
 
-  const onSubmit = (data) => {
-    console.log('Updated employee data:', data);
-    // TODO: Add API call to update employee
-    onClose();
+const EmployeeModal = ({ category, data, onClose }) => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
+  const currentUser = useSelector((state) => state.user.value);
+
+  console.log("currentUser :", currentUser)
+
+  // This ref will store our input values without causing re-renders
+  const inputValues = useRef({});
+
+  const handleChange = (e) => {
+    // Store values in ref without triggering re-render
+    inputValues.current[e.target.name] = e.target.value;
   };
 
-  useEffect(() => {
-    if (isOpen) {
-      reset(employee);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    dispatch(showLoading());
+    setError(null);
+
+    try {
+      let payload = {};
+
+      // Use values from ref if they exist, otherwise fall back to original data
+      const getValue = (name) => inputValues.current[name] ?? data[name];
+
+      if (category === 'profile') {
+        payload = {
+          email: getValue('email'),
+          jobTitle: getValue('jobTitle'),
+          phoneNumber: getValue('phoneNumber'),
+          department: getValue('department')
+        };
+      } else if (category === 'address') {
+        payload = {
+          address: {
+            street: getValue('street'),
+            city: getValue('city'),
+            province: getValue('province'),
+            zipCode: getValue('zipCode')
+          }
+        };
+      } else if (category === 'tax') {
+        payload = {
+          taxInformation: {
+            taxNumber: getValue('taxNumber'),
+            taxFilingStatus: getValue('filingStatus')
+          }
+        };
+      } else if (category === 'salary') {
+        payload = {
+          salary: {
+            baseSalary: getValue('baseSalary'),
+          }
+        };
+      } else if (category === 'banking') {
+        payload = {
+          bankingDetails: {
+            bankName: getValue('bankName'),
+            branchCode: getValue('branchCode'),
+            bankAccountNumber: getValue('bankAccountNumber'),
+          }
+        };
+      }
+      const response = await API.patch(`${USER_ENDPOINTS.update}${data._id}`, payload)
+      enqueueSnackbar(`Successfully updated employee ${category}!`, {
+        variant: "success",
+      });
+    } catch (error) {
+      enqueueSnackbar(getAxiosError(error), {
+        variant: "error",
+      })
+    } finally {
+      dispatch(hideLoading());
+      onClose(true);
     }
-  }, [isOpen, employee, reset]);
+  };
+
+  const InputField = ({ label, name, type = 'text', defaultValue }) => (
+    <div className="mb-4">
+      <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">
+        {label}
+      </label>
+      <input
+        type={type}
+        name={name}
+        id={name}
+        defaultValue={defaultValue}
+        onChange={handleChange}
+        className="w-full px-3 py-2 border text-xs text-gray-500 border-gray-300 rounded-lg focus:ring-2 focus:transparent focus:border-transparent transition-all"
+        required
+      />
+    </div>
+   );
+  const renderContent = () => {
+    switch(category) {
+      case 'profile':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Profile Information</h3>
+            <InputField label="Email" name="email" type="email" defaultValue={data.email} />
+            <InputField label="Job Title" name="jobTitle" defaultValue={data.jobTitle} />
+            <InputField label="Phone" name="phoneNumber" defaultValue={data.phoneNumber} />
+            <InputField label="Department" name="department" defaultValue={data.department} />
+          </div>
+        );
+      case 'address':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Address Information</h3>
+            <InputField label="Street" name="street" defaultValue={data.address?.street} />
+            <InputField label="City" name="city" defaultValue={data.address?.city} />
+            <InputField label="Province" name="province" defaultValue={data.address?.province} />
+            <InputField label="Zip Code" name="zipCode" defaultValue={data.address?.zipCode} />
+          </div>
+        );
+      case 'tax':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Tax Information</h3>
+            <InputField label="Tax Number" name="taxNumber" defaultValue={data.taxInformation?.taxNumber} />
+            <InputField label="Filing Status" name="filingStatus" defaultValue={data.taxInformation?.taxFilingStatus} />
+          </div>
+        );
+      case 'salary':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Salary Information</h3>
+            <InputField label="Base Salary" name="baseSalary" defaultValue={data.salary?.baseSalary} />
+          </div>
+        );
+      case 'banking':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Banking Details</h3>
+            <InputField
+              label="Bank Name"
+              name="bankName"
+              defaultValue={data.bankingDetails?.bankName}
+            />
+            <InputField
+              label="Branch Code"
+              name="branchCode"
+              defaultValue={data.bankingDetails?.branchCode}
+            />
+            <InputField
+              label="Account Number"
+              name="bankAccountNumber"
+              defaultValue={data.bankingDetails?.bankAccountNumber}
+            />
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <Dialog className="max-w-4xl">
-        <Dialog>
-          <Heading as="h2" size="lg">
-            Edit Employee
-          </Heading>
-          <Dialog>
-            Update employee details below
-          </Dialog>
-        </Dialog>
-
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="mt-4"
-        >
-          <Tabs.List>
-            <Tabs.Trigger value="personal">Personal Info</Tabs.Trigger>
-            <Tabs.Trigger value="employment">Employment</Tabs.Trigger>
-            <Tabs.Trigger value="salary">Salary & Tax</Tabs.Trigger>
-            <Tabs.Trigger value="documents">Documents</Tabs.Trigger>
-          </Tabs.List>
-
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <Box className="py-6">
-              {activeTab === 'personal' && (
-                <Grid columns={2} gap={4}>
-                  <TextField
-                    label="First Name"
-                    {...register('firstName')}
-                    error={errors.firstName?.message}
-                  />
-                  <TextField
-                    label="Last Name"
-                    {...register('lastName')}
-                    error={errors.lastName?.message}
-                  />
-                  <TextField
-                    label="Email"
-                    type="email"
-                    {...register('email')}
-                    error={errors.email?.message}
-                  />
-                  <TextField
-                    label="Phone Number"
-                    {...register('phoneNumber')}
-                    error={errors.phoneNumber?.message}
-                  />
-                  <TextField
-                    label="Identity Number"
-                    {...register('identityNumber')}
-                    error={errors.identityNumber?.message}
-                  />
-                </Grid>
-              )}
-
-              {activeTab === 'employment' && (
-                <Grid columns={2} gap={4}>
-                  <Select
-                    label="Employee Type"
-                    {...register('employeeType')}
-                    error={errors.employeeType?.message}
-                  >
-                    <option value="PERMANENT">Permanent</option>
-                    <option value="CONTRACT">Contract</option>
-                  </Select>
-                  <Select
-                    label="Status"
-                    {...register('status')}
-                    error={errors.status?.message}
-                  >
-                    <option value="ACTIVE">Active</option>
-                    <option value="PENDING">Pending</option>
-                    <option value="BLOCKED">Blocked</option>
-                    <option value="SUSPENDED">Suspended</option>
-                  </Select>
-                  <Select
-                    label="Department"
-                    {...register('department')}
-                    error={errors.department?.message}
-                  >
-                    <option value="HR">HR</option>
-                    <option value="Finance">Finance</option>
-                    <option value="Engineering">Engineering</option>
-                    <option value="Sales">Sales</option>
-                    <option value="Marketing">Marketing</option>
-                  </Select>
-                  <TextField
-                    label="Job Title"
-                    {...register('jobTitle')}
-                    error={errors.jobTitle?.message}
-                  />
-                  <TextField
-                    label="Qualification"
-                    {...register('qualification')}
-                    error={errors.qualification?.message}
-                  />
-                </Grid>
-              )}
-
-              {activeTab === 'salary' && (
-                <div className="space-y-6">
-                  <Grid columns={2} gap={4}>
-                    <TextField
-                      label="Base Salary"
-                      type="number"
-                      {...register('salary.baseSalary')}
-                      error={errors.salary?.baseSalary?.message}
-                    />
-                    <TextField
-                      label="Bonus"
-                      type="number"
-                      {...register('salary.bonus')}
-                      error={errors.salary?.bonus?.message}
-                    />
-                    <TextField
-                      label="Overtime"
-                      type="number"
-                      {...register('salary.overtime')}
-                      error={errors.salary?.overtime?.message}
-                    />
-                    <TextField
-                      label="Health Insurance"
-                      type="number"
-                      {...register('salary.deductions.healthInsurance')}
-                      error={errors.salary?.deductions?.healthInsurance?.message}
-                    />
-                  </Grid>
-
-                  <Divider />
-
-                  <Heading as="h4" size="sm" className="mb-4">
-                    Tax Information
-                  </Heading>
-                  <Grid columns={2} gap={4}>
-                    <TextField
-                      label="Tax Number"
-                      {...register('taxInformation.taxNumber')}
-                      error={errors.taxInformation?.taxNumber?.message}
-                    />
-                    <TextField
-                      label="Tax Rate (%)"
-                      type="number"
-                      {...register('taxInformation.taxRate')}
-                      error={errors.taxInformation?.taxRate?.message}
-                    />
-                    <Select
-                      label="Tax Filing Status"
-                      {...register('taxInformation.taxFilingStatus')}
-                      error={errors.taxInformation?.taxFilingStatus?.message}
-                    >
-                      <option value="SINGLE">Single</option>
-                      <option value="MARRIED">Married</option>
-                      <option value="DIVORCED">Divorced</option>
-                    </Select>
-                  </Grid>
-                </div>
-              )}
-
-              {activeTab === 'documents' && (
-                <div>
-                  <Text color="muted">Document upload functionality would go here</Text>
-                </div>
-              )}
-            </Box>
-
-            <Flex justify="end" gap={3} className="mt-6">
-              <Button variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit">Save Changes</Button>
-            </Flex>
-          </form>
-        </Tabs>
-      </Dialog>
-    </Dialog>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div 
+        className="fixed inset-0 bg-opacity-30 backdrop-blur-sm"
+        onClick={() => onClose(false)}
+      />
+      
+      <form onSubmit={handleSubmit} className="relative bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden z-10">
+        <div className="p-6">
+          {renderContent()}
+          
+          {error && (
+            <div className="mb-4 p-2 bg-red-100 text-red-700 text-sm rounded">
+              {error}
+            </div>
+          )}
+          
+          <div className="mt-6 flex justify-end space-x-3">
+            <button 
+              type="button"
+              onClick={() => onClose(false)}
+              disabled={isLoading}
+              className="px-4 py-2 border border-gray-300 text-red-500 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit"
+              disabled={isLoading}
+              className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors shadow-sm disabled:opacity-50"
+            >
+              {isLoading ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
   );
 };
 
-export default EditEmployeeModal;
+export default EmployeeModal;

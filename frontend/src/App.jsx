@@ -26,9 +26,6 @@ import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
 import Dashboard from "./pages/dashboard";
-import Payroll from "./pages/Payroll"
-import CheckIn from "./pages/EmployeeCheckIn"
-import CheckInApproval from "./pages/approvalPanel"
 
 const LoadingScreen = () => {
   return (
@@ -82,24 +79,7 @@ const router = createBrowserRouter([
 
       {
         path: "employees",
-        children: [
-          {
-            path: "",
-            element: <Employee />,
-          },
-          {
-            path: "payroll",
-            element: <Payroll />,
-          },
-          {
-            path: "check-in",
-            element: <CheckIn />,
-          },
-          {
-            path: "check-in-approval",
-            element: <CheckInApproval />,
-          },
-        ],
+        element: <Employee />,
       },
       {
         path: "learners",

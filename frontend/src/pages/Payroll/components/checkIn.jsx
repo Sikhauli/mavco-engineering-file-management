@@ -32,6 +32,9 @@ function CheckIn({ activeTab }) {
     setShowAdminPanel(!showAdminPanel);
   };
 
+  // if (activeTab !== 'clock-in') return null;
+
+
   return (
     <div className="min-h-screen bg-gray-100 p-4">
       {isAdmin(currentUser) && (

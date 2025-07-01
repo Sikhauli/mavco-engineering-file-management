@@ -34,7 +34,7 @@ import { MdOutlineAccountBalanceWallet } from "react-icons/md";
 import { RiRefund2Fill } from "react-icons/ri";
 import { CiMedicalCase } from "react-icons/ci";
 
-const EmployeeProfile = () => {
+const EmployeeProfile = ({user}) => {
 
   const [activeModal, setActiveModal] = useState(null);
   const [refreshData, setRefreshData] = useState(false);
@@ -42,14 +42,14 @@ const EmployeeProfile = () => {
   const { id } = useParams();
   const { employee, fetchEmployeeData } = useEmployee();
   
+  const profileData = id ? employee : user;
+
   // Fetch employee data on mount
   useEffect(() => {
     if (id) {
       fetchEmployeeData(id);
     }
   }, [id]);
-
-console.log("employee :", employee)
 
   const handleSectionClick = (category) => {
     setActiveModal(category);
@@ -77,9 +77,9 @@ console.log("employee :", employee)
 
             <div className="relative w-32 h-32 mx-auto mb-5 rounded-full p-1.5 bg-gradient-to-tr from-blue-100 to-purple-100 group-hover:shadow-[0_0_15px_-3px_rgba(99,102,241,0.3)] transition-all duration-300">
               <div className="relative w-full h-full overflow-hidden rounded-full border-4 border-white dark:border-gray-800 flex items-center justify-center bg-white">
-                {employee?.avatar ? (
+                {profileData?.avatar ? (
                   <img
-                    src={employee?.avatar}
+                    src={profileData?.avatar}
                     alt="Employee Avatar"
                     className="w-full h-full object-cover rounded-full"
                   />
@@ -102,24 +102,24 @@ console.log("employee :", employee)
 
             {/* Name with animated underline */}
             <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-500 capitalize mb-1 inline-block relative">
-              {employee?.firstName} {employee?.lastName}
+              {profileData?.firstName} {profileData?.lastName}
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-blue-500 group-hover:w-full transition-all duration-300"></span>
             </h3>
 
             {/* Job title with subtle animation */}
             <p className="text-gray-500 dark:text-gray-500 text-bold mb-3 transform group-hover:translate-y-0.5 transition-transform duration-200">
-              {employee?.jobTitle || "Job Not Provided"}
+              {profileData?.jobTitle || "Job Not Provided"}
             </p>
 
               {/* Status badge with pulse animation for active status */}
               <span
                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
-                  ${employee?.status === 'Active' ? 'animate-pulse' : ''}
-                  ${statusColorClasses[getStatusColor(employee?.status)]}
+                  ${profileData?.status === 'Active' ? 'animate-pulse' : ''}
+                  ${statusColorClasses[getStatusColor(profileData?.status)]}
                 `}
               >
-                {employee?.status}
-                {employee?.status === 'Active' && (
+                {profileData?.status}
+                {profileData?.status === 'Active' && (
                   <span className="ml-1.5 w-1.5 h-1.5 bg-green-500 rounded-full"></span>
                 )}
               </span>
@@ -128,12 +128,12 @@ console.log("employee :", employee)
             <Divider className="my-4 border-gray-200" />
 
             <div className="grid grid-cols-3 gap-y-6 pt-6">
-              <InfoRow label="Employee ID" value={employee?.employeeNumber} icon={<FiHash />} />
-              <InfoRow label="Email" value={employee?.email} icon={<FiMail />} />
-              <InfoRow label="Phone" value={employee?.phoneNumber} icon={<FiPhone />} />
-              <InfoRow label="Employee Type" value={employee?.employeeType} icon={<FiUser />} />
-              <InfoRow label="Department" value={employee?.department} icon={<FiBriefcase />} />
-              <InfoRow label="Joined" value={formatDate(employee?.createdAt)} icon={<FiCalendar />} />
+              <InfoRow label="Employee ID" value={profileData?.employeeNumber} icon={<FiHash />} />
+              <InfoRow label="Email" value={profileData?.email} icon={<FiMail />} />
+              <InfoRow label="Phone" value={profileData?.phoneNumber} icon={<FiPhone />} />
+              <InfoRow label="Employee Type" value={profileData?.employeeType} icon={<FiUser />} />
+              <InfoRow label="Department" value={profileData?.department} icon={<FiBriefcase />} />
+              <InfoRow label="Joined" value={formatDate(profileData?.createdAt)} icon={<FiCalendar />} />
             </div>
           </Card>
   
@@ -149,10 +149,10 @@ console.log("employee :", employee)
               </button>
             </Flex>
             <div className="grid grid-cols-4 space-y-3">
-              <InfoRow label="Street" value={employee?.address?.street} icon={<FiMap />} />
-              <InfoRow label="City" value={employee?.address?.city} icon={<FiMapPin />} />
-              <InfoRow label="Province" value={employee?.address?.province} icon={<FiGlobe />} />
-              <InfoRow label="Zip Code" value={employee?.address?.zipCode} icon={<FiMail />} />
+              <InfoRow label="Street" value={profileData?.address?.street} icon={<FiMap />} />
+              <InfoRow label="City" value={profileData?.address?.city} icon={<FiMapPin />} />
+              <InfoRow label="Province" value={profileData?.address?.province} icon={<FiGlobe />} />
+              <InfoRow label="Zip Code" value={profileData?.address?.zipCode} icon={<FiMail />} />
             </div>
           </Card>
 
@@ -171,17 +171,17 @@ console.log("employee :", employee)
             <div className="grid grid-cols-3 space-y-3">
               <InfoRow
                 label="Bank Name"
-                value={employee?.bankingDetails?.bankName}
+                value={profileData?.bankingDetails?.bankName}
                 icon={<FiCreditCard />}
               />
               <InfoRow
                 label="Branch Code"
-                value={employee?.bankingDetails?.branchCode}
+                value={profileData?.bankingDetails?.branchCode}
                 icon={<FiHash />}
               />
               <InfoRow
                 label="Account Number"
-                value={employee?.bankingDetails?.bankAccountNumber}
+                value={profileData?.bankingDetails?.bankAccountNumber}
                 icon={<MdOutlineAccountBalanceWallet />}
               />
             </div>
@@ -206,22 +206,22 @@ console.log("employee :", employee)
             <Grid columns={2} gap={4} className='grid grid-cols-4'>
               <InfoCard
                 label="Base Salary"
-                value={`R${employee?.salary?.baseSalary?.toLocaleString() || '0'}`}
+                value={`R${profileData?.salary?.baseSalary?.toLocaleString() || '0'}`}
                 icon={<GiTakeMyMoney  size={22}/>}
               />
               <InfoCard
                 label="Bonus"
-                value={`R${employee?.salary?.bonus?.toLocaleString() || '0'}`}
+                value={`R${profileData?.salary?.bonus?.toLocaleString() || '0'}`}
                 icon={<Icons.Gift />}
               />
               <InfoCard
                 label="Overtime"
-                value={`R${employee?.salary?.overtime?.toLocaleString() || '0'}`}
+                value={`R${profileData?.salary?.overtime?.toLocaleString() || '0'}`}
                 icon={<Icons.Clock />}
               />
               <InfoCard
                 label="Net Salary"
-                value={`R${employee?.salary?.netSalary?.toLocaleString() || '0'}`}
+                value={`R${profileData?.salary?.netSalary?.toLocaleString() || '0'}`}
                 icon={<Icons.Wallet />}
                 highlight
               />
@@ -233,31 +233,31 @@ console.log("employee :", employee)
             <Grid columns={2} gap={4} className='grid grid-cols-3'>
               <InfoCard
                 label="Skills development"
-                value={`-R${employee?.salary?.deductions?.sdl?.toLocaleString() || '0'}`}
+                value={`-R${profileData?.salary?.deductions?.sdl?.toLocaleString() || '0'}`}
                 icon={<Icons.Heart />}
                 variant="danger"
               />
               <InfoCard
                 label="Retirement Fund"
-                value={`-R${employee?.salary?.deductions?.retirementFund?.toLocaleString() || '0'}`}
+                value={`-R${profileData?.salary?.deductions?.retirementFund?.toLocaleString() || '0'}`}
                 icon={<Icons.Coin />}
                 variant="danger"
               />
               <InfoCard
                 label="UIF"
-                value={`-R${employee?.salary?.deductions?.uif?.toLocaleString() || '0'}`}
+                value={`-R${profileData?.salary?.deductions?.uif?.toLocaleString() || '0'}`}
                 icon={<RiRefund2Fill size={20}/>}
                 variant="danger"
               />
               <InfoCard
                 label="Medical aid"
-                value={`-R${employee?.salary?.deductions?.medicalAid?.toLocaleString() || '0'}`}
+                value={`-R${profileData?.salary?.deductions?.medicalAid?.toLocaleString() || '0'}`}
                 icon={<CiMedicalCase size={20}/>}
                 variant="danger"
               /> 
                <InfoCard
                 label="Tax"
-                value={`-R${employee?.taxInformation?.monthlyTax?.toLocaleString() || '0'}`}
+                value={`-R${profileData?.taxInformation?.monthlyTax?.toLocaleString() || '0'}`}
                 icon={<CiMedicalCase size={20}/>}
                 variant="danger"
               /> 
@@ -266,7 +266,7 @@ console.log("employee :", employee)
   
           {/* Tax Information */}
 
-          <EmployeeTaxSection employee={employee}  open={() => handleSectionClick('tax')}/>
+          <EmployeeTaxSection employee={profileData}  open={() => handleSectionClick('tax')}/>
   
           {/* Documents */}
           <Card className="p-6">
@@ -277,8 +277,8 @@ console.log("employee :", employee)
               </Button>
             </Flex>
             <div className="space-y-3">
-              {employee?.documents?.length > 0 ? (
-                employee?.documents.map((doc) => (
+              {profileData?.documents?.length > 0 ? (
+                profileData?.documents.map((doc) => (
                   <DocumentItem key={doc.url} document={doc} />
                 ))
               ) : (
@@ -294,11 +294,11 @@ console.log("employee :", employee)
         <EmployeeModal
           category={activeModal}
           data={{
-            ...employee,
-            ...employee?.address,
-            ...employee?.taxInfo,
-            ...employee?.salary,
-            ...employee?.banking
+            ...profileData,
+            ...profileData?.address,
+            ...profileData?.taxInfo,
+            ...profileData?.salary,
+            ...profileData?.banking
           }}
           onClose={(success) => {
             setActiveModal(null);

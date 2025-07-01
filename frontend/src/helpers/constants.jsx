@@ -169,6 +169,10 @@ export const isAdmin = (currentUser) => {
   return ["ADMIN", "SUPER-ADMIN"].includes(currentUser?.type);
 };
 
+export const isAllowed = (currentUser) => {
+  return ["ADMIN", "SUPER-ADMIN", "FINANCE", "HR"].includes(currentUser?.type);
+};
+
 export const isPermitted = (currentUser) => {
   const temp = currentUser?.permission === "READ-ONLY";
   return temp;

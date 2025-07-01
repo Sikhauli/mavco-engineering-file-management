@@ -1,11 +1,11 @@
 import React from 'react';
-import { FiDollarSign } from 'react-icons/fi';
+import { TbMoneybag } from "react-icons/tb";
 
 const PaymentSettings = ({ settings, onInputChange, onBankDetailsChange }) => {
   return (
     <div className="space-y-6">
       <h3 className="text-xl font-semibold text-gray-800 flex items-center">
-        <FiDollarSign className="mr-2" /> Payment Settings
+        <TbMoneybag className="mr-2" /> Payment Settings
       </h3>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

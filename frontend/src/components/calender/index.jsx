@@ -8,11 +8,17 @@ import {
   isWeekend, 
   isToday,
   isAfter,
-  isSameDay
+  isBefore,
+  isSameDay,
+  isSameMonth,
+  isSameYear,
+  addMonths,
+  subMonths
 } from 'date-fns';
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
+import { FiChevronLeft, FiChevronRight, FiCheck, FiX, FiClock } from "react-icons/fi";
 
 // Helpers
 import {
@@ -20,8 +26,6 @@ import {
   CHECKIN_ENDPOINTS,
   getAxiosError,
 } from "../../helpers/constants";
-
-const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function Calendar() {
   const [selectedDay, setSelectedDay] = useState(null);
@@ -47,7 +51,6 @@ function Calendar() {
   const shouldMarkRed = (day, statusUpdates, currentMonth) => {
     if (!day) return false;
     
-    const dayNumber = day.getDate();
     const dateStr = format(day, 'yyyy-MM-dd');
     
     // Skip weekends
@@ -59,8 +62,8 @@ function Calendar() {
     
     // Check if it's a past day in the current month
     const today = new Date();
-    if (day.getMonth() === currentMonth && day.getDate() < today.getDate() && day.getMonth() === today.getMonth()) {
-      return true;
+    if (isSameMonth(day, today)) {
+      return day.getDate() < today.getDate();
     }
     
     return false;
@@ -85,9 +88,9 @@ function Calendar() {
       
       // Set selected day if current day is marked
       const today = new Date();
-      if (date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear()) {
+      if (isSameMonth(date, today)) {
         const todayEntry = response.data.find(
-          entry => entry.day === today.getDate()
+          entry => isSameDay(new Date(entry.date), today)
         );
         if (todayEntry) setSelectedDay(today.getDate());
       }
@@ -174,96 +177,154 @@ function Calendar() {
   };
 
   const navigateMonth = (direction) => {
-    const newDate = new Date(currentDate);
-    newDate.setMonth(newDate.getMonth() + direction);
-    setCurrentDate(newDate);
+    setCurrentDate(direction === 'next' ? addMonths(currentDate, 1) : subMonths(currentDate, 1));
   };
 
-  // Check if a day should be disabled (future days or not today)
   const isDayDisabled = (day) => {
     if (!day) return true;
     return !isToday(day);
   };
 
+  const getDayStatus = (day) => {
+    if (!day) return null;
+    const dateStr = format(day, 'yyyy-MM-dd');
+    return statusUpdates.find(entry => entry.date === dateStr)?.status;
+  };
+
   return (
-    <div className="space-y-4 mt-8">
-      <div className="flex justify-center items-center my-8">
-        <h2 className="text-xl text-black font-semibold">
+    <div className="bg-white rounded-xl shadow-md p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold text-gray-800">
           {format(currentDate, 'MMMM yyyy')}
         </h2>
+        <div className="flex gap-2">
+          <button 
+            onClick={() => navigateMonth('prev')}
+            className="p-2 rounded-lg hover:bg-gray-100"
+          >
+            <FiChevronLeft className="text-gray-600" />
+          </button>
+          <button 
+            onClick={() => navigateMonth('next')}
+            className="p-2 rounded-lg hover:bg-gray-100"
+          >
+            <FiChevronRight className="text-gray-600" />
+          </button>
+        </div>
       </div>
 
-      {/* Weekday Headers */}
-      <div className="grid grid-cols-7 text-center font-bold text-black">
-        {weekDays.map(day => (
-          <div key={day} className="py-2">{day}</div>
+      <div className="grid grid-cols-7 gap-1 mb-2">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+          <div key={day} className="text-center font-medium text-gray-500 py-2 text-sm">
+            {day}
+          </div>
         ))}
       </div>
 
-      {/* Calendar Grid */}
       <div className="grid grid-cols-7 gap-1">
         {daysArray.map((day, index) => {
-          const dayNumber = day ? day.getDate() : null;
-          const dateStr = day ? format(day, 'yyyy-MM-dd') : null;
-          const isSelected = selectedDay === dayNumber;
-          const disabled = isDayDisabled(day);
+          if (!day) return <div key={index} className="h-16" />;
           
-          // Find status for this day
-          const dayEntry = statusUpdates.find(entry => entry.date === dateStr);
-          const dayStatus = dayEntry?.status;
+          const dateStr = format(day, 'yyyy-MM-dd');
+          const isCurrentDay = isToday(day);
+          const isPastDay = isBefore(day, new Date()) && !isCurrentDay;
+          const isFutureDay = isAfter(day, new Date());
+          const isCurrentMonth = isSameMonth(day, currentDate) && isSameYear(day, currentDate);
           
-          // Check if should be marked red (missing attendance on a weekday)
+          const dayStatus = getDayStatus(day);
           const isMissing = shouldMarkRed(day, statusUpdates, currentDate.getMonth());
           
-          // Determine cell color
-          let cellColor = 'bg-white border-gray-200 text-black';
-          if (disabled) {
-            cellColor = 'bg-gray-100 border-gray-200 text-gray-400';
-          } else if (isMissing) {
-            cellColor = 'bg-red-500 border-red-300 text-red-900';
-          } else if (dayStatus === 'approved') {
-            cellColor = 'bg-green-100 border-green-300 text-green-900';
-          } else if (dayStatus === 'pending') {
-            cellColor = 'bg-yellow-100 border-yellow-300 text-yellow-900';
-          } else if (dayStatus === 'rejected') {
-            cellColor = 'bg-red-100 border-red-300 text-red-900';
-          } else if (isSelected) {
-            cellColor = 'bg-blue-100 border-blue-300 text-blue-900';
+          let bgColor = 'bg-white';
+          let textColor = 'text-gray-700';
+          let borderColor = 'border-gray-200';
+          
+          if (isCurrentDay) {
+            bgColor = 'bg-blue-50';
+            borderColor = 'border-green-500';
           }
-
+          
+          if (dayStatus === 'approved') {
+            bgColor = 'bg-green-500';
+            borderColor = 'border-green-500';
+          } else if (dayStatus === 'rejected') {
+            bgColor = 'bg-red-500';
+            borderColor = 'border-red-200';
+          } else if (dayStatus === 'pending') {
+            bgColor = 'bg-yellow-500';
+            borderColor = 'border-yellow-500';
+          } else if (isMissing) {
+            bgColor = 'bg-red-100';
+            borderColor = 'border-red-300';
+          }
+          
           return (
             <div
               key={index}
-              className={`min-h-12 p-2 border rounded ${cellColor} ${
-                !day ? 'bg-transparent border-transparent' : 
-                disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'
+              className={`h-16 p-1 border rounded-lg flex flex-col ${bgColor} ${borderColor} ${
+                isCurrentDay ? 'cursor-pointer hover:bg-blue-100' : 
+                isFutureDay ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              onClick={() => !disabled && day && markPresent(day)}
+              onClick={() => isCurrentDay && markPresent(day)}
             >
-              {day && (
-                <>
-                  <div className="font-semibold text-right">{dayNumber}</div>
-                  <div className="text-xs mt-1">
-                    {dayStatus && (
-                      <span className={`px-1 py-0.5 rounded ${
-                        dayStatus === 'approved' ? 'bg-green-200 text-green-800' :
-                        dayStatus === 'pending' ? 'bg-yellow-200 text-yellow-800' :
-                        'bg-red-200 text-red-800'
-                      }`}>
-                        {dayStatus}
-                      </span>
-                    )}
-                    {isMissing && !dayStatus && !disabled && (
-                      <span className="px-1 py-0.5 rounded bg-red-200 text-red-800">
-                        missing
-                      </span>
-                    )}
+              <div className={`text-right text-xs font-medium ${
+                isCurrentDay ? 'text-blue-600' : 
+                isMissing ? 'text-red-600' : textColor
+              }`}>
+                {day.getDate()}
+              </div>
+              
+              <div className="flex-1 flex items-center justify-center">
+                {dayStatus ? (
+                  <div className="flex flex-col items-center">
+                    <span className="text-xs flex items-center">
+                      {dayStatus === 'approved' ? <FiCheck className="mr-1" size={10} /> :
+                       dayStatus === 'pending' ? <FiClock className="mr-1" size={10} /> :
+                       <FiX className="mr-1" size={10} />}
+                      {dayStatus}
+                    </span>
                   </div>
-                </>
-              )}
+                ) : isMissing && (
+                  <span className="text-xs text-red-600">Missing</span>
+                )}
+              </div>
             </div>
           );
         })}
+      </div>
+      
+      <div className="mt-6 flex justify-between items-center">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-green-500 border border-green-200" />
+            <span className="text-xs text-gray-600">Approved</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-yellow-500 border border-yellow-200" />
+            <span className="text-xs text-gray-600">Pending</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-red-500 border border-red-200" />
+            <span className="text-xs text-gray-600">Rejected</span>
+          </div>
+        </div>
+        
+        {isToday(currentDate) && (
+          <button
+            onClick={() => markPresent(new Date())}
+            disabled={loading}
+            className="px-4 py-2 bg-green-600 text-white rounded-lg disabled:opacity-50 flex items-center gap-2"
+          >
+            {selectedDay === new Date().getDate() ? (
+              <>
+                <FiX className='text-red-500'/> <span className='text-red-500 text-xs'>Unmark</span>
+              </>
+            ) : (
+              <>
+                <FiCheck /> <span className='text-xs'>Mark Present</span> 
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

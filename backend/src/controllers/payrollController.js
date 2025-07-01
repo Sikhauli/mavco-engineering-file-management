@@ -1,7 +1,11 @@
 const Company = require('../models/Company');
 const User = require('../models/user')
-const { recalculateUserSalary } = require('../helpers/helper');
-const { calculatePayrollTotals  } = require("../helpers/helper"); 
+const cron = require('node-cron');
+
+const { convertExcelToPDF } = require('../utils/payrollUtils')
+const { calculatePayrollTotals, recalculateUserSalary, generatePayrollExcel, generateEmployeePdfPayslip, routeErrors, documentExists } = require("../helpers/helper"); 
+const sendEmail = require("../utils/emailHandler");
+const { PayslipEmailTemplate, CompanyPayrollSummaryTemplate } = require("../utils/emailTemplate");
 
 // @desc    Get payroll totals
 // @route   GET /api/payroll/totals
@@ -177,6 +181,103 @@ const updateSettings = async (req, res) => {
     });
   }
 };
+
+const processPayroll = async (req, res) => {
+  try {    
+
+    const company = await Company.findOne();
+    const users = await User.find();
+    const payrollData = users.map(user => user.toObject());
+      
+    // 2. Generate Excel using your existing function
+    const excelBuffer = await generatePayrollExcel(payrollData, company);
+    
+    const payrollTotals = await calculatePayrollTotals();
+
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('en-ZA'); // South African format
+    const isoDate = today.toISOString().split('T')[0]; // YYYY-MM-DD
+
+    await sendEmail(
+      'sikhaulivl@gmail.com',
+      `${company.name} Payroll - ${formattedDate}`,
+      CompanyPayrollSummaryTemplate(company, isoDate, payrollTotals),
+      [ // attachments array
+        {
+          filename: `${company.name.replace(/\s+/g, '-')}-payroll-${isoDate}.xlsx`,
+          content: excelBuffer
+        }
+      ]
+    );
+    
+    console.log(`Payroll email sent successfully for ${isoDate}`);
+    console.log(sendEmail);
+  } catch (error) {
+    console.error('Payroll processing failed:', error);
+  }
+};
+
+const processPaySlips = async (req, res) => {
+  try {
+    const company = await Company.findOne();
+    const users = await User.find();
+
+    await Promise.all(users.map(async (user) => {
+      try {
+
+        // 1. Generate PDF
+        const pdfBuffer = await generateEmployeePdfPayslip(user, company);
+        
+        const today = new Date();
+        const formattedDate = today.toLocaleDateString('en-ZA');
+        const isoDate = today.toISOString().split('T')[0];
+
+        // 2. Send email with PDF attachment
+        await sendEmail(
+          user.email,
+          `${company.name} Payslip - ${formattedDate}`,
+          PayslipEmailTemplate(user.toObject(), company, formattedDate),
+          [{
+            filename: `${user.lastName}_${user.firstName}_payslip_${isoDate}.pdf`,
+            content: pdfBuffer,
+            contentType: 'application/pdf' // Explicit content type
+          }]
+        );
+        
+      } catch (error) {
+        console.error(`Error processing ${user.email}:`, error);
+      }
+    }));
+
+    console.log('Payslip sent');
+  } catch (error) {
+    console.error('Payslip processing failed:', error);
+  }
+};
+
+// Schedule to run 3 days before payday (using your company's payday)
+const schedulePayroll = (payDay) => {
+  const runDay = payDay - 3;  
+  const cronDay = runDay > 0 ? runDay : 28;   
+  cron.schedule(`00 08 ${cronDay} * *`, processPayroll);
+  cron.schedule(`10 00 ${cronDay} * *`, processPaySlips);
+};
+
+// Initialize - get company payday and schedule
+const init = async () => {
+  try {
+    const company = await Company.findOne(); 
+    schedulePayroll(company.paymentSettings.payDay || 25); // Default to 25th if not set
+  } catch (error) {
+    console.error('Failed to initialize payroll scheduler:', error);
+  }
+};
+
+setTimeout(async () => {
+  // await processPayroll();
+  // await processPaySlips()
+  init();
+}, 30000);
 
 module.exports = {
   getPayrollTotals,

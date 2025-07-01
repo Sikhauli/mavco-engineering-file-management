@@ -41,7 +41,7 @@ import 'react-calendar/dist/Calendar.css';
 
 import { format } from 'date-fns';
 
-const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPayroll }) => {
+const PayrollProcessing = ({ companySettings, onExport, onProcessPayroll }) => {
 
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -52,6 +52,7 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
 
   const [paymentData, setPaymentData] = useState({})
   const [tableData, setTableData] = useState({})
+  const [payrollData, setPayrollData] = useState([]);
 
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
@@ -82,24 +83,59 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
       fetchData();
     }
   }, [currentUser, dispatch]);
-
-  const getDataForMethod = (methodName) => {
-    const methodCount = payrollData.filter((p) => p.method === methodName).length;
-    const others = payrollData.length - methodCount;
   
-    return {
-      labels: [methodName, 'Others'],
-      datasets: [
-        {
-          data: [methodCount, others],
-          backgroundColor: ['#4F46E5', '#E5E7EB'], // Indigo & gray-200
-          borderColor: '#fff',
-          borderWidth: 2,
-        },
-      ],
+  const getMethodColor = (method) => {
+    // Assign consistent colors to common methods
+    const colorMap = {
+      'BANK ACCOUNT': '#4F46E5',  // indigo
+      'DEBIT CARD': '#10B981',    // emerald
+      'CREDIT CARD': '#F59E0B',   // amber
+      'CASH': '#EF4444',          // red
+      'DIRECT DEPOSIT': '#8B5CF6', // violet
+      'PAYPAL': '#3B82F6',        // blue
+      'Unknown': '#6B7280'        // gray
     };
-  };
   
+    return colorMap[method] || `#${Math.floor(Math.random()*16777215).toString(16)}`;
+  };
+
+  const getPaymentMethodDistribution = () => {
+    // Count occurrences of each payment method
+    const methodCounts = payrollData.reduce((acc, payment) => {
+      const method = payment.method || 'Unknown';
+      acc[method] = (acc[method] || 0) + 1;
+      return acc;
+    }, {});
+  
+    // Convert to array and sort by count (descending)
+    const sortedMethods = Object.entries(methodCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4); // Show top 4 methods
+  
+    // Prepare data for charts
+    return sortedMethods.map(([method, count]) => {
+      const percentage = (count / payrollData.length) * 100;
+      const otherPercentage = 100 - percentage;
+      
+      // Generate a unique color for each method
+      const color = getMethodColor(method);
+  
+      return {
+        method,
+        data: {
+          labels: [method, 'Others'],
+          datasets: [{
+            data: [percentage, otherPercentage],
+            backgroundColor: [color, '#E5E7EB'],
+            borderColor: '#fff',
+            borderWidth: 2,
+          }]
+        }
+      };
+    });
+  };
+
+
   const options = {
     cutout: '60%',
     plugins: {
@@ -110,8 +146,39 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
     maintainAspectRatio: false,
   };
 
-  const uniqueMethods = [...new Set(payrollData.map((p) => p.method))];
-   
+  // Fetch data from backend
+  useEffect(() => {
+    // Simulate API calls
+    const fetchData = async () => {
+      // In a real app, these would be actual API calls
+      const mockPayrollData = await mockFetchPayrollData();        
+      setPayrollData(mockPayrollData);
+    };
+    
+    fetchData();
+  }, []);
+  
+    // Mock API functions
+  const mockFetchPayrollData = () => {
+    return Promise.resolve([
+      { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
+        amount: '$3,200.00', method: 'Direct deposit', overtime: '$240.00', deductions: '$420.00' },
+        { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
+          amount: '$3,200.00', method: 'BANK ACCOUNT', overtime: '240.00', deductions: '$420.00' },
+          { id: '#0001', employee: 'John Doe', date: 'June 25, 2023', status: 'drafted', 
+            amount: '3,200.00', method: 'DEBIT CARD', overtime: '240.00', deductions: '420.00' },
+            { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
+              amount: '$3,200.00', method: 'DEBIT CARD', overtime: '$240.00', deductions: '$420.00' },
+              { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
+                amount: '$3,200.00', method: 'CASH', overtime: '240.00', deductions: '$420.00' },
+                { id: '#0001', employee: 'John Doe', date: 'June 25, 2023', status: 'drafted', 
+                  amount: '3,200.00', method: 'PAYPAL', overtime: '240.00', deductions: '420.00' },
+                  
+            
+      // ... more data
+    ]);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -188,18 +255,32 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
           <SummaryBox label="Deductions" value={paymentData?.totalDeductions} />
         </div>
 
+
+
+
         <div className="mb-6">
           <h4 className="text-gray-700 font-medium mb-3">Payment Methods Distribution</h4>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 bg-gray-100 p-6 rounded-lg text-xs">
-            {['CREDIT_CARD', 'DEBIT_CARD', 'BANK_ACCOUNT', ...uniqueMethods].map((method) => (
-              <div key={method} className="flex flex-col items-center justify-center">
-                <div className="w-40 h-40">
-                  <Doughnut data={getDataForMethod(method)} options={options} />
+          {payrollData.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-gray-100 p-6 rounded-lg">
+              {getPaymentMethodDistribution().map(({method, data}) => (
+                <div key={method} className="flex flex-col items-center">
+                  <div className="w-32 h-32">
+                    <Doughnut data={data} options={options} />
+                  </div>
+                  <div className="mt-2 text-center">
+                    <p className="text-sm font-medium text-gray-700">{method}</p>
+                    <p className="text-xs text-gray-500">
+                      {Math.round(data.datasets[0].data[0])}% of payments
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-2 text-sm text-gray-600">{method}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-gray-100 p-6 rounded-lg text-center text-gray-500">
+              No payment data available
+            </div>
+          )}
         </div>
 
         {/* Payroll Table */}
@@ -223,9 +304,9 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
                     <td className="py-3">
                       <div className="flex items-center text-gray-500 text-xs capitalize">
                         <div className="bg-indigo-100 text-indigo-800 w-8 h-8 rounded-full flex items-center justify-center mr-3">
-                          {payment.employee.charAt(0)}
+                          {payment.employee.split(' ').map(word => word.charAt(0).toUpperCase()).join('')}
                         </div>
-                        {payment.employee}
+                          {payment.employee}
                       </div>
                     </td>
                     <td className="py-3 text-xs text-gray-500">{payment.amount}</td>
@@ -237,7 +318,7 @@ const PayrollProcessing = ({ payrollData, companySettings, onExport, onProcessPa
                     <td className="py-3 text-xs text-gray-500 capitalize">{payment.method.toLowerCase()}</td>
                     <td className="py-3">
                       <span
-                        className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           payment.status === 'Paid'
                             ? 'bg-green-100 text-green-800'
                             : 'bg-yellow-100 text-yellow-800'

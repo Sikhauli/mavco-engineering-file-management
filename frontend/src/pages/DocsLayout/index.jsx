@@ -105,8 +105,8 @@ export default function Dashboard() {
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}
-          <div className="flex items-center justify-center p-4 mb-8">
-            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
+          <div className="flex items-center justify-center p-4 mb-2">
+            <img src={Icon} className="h-15 w-auto" alt="Company Logo" />
           </div>
 
           {/* Navigation */}
@@ -204,7 +204,6 @@ export default function Dashboard() {
           </div>
         </header> 
   
-
         {/* Content */}
         <main className="flex-1 overflow-y-auto mt-4">
           <AnimatePresence mode="wait">

@@ -26,6 +26,7 @@ import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
 import Dashboard from "./pages/dashboard";
+import Payroll from './pages/Payroll' 
 
 const LoadingScreen = () => {
   return (
@@ -76,7 +77,6 @@ const router = createBrowserRouter([
         path: "management",
         element: <Files />,
       },
-
       {
         path: "employees",
         element: <Employee />,
@@ -100,6 +100,10 @@ const router = createBrowserRouter([
       {
         path: "folder/:id",
         element: <Folder />,
+      },
+      {
+        path: "payroll",
+        element: <Payroll />,
       },
       {
         path: "profile",

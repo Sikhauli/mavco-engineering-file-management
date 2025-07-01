@@ -1,14 +1,15 @@
 import React from 'react';
-import { FiSettings, FiDollarSign, FiClock, FiLock, FiUser } from 'react-icons/fi';
+import { FiSettings, FiLock, FiUser, FiPercent } from 'react-icons/fi';
 import { CiBank } from "react-icons/ci";
-import { FiPercent } from "react-icons/fi";
+import { TbMoneybag } from "react-icons/tb";
+import { MdOutlinePayments } from "react-icons/md";
 
 const SettingsSidebar = ({ activeTab, setActiveTab }) => {
   const tabs = [
     { id: 'general', icon: <FiSettings />, label: 'General' },
-    { id: 'payment', icon: <FiDollarSign />, label: 'Payment' },
+    { id: 'payment', icon: <TbMoneybag />, label: 'Payment' },
     { id: 'tax', icon: <FiPercent />, label: 'Tax' },
-    { id: 'compensation', icon: <FiClock />, label: 'Compensation' },
+    { id: 'compensation', icon: <MdOutlinePayments />, label: 'Compensation' },
     { id: 'deductions', icon: <CiBank />, label: 'Deductions' },
     { id: 'access', icon: <FiLock />, label: 'Employee Access' },
     { id: 'advanced', icon: <FiUser />, label: 'Advanced' },

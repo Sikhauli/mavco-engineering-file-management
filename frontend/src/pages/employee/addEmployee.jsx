@@ -15,7 +15,7 @@ import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
 
 
-export default function InviteEmployeeModal({ isOpen, handleOpen }) {
+export default function InviteEmployeeModal({ isOpen, handleOpen, onClose }) {
 
     const [emails, setEmails] = useState([]);
     const [error, setError] = useState(null);
@@ -103,7 +103,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
           <div
             type="button"
             className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
-            onClick={handleOpen}
+            onClick={onClose}
           >
             <svg
               className="w-3 h-3 text-white"
@@ -130,7 +130,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
             <div className="col-span-2">
               <label
                 htmlFor="name"
-                className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
+                className="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-900"
               >
                 Email
               </label>
@@ -139,14 +139,14 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                 id="email"
                 name="emails"
                 onChange={onChange}
-                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                 placeholder="Employee email"
               />
             </div>
             <div className="col-span-2">
               <label
                 htmlFor="file_input"
-                className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
+                className="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-900"
               >
                 Upload file
               </label>
@@ -158,7 +158,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                 accept=".txt,.csv"
                 onChange={handleFileUpload}
               />
-              <p className="mt-1 text-sm text-black dark:text-gray-300" id="file_input_help">
+              <p className="mt-1 text-sm text-black dark:text-gray-900" id="file_input_help">
                 txt or csv (files with emails).
               </p>
             </div>
@@ -201,7 +201,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
             <button
               type="button"
               data-autofocus
-              onClick={handleOpen}
+              onClick={onClose}
               className="mt-3 inline-flex w-full justify-center rounded-md bg-red-500 px-3 py-2 text-xs font-semibold text-gray-700 ring-1 shadow-xs ring-gray-300 ring-inset hover:bg-gray-50 sm:mt-0 sm:w-auto"
             >
               Cancel

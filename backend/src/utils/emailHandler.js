@@ -12,12 +12,13 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-async function sendEmail(email, subject, html) {
-  const info = await transporter.sendMail({
+async function sendEmail(email, subject, html, attachments = []) {
+  await transporter.sendMail({
     from: `"${process.env.COMPANY_NAME}" <${process.env.EMAIL_USER}>`,
     to: email,
     subject,
     html,
+    attachments
   });
 }
 

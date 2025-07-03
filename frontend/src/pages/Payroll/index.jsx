@@ -29,7 +29,6 @@ import { MdOutlinePayments } from 'react-icons/md';
 import { RiDashboardLine } from "react-icons/ri";
 
 // Components
-import Dashboard from './components/overview';
 import CheckIn from './components/checkIn';
 import PayrollProcessing from './components/payments'
 import ReportsAnalytics from './components/reports';
@@ -97,12 +96,13 @@ export default function PayrollSystem() {
           }
         }));
       })
-      .catch((error) =>
+      .catch((error) => {
+        if (isAdmin(currentUser)) {
           enqueueSnackbar(getAxiosError(error), {
             variant: "error",
-          }
-        )
-      )
+          });
+        }
+      })
       .finally(() => {
           dispatch(hideLoading());
         }

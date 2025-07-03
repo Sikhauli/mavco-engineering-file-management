@@ -23,7 +23,10 @@ import {
 } from "react-icons/fi";
 import { FaUser } from "react-icons/fa";
 import { RiDashboardLine } from "react-icons/ri";
-import Icon from "../../assets/mavco_new_dark.png";
+// import Icon from "../../assets/mavco_new_dark.png";
+
+import Icon from "../../assets/bizpilot_logo.png";
+
 import DropdownMenu from '../../components/dropdown';
 
 
@@ -101,12 +104,12 @@ export default function Dashboard() {
         initial={{ x: -300 }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
+        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-blue-900 to-blue-500 shadow-xl"
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}
-          <div className="flex items-center justify-center p-4 mb-2">
-            <img src={Icon} className="h-15 w-auto" alt="Company Logo" />
+          <div className="flex items-center justify-center">
+            <img src={Icon} className="h-30 w-50" alt="Company Logo" />
           </div>
 
           {/* Navigation */}

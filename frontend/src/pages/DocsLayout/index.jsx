@@ -104,7 +104,7 @@ export default function Dashboard() {
         initial={{ x: -300 }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-blue-900 to-blue-500 shadow-xl"
+        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-gray-900 to-gray-500 shadow-xl"
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}

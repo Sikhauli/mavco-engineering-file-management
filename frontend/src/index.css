@@ -71,6 +71,15 @@ button:focus-visible {
   scrollbar-width: none;
 }
 
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
+}
+
 /*  */
 
 
@@ -133,3 +142,4 @@ button:focus-visible {
 .cancel-button:hover {
   background-color: #5a6268;
 }
+

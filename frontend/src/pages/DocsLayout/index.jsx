@@ -104,7 +104,7 @@ export default function Dashboard() {
         initial={{ x: -300 }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-gray-900 to-gray-500 shadow-xl"
+        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}
@@ -113,7 +113,7 @@ export default function Dashboard() {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-2 overflow-y-auto">
+          <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
             {menuItems.map((item, index) => (
               <motion.div
                 key={index}
@@ -164,24 +164,24 @@ export default function Dashboard() {
           </nav>
 
           {/* User & Logout */}
-          <div className="mt-auto pt-4 border-t border-white/10">
-            <div className="flex items-center justify-between p-3">
+          <div className="mt-auto border border-gray-500 p-2 rounded-4xl bg-green-500">
+            <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize">
                   {`${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />}
                 </div>
                 <div className="ml-3">
-                  <p className="text-sm font-medium text-white capitalize">
+                  <p className="text-sm font-medium text-gray-800 capitalize">
                     {currentUser?.firstName || 'User'}
                   </p>
-                  <p className="text-xs text-white/60 ">
+                  <p className="text-xs text-gray-800">
                     {currentUser?.type?.toLowerCase() || 'Admin'}
                   </p>
                 </div>
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-full bg-transparent text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                className="p-2 rounded-full bg-transparent text-gray-800  hover:text-white hover:bg-white/10 transition-colors"
                 title="Logout"
               >
                 <FiLogOut />

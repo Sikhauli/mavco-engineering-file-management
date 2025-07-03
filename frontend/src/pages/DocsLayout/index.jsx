@@ -2,11 +2,13 @@ import React, { useEffect } from 'react';
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
+
 import { 
   API,
   AUTH_ENDPOINTS,
   getAxiosError,
 } from "../../helpers/constants";
+
 import { setCurrentPage } from '../../redux/slices/currentPageSlice';
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { setUser } from "../../redux/slices/userSlice";
@@ -15,22 +17,20 @@ import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 import menuItems from "../../routes"
 
-
 // Icons
 import { 
   FiLogOut, 
   FiChevronRight
 } from "react-icons/fi";
 import { FaUser } from "react-icons/fa";
-import { RiDashboardLine } from "react-icons/ri";
 // import Icon from "../../assets/mavco_new_dark.png";
 
 import Icon from "../../assets/bizpilot_logo.png";
 
 import DropdownMenu from '../../components/dropdown';
 
-
 export default function Dashboard() {
+  
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();

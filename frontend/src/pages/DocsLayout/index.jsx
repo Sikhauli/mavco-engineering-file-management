@@ -23,9 +23,9 @@ import {
   FiChevronRight
 } from "react-icons/fi";
 import { FaUser } from "react-icons/fa";
-// import Icon from "../../assets/mavco_new_dark.png";
+import Icon from "../../assets/mavco_new_dark.png";
 
-import Icon from "../../assets/bizpilot_logo.png";
+// import Icon from "../../assets/bizpilot_logo.png";
 
 import DropdownMenu from '../../components/dropdown';
 
@@ -108,8 +108,8 @@ export default function Dashboard() {
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}
-          <div className="flex items-center justify-center">
-            <img src={Icon} className="h-30 w-50" alt="Company Logo" />
+          <div className="flex items-center justify-center mb-10">
+            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
           </div>
 
           {/* Navigation */}

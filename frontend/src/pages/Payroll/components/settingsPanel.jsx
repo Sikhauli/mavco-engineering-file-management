@@ -115,6 +115,7 @@ const SettingsPanel = () => {
       ...companySettings, 
       createdBy : currentUser._id
     }
+
     API.patch(PAYROLL_ENDPOINTS.update_settings, updated)
       .then(() => {
         enqueueSnackbar(`'Settings saved successfully!`, { variant: "success" });

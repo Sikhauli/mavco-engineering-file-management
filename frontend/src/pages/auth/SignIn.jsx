@@ -93,14 +93,14 @@ export default function SignIn() {
 
   useEffect(() => {
     if (!currentUser) {
-      dispatch(showLoading());
+      // dispatch(showLoading());
       API.get(AUTH_ENDPOINTS.authenticate)
         .then((response) => {
           const { password, ...temp } = response.data;
           dispatch(setUser(temp));
           handleRoutes(temp);
         })
-        .finally(() => dispatch(hideLoading()));
+        // .finally(() => dispatch(hideLoading()));
     }
   }, [currentUser, dispatch]);
 

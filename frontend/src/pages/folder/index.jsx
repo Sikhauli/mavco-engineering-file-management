@@ -14,7 +14,7 @@ import {
 import { FiFolderPlus } from "react-icons/fi";
 
 // Components
-import TableComponent from "../../components/table";
+import DocumentTable from '../../components/tables/DocumentTable';
 import AddDocumentToFolder from "./addFolderDocument";
 import AddFolderDialog from "./AddSubFolder";
 
@@ -126,15 +126,6 @@ function FolderPage() {
     fetchSubFolders();
   }, [data]);
 
-  const columns = ['ID', 'File Name', 'Status', 'Editor', 'Actions'];
-  const tableFormattedData = folderTableData.map(item => [
-    item._id,
-    item.originalFileName,  
-    item.status || "N/A",
-    item.editor ? `${item.editor.firstName} ${item.editor.lastName}` : "Unknown",  
-  ]);
-
-
   const deleteFolder = (id) => {
     confirmAlert({
       title: "DELETE SUB FOLDER",
@@ -195,24 +186,32 @@ function FolderPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
+      <div className="bg-gradient-to-r from-white to-gray-50 shadow-sm border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between py-6 gap-4">
+            {/* Back Button */}
             <button
               onClick={() => navigate(-1)}
-              className="group flex items-center bg-gray-100 hover:bg-gray-200 transition-colors text-gray-600 hover:text-gray-900 transition-colors"
+              className="group flex items-center space-x-1 px-4 py-2.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 shadow-xs transition-all duration-200 hover:shadow-sm"
             >
-              <span className="mr-1 transition-transform group-hover:-translate-x-1">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                </svg>
-              </span>
-              <span className="font-medium">Back</span>
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                className="h-5 w-5 text-gray-500 group-hover:text-gray-700 transition-transform group-hover:-translate-x-0.5" 
+                viewBox="0 0 20 20" 
+                fill="currentColor"
+              >
+                <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm font-medium text-gray-600 group-hover:text-gray-800">Back</span>
             </button>      
-            <div className="flex flex-col justify-end items-end">
-              <h1 className="text-2xl font-bold text-gray-800 capitalize">{data?.title || 'Folder'}</h1>
-              <p className="text-gray-600 mt-1 w-2/3 capitalize justify-end">
-                <span>{data?.description || 'Secure document storage for your team'}</span>
+            
+            {/* Title and Description */}
+            <div className="text-right max-w-2xl">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 tracking-tight">
+                {data?.title || 'Folder'}
+              </h1>
+              <p className="mt-2 text-gray-500 sm:text-lg leading-snug">
+                {data?.description || 'Secure document storage for your team'}
               </p>
             </div>
           </div>
@@ -222,20 +221,7 @@ function FolderPage() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         {/* Action Bar */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <div className="relative w-full sm:w-96">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-              </svg>
-            </div>
-            <input
-              type="text"
-              placeholder="Search files..."
-              className="block w-full pl-10 pr-3 py-2 text-xs text-green-500 border border-gray-300 rounded-lg bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            />
-          </div>
-
+        <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4 mb-0">
           <div className="flex gap-3 w-full sm:w-auto">
             <button
               onClick={toggleSubFolderModal}
@@ -296,13 +282,9 @@ function FolderPage() {
           <div className="p-4 border-b border-gray-200">
             <h2 className="text-lg font-medium text-gray-800">Files</h2>
           </div>
-          <TableComponent 
-            columns={columns} 
-            data={tableFormattedData} 
-            pagination={true} 
-            handleUpdateFileStatus={handleUpdateFileStatus} 
-            deleteFile={deleteFile} 
-            tableData={folderTableData}  
+          <DocumentTable
+            documents={folderTableData}
+            fetchFiles={fetchFolderFiles}   
           />
         </div>
       </div>

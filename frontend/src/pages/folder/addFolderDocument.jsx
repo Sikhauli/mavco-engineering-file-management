@@ -60,7 +60,6 @@ function AddFolderDocument({ open, handleOpen, currentUser, folderDatas, fetchFo
       })
       )
       .finally(() => {
-        navigate(0)
         setDocuments([]);
         dispatch(hideLoading());
         handleOpen();

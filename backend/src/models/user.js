@@ -265,17 +265,17 @@ const userSchema = new mongoose.Schema(
       bankName: {
         type: String,
         trim: true,
-        required: true,
+        // required: true,
       },
       branchCode: {
         type: String,
         trim: true,
-        required: true,
+        // required: true,
       },
       bankAccountNumber: {
         type: String,
         trim: true,
-        required: true,
+        // required: true,
       },
     }     
   },

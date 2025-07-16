@@ -27,7 +27,7 @@ exports.updateCompany = async (req, res) => {
   if (!isValid) {
     return res.status(400).json(errors);
   }
-  
+
   try {
     const company = await Company.findByIdAndUpdate(
       req.user.company,

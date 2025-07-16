@@ -15,7 +15,7 @@ import { IoEyeOutline } from "react-icons/io5";
 import { TbLockAccessOff, TbLockAccess } from "react-icons/tb";
 
 // Components
-import TableComponent from "../../components/table";
+import DataTable from "../../components/UsersTable";
 import AddLearnerModal from './addLearner';
 import AddBulkLearnerModal from './bulkLearners';
 
@@ -59,10 +59,11 @@ function LearnerManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [usersData, setUsersData] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [search, setSearch] = useState("");
   const [statuses] = useState({ blocked: 0, active: 0, pending: 0 });
   const [showSearch, setShowSearch] = useState(false);
-  const [page, setPage] = useState(1);
+  const [filteredData, setFilteredData] = useState([]);
 
   // Hooks
   const navigate = useNavigate();
@@ -93,13 +94,101 @@ function LearnerManagement() {
   ]);
 
   // Table Configuration
-  const columns = ['ID', 'Learner', 'Race', 'Editor', 'Actions'];
-  const tableFormattedData = usersData.map(item => [
-    item._id,
-    `${item.learnerName} ${item.surname}`,
-    item.race || "N/A",
-    item?.editor ? `${item.editor.firstName} ${item.editor.lastName}` : "System",
-  ]);
+  const columns = [
+    { 
+      key: 'name', 
+      label: 'Learner', 
+      sortable: true,
+      render: (item) => (
+        <div className="flex items-center">
+          <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium uppercase mr-3">
+            {item.learnerName?.charAt(0)}{item.surname?.charAt(0)}
+          </div>
+          <div>
+            <div className="font-medium text-gray-900">
+              {item.learnerName} {item.surname}
+              {item.otherNames && ` (${item.otherNames})`}
+            </div>
+            <div className="text-xs text-gray-500">{item.idNumber}</div>
+          </div>
+        </div>
+      )
+    },
+    { 
+      key: 'trade', 
+      label: 'Trade', 
+      sortable: true,
+      render: (item) => (
+        <div>
+          <div className="font-medium">{item.tradeDescription}</div>
+          <div className="text-xs text-gray-500">{item.seta}</div>
+        </div>
+      )
+    },
+    { 
+      key: 'demographics', 
+      label: 'Demographics',
+      render: (item) => (
+        <div className="text-sm">
+          <div className="flex gap-2">
+            <span className="capitalize">{item.gender.toLowerCase()}</span>
+            <span>•</span>
+            <span className="capitalize">{item.race.toLowerCase()}</span>
+          </div>
+          <div className="text-xs text-gray-500">{item.municipality}</div>
+        </div>
+      )
+    },
+    { 
+      key: 'status', 
+      label: 'Status', 
+      sortable: true,
+      render: (item) => {
+        const statusColors = {
+          ACTIVE: 'bg-green-100 text-green-800',
+          PENDING: 'bg-amber-100 text-amber-800',
+          INACTIVE: 'bg-gray-100 text-gray-800',
+          BLOCKED: 'bg-red-100 text-red-800'
+        };
+        
+        return (
+          <div>
+            <span className={`px-2.5 py-1 inline-flex text-xs leading-4 font-semibold rounded-full capitalize ${statusColors[item.status] || 'bg-gray-100 text-gray-800'}`}>
+              {item.status.toLowerCase()}
+            </span>
+            {item.agreementCompletionDate && (
+              <div className="text-xs text-gray-500 mt-1">
+                Ends: {new Date(item.agreementCompletionDate).toLocaleDateString()}
+              </div>
+            )}
+          </div>
+        );
+      }
+    },
+  ];
+
+  const rowActions = [
+    {
+      icon: <IoEyeOutline size={18} />,
+      title: 'View Details',
+      onClick: (item) => navigate(`/learner/${item._id}`),
+      colorClass: 'text-blue-500 hover:text-blue-700'
+    },
+    // {
+    //   icon: (item) => item.status === 'ACTIVE' ? 
+    //     <TbLockAccessOff size={18} /> : 
+    //     <TbLockAccess size={18} />,
+    //   title: (item) => item.status === 'ACTIVE' ? 'Deactivate' : 'Activate',
+    //   onClick: (item) => handleUpdateUserStatus(item),
+    //   colorClass: (item) => item.status === 'ACTIVE' ? 'text-amber-500 hover:text-amber-700' : 'text-green-500 hover:text-green-700'
+    // },
+    {
+      icon: <MdDelete size={18} />,
+      title: 'Delete Learner',
+      onClick: (item) => deleteLearner(item._id),
+      colorClass: 'text-red-500 hover:text-red-700'
+    }
+  ];
 
   // Handlers
   const toggleInviteUserModel = () => setIsModalOpen(!isModalOpen);
@@ -185,9 +274,31 @@ function LearnerManagement() {
     });
   };
 
+
+  // Update this effect to initialize filteredData
+  useEffect(() => {
+    setFilteredData(usersData);
+  }, [usersData]);
+
+  // Search handler - filters existing data
   const handleSearchChange = (e) => {
-    e.preventDefault();
-    setSearch(e.target.value);
+    const value = e.target.value.toLowerCase();
+    setSearchTerm(value);
+
+    if (value === "") {
+      setFilteredData(usersData);
+    } else {
+      const filtered = usersData.filter(learner => {
+        return (
+          learner.learnerName?.toLowerCase().includes(value) ||
+          learner.surname?.toLowerCase().includes(value) ||
+          learner.idNumber?.toLowerCase().includes(value) ||
+          learner.ofoCode?.toLowerCase().includes(value) ||
+          learner.tradeDescription?.toLowerCase().includes(value)
+        );
+      });
+      setFilteredData(filtered);
+    }
   };
 
   // Effects
@@ -201,6 +312,7 @@ function LearnerManagement() {
       API.get(`${LEARNER_ENDPOINTS.get}?keyword=${search}`)
         .then((response) => {
           setUsersData(response.data);
+          console.log("response data", response.data)
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -230,17 +342,36 @@ function LearnerManagement() {
                 <input
                   type="search"
                   placeholder="Search learners..."
+                  value={searchTerm}
                   onChange={handleSearchChange}
                   className={`py-2 pl-10 pr-4 rounded-lg border border-gray-200 text-green-500 text-xs focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none transition-all duration-300 ${
                     showSearch ? "opacity-100 w-full" : "opacity-0 w-0"
                   }`}
                 />
                 <BsSearch
-                  onClick={() => setShowSearch(!showSearch)}
-                  className={`absolute left-3 text-gray-400 cursor-pointer ${
-                    showSearch ? "text-green-500" : ""
+                  onClick={() => {
+                    setShowSearch(!showSearch);
+                    if (!showSearch && searchTerm) {
+                      handleSearchChange({ target: { value: searchTerm } });
+                    }
+                  }}
+                  className={`absolute left-3 cursor-pointer transition-colors ${
+                    showSearch ? "text-green-500" : "text-gray-400 hover:text-gray-500"
                   }`}
                 />
+                {searchTerm && (
+                  <button
+                    onClick={() => {
+                      setSearchTerm("");
+                      setFilteredData(usersData);
+                    }}
+                    className={`absolute right-3 text-gray-400 justify-end hover:text-gray-600 transition-opacity ${
+                      showSearch ? "opacity-100" : "opacity-0"
+                    }`}
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
 
               <button 
@@ -263,17 +394,15 @@ function LearnerManagement() {
           </div>
         </div>
 
-        {/* Main Content */}
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          <TableComponent 
-            columns={columns} 
-            data={tableFormattedData}
-            pagination={true} 
-            deleteFile={deleteLearner}
-            handleUpdateFileStatus={handleUpdateUserStatus} 
-            tableData={usersData}  
-          />
-        </div>
+        {/* Main Content - Using our new DataTable */}
+        <DataTable
+          columns={columns}
+          data={filteredData}
+          rowActions={rowActions}
+          onRowClick={(item) => navigate(`/learner/${item._id}`)}
+          enablePagination={true}
+          itemsPerPage={10}
+        />
       </div>
 
       {/* Modals */}

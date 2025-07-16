@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const API_URL =  import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
+export const API_URL = "http://localhost:5000/api/"; 
 //  import.meta.env.VITE_API_URL ||
 
 export const COMPANY_NAME = "Mavco Engineering";
@@ -68,10 +68,13 @@ export const CHECKIN_ENDPOINTS = {
 
 // payroll Endpoints
 export const PAYROLL_ENDPOINTS = {
+  get: "payroll/",
   getPayments: '/payroll/payments/',
   table: '/payroll/payroll-table/',
   settings: '/payroll/settings/',
-  update_settings: '/payroll/update_settings'
+  update_settings: '/payroll/update_settings',
+  getPayslip: "/payroll/payslips/",
+
 }
 
 
@@ -242,4 +245,57 @@ export const reactSelectStyle = (currentTheme) => {
       padding: 0,
     }),
   };
+};
+
+// Helper function to extract and format file type
+export const getFileType = (fileName) => {
+  if (!fileName) return 'Unknown';
+  const parts = fileName.split('.');
+  if (parts.length === 1) return 'File'; // No extension
+  const ext = parts.pop().toLowerCase();
+  
+  // Common file types with friendly names
+  const typeMap = {
+    // Documents
+    pdf: 'PDF',
+    doc: 'Word',
+    docx: 'Word',
+    txt: 'Text',
+    rtf: 'Rich Text',
+    
+    // Spreadsheets
+    xls: 'Excel',
+    xlsx: 'Excel',
+    csv: 'CSV',
+    
+    // Presentations
+    ppt: 'PowerPoint',
+    pptx: 'PowerPoint',
+    
+    // Images
+    jpg: 'JPEG Image',
+    jpeg: 'JPEG Image',
+    png: 'PNG Image',
+    gif: 'GIF Image',
+    svg: 'SVG Image',
+    
+    // Archives
+    zip: 'ZIP Archive',
+    rar: 'RAR Archive',
+    '7z': '7-Zip Archive',
+    
+    // Code
+    js: 'JavaScript',
+    html: 'HTML',
+    css: 'CSS',
+    json: 'JSON',
+    
+    // Audio/Video
+    mp3: 'MP3 Audio',
+    mp4: 'MP4 Video',
+    mov: 'QuickTime',
+    avi: 'AVI Video'
+  };
+  
+  return typeMap[ext] || `${ext.toUpperCase()} File`;
 };

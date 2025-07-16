@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import useEmployee from '../../hooks/useEmployee';
 import EmployeeModal from './modal/EditEmployeeModal';
 import EmployeeTaxSection from './EmployeeTaxSection';
+import PayslipViewer from '../../components/PayslipViewer'
+
 import {
   Avatar,
   Badge,
@@ -25,10 +28,27 @@ import {
   getStatusColor,
   statusColorClasses
 } from '../../lib/utils';
-import { useParams } from 'react-router-dom';
 
-// icons
-import { FiMail, FiPhone, FiUser, FiCreditCard, FiDollarSign,  FiBriefcase, FiCalendar, FiHash, FiMapPin, FiMap, FiGlobe } from "react-icons/fi";
+import {
+  API,
+  FOLDER_ENDPOINTS,
+  PAYROLL_ENDPOINTS,
+  COMPANY_NAME,
+  getAxiosError,
+  isSuperUser,
+  isAdmin,
+  isPermitted
+} from "../../helpers/constants";
+
+import { useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from "react-redux";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { useSnackbar } from "notistack";
+
+import { 
+  FiMail, FiPhone, FiUser, FiCreditCard, FiDollarSign, FiBriefcase, 
+  FiCalendar, FiHash, FiMapPin, FiMap, FiGlobe, FiFileText, FiEye, FiDownload 
+} from "react-icons/fi";
 import { GiTakeMyMoney } from "react-icons/gi";
 import { MdOutlineAccountBalanceWallet } from "react-icons/md";
 import { RiRefund2Fill } from "react-icons/ri";
@@ -38,17 +58,39 @@ const EmployeeProfile = ({user}) => {
 
   const [activeModal, setActiveModal] = useState(null);
   const [refreshData, setRefreshData] = useState(false);
+  const [paySlips, setPayslips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const router = useNavigate();
   const { id } = useParams();
   const { employee, fetchEmployeeData } = useEmployee();
   
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
+  const currentUser = useSelector((state) => state.user.value);
+
   const profileData = id ? employee : user;
 
+  useEffect(() => {
+    dispatch(showLoading());
+    const userId = id ? id : user?._id
+    API.get(`${PAYROLL_ENDPOINTS.getPayslip}${userId}`)
+      .then((response) => {
+        setPayslips(response.data);
+      })
+      .catch((error) => {
+      })
+      .finally(() => {
+        dispatch(hideLoading());
+      });
+  }, [id, user]);
+  
   // Fetch employee data on mount
   useEffect(() => {
-    if (id) {
-      fetchEmployeeData(id);
-    }
+      if(id){
+        fetchEmployeeData(id);
+      }
   }, [id]);
 
   const handleSectionClick = (category) => {
@@ -188,20 +230,21 @@ const EmployeeProfile = ({user}) => {
           </Card>
         </div>
   
-    
-
         {/* Right Column - Details */}
         <div className="col-span-12 md:col-span-8 space-y-6">
           {/* Salary Information */}
           <Card className="p-6">
             <Flex justify="between" align="center" className="mb-6">
               <Heading as="h3" size="md" className="mb-4">Salary Information</Heading>
-              <button
+              {isAdmin(currentUser) && (
+                <button
                   onClick={() => handleSectionClick('salary')}
                   className='border border-green-500 rounded-lg text-gray-500 '
                 >
                   Edit
-              </button>
+                </button>
+              )}
+    
             </Flex>
             <Grid columns={2} gap={4} className='grid grid-cols-4'>
               <InfoCard
@@ -232,6 +275,18 @@ const EmployeeProfile = ({user}) => {
             <Heading as="h4" size="sm" className="mb-3">Deductions</Heading>
             <Grid columns={2} gap={4} className='grid grid-cols-3'>
               <InfoCard
+                label="Tax"
+                value={`-R${profileData?.taxInformation?.monthlyTax?.toLocaleString() || '0'}`}
+                icon={<CiMedicalCase size={20}/>}
+                variant="danger"
+              /> 
+              <InfoCard
+                label="UIF"
+                value={`-R${profileData?.salary?.deductions?.uif?.toLocaleString() || '0'}`}
+                icon={<RiRefund2Fill size={20}/>}
+                variant="danger"
+              />
+              <InfoCard
                 label="Skills development"
                 value={`-R${profileData?.salary?.deductions?.sdl?.toLocaleString() || '0'}`}
                 icon={<Icons.Heart />}
@@ -244,20 +299,8 @@ const EmployeeProfile = ({user}) => {
                 variant="danger"
               />
               <InfoCard
-                label="UIF"
-                value={`-R${profileData?.salary?.deductions?.uif?.toLocaleString() || '0'}`}
-                icon={<RiRefund2Fill size={20}/>}
-                variant="danger"
-              />
-              <InfoCard
                 label="Medical aid"
                 value={`-R${profileData?.salary?.deductions?.medicalAid?.toLocaleString() || '0'}`}
-                icon={<CiMedicalCase size={20}/>}
-                variant="danger"
-              /> 
-               <InfoCard
-                label="Tax"
-                value={`-R${profileData?.taxInformation?.monthlyTax?.toLocaleString() || '0'}`}
                 icon={<CiMedicalCase size={20}/>}
                 variant="danger"
               /> 
@@ -265,27 +308,11 @@ const EmployeeProfile = ({user}) => {
           </Card>
   
           {/* Tax Information */}
-
           <EmployeeTaxSection employee={profileData}  open={() => handleSectionClick('tax')}/>
   
           {/* Documents */}
-          <Card className="p-6">
-            <Flex justify="between" align="center" className="mb-4">
-              <Heading as="h3" size="md">Documents</Heading>
-              <Button variant="outline" size="sm">
-                <Icons.Plus className="mr-2" /> Upload Document
-              </Button>
-            </Flex>
-            <div className="space-y-3">
-              {profileData?.documents?.length > 0 ? (
-                profileData?.documents.map((doc) => (
-                  <DocumentItem key={doc.url} document={doc} />
-                ))
-              ) : (
-                <Text color="muted">No documents uploaded</Text>
-              )}
-            </div>
-          </Card>
+          <PayslipViewer  documents={paySlips} profileData={profileData}/>
+
         </div>
       </Grid>
   
@@ -323,7 +350,6 @@ const InfoRow = ({ label, value, icon }) => (
   </div>
 );
 
-
 const InfoCard = ({ label, value, icon, highlight, variant }) => {
   const colorClass = highlight
     ? 'bg-primary-50 border-primary-200'
@@ -346,21 +372,5 @@ const InfoCard = ({ label, value, icon, highlight, variant }) => {
   );
 };
 
-const DocumentItem = ({ document }) => (
-  <div className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
-    <Flex align="center" gap={3}>
-      <Icons.File className="text-gray-500" />
-      <div>
-        <Text weight="medium">{document?.name}</Text>
-        <Text size="sm" color="muted">
-          {document?.type}
-        </Text>
-      </div>
-    </Flex>
-    <Button variant="ghost" size="sm">
-      <Icons.Download className="text-gray-500" />
-    </Button>
-  </div>
-);
 
 export default EmployeeProfile;

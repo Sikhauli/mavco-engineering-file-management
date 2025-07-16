@@ -45,7 +45,6 @@ function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
           variant: "success",
         });  
         fetchFiles()
-        navigate(0)    
       })
       .catch((error) =>
       enqueueSnackbar(getAxiosError(error), {
@@ -53,7 +52,6 @@ function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
       })
       )
       .finally(() => {
-        navigate(0)
         setDocuments([]);
         dispatch(hideLoading());
         handleOpen();

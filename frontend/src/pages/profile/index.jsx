@@ -33,22 +33,6 @@ function Personal() {
   const currentUser = useSelector((state) => state.user.value);
   const navigate = useNavigate();
 
-    const fetchUserData = () => {
-      if (currentUser) {
-        dispatch(showLoading());
-        API.get(`${USER_ENDPOINTS.get}${currentUser?._id}`)
-          .then((response) => {
-            setUser(response.data);
-          })
-          .catch((error) => {
-            enqueueSnackbar(getAxiosError(error), { variant: "error" });
-          })
-          .finally(() => {
-            dispatch(hideLoading());
-          });
-      }
-    };
-
     useEffect(() => {
       setUser(currentUser)
     }, [currentUser])

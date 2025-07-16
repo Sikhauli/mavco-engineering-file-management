@@ -33,12 +33,14 @@ import CheckIn from './components/checkIn';
 import PayrollProcessing from './components/payments'
 import ReportsAnalytics from './components/reports';
 import SettingsPanel from './components/settingsPanel'
+import LeaveManagement from '../../components/LeaveManagement'
 
 // Modal
 import AddEmployee from '../employee/addEmployee'
 
 const tabs = [
   { key: 'clock-in', label: 'Clock-in', icon: <FiClock /> },
+  { key: 'leave', label: 'Leave Management', icon: <FiClock />},
   { key: 'payments', label: 'Payments', icon: <MdOutlinePayments /> },
   { key: 'reports', label: 'Reports', icon: <FiDownload /> },
   { key: 'settings', label: 'Settings', icon: <FiSettings />},
@@ -48,11 +50,8 @@ export default function PayrollSystem() {
 
   // State management
   const [activeTab, setActiveTab] = useState('clock-in');
-  const [showFilters, setShowFilters] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const [showNewEmployeeModal, setShowNewEmployeeModal] = useState(false);
   const [payrollData, setPayrollData] = useState([]);
-  const [employees, setEmployees] = useState([]);
   const [companySettings, setCompanySettings] = useState({});
   
   const toggleModal = () => setShowNewEmployeeModal(!showNewEmployeeModal);
@@ -170,6 +169,10 @@ export default function PayrollSystem() {
         {/* Check in Tab */}
         {activeTab === 'clock-in' && (
           <CheckIn />
+        )}
+
+        {activeTab === 'leave' && (
+          <LeaveManagement />
         )}
 
         {/* Payments Tab */}

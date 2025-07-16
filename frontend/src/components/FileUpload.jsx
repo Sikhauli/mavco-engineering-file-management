@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
-const FileUpload = ({ onFileSelect }) => {
+const FileUpload = ({ onFileSelect, reset }) => {
   const [files, setFiles] = useState([]);
   const [progress, setProgress] = useState({});
   const [error, setError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [documents, setDocuments] = useState([]);
+  const inputRef = useRef();
 
   const handleFileChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
@@ -29,6 +30,18 @@ const FileUpload = ({ onFileSelect }) => {
     setFiles(validFiles);
     simulateFileUpload(validFiles);
   };
+
+  useEffect(() => {
+    if (reset) {
+      setFiles([]);
+      setProgress({});
+      setError('');
+      setIsUploading(false);
+      setDocuments([]);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  }, [reset]);
+  
 
   const simulateFileUpload = (files) => {
     setIsUploading(true);
@@ -89,6 +102,7 @@ const FileUpload = ({ onFileSelect }) => {
             <input
               id="file-input"
               type="file"
+              ref={inputRef}
               accept="*/*" 
               multiple
               className="hidden"

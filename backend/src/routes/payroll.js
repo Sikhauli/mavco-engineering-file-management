@@ -2,7 +2,9 @@ const {
     getPayrollTotals,
     calculateTableTotals,
     getSettings,
-    updateSettings
+    updateSettings,
+    getAllCompanyPayrolls, 
+    getUserPayslipsFun
 } = require('../controllers/payrollController');
 const {
     adminAuthentication,
@@ -18,6 +20,9 @@ router.get('/settings', adminAuthentication, getSettings)
 
 router.patch('/update_settings', adminAuthentication, updateSettings)
 
+router.get('/', adminAuthentication, getAllCompanyPayrolls);
 
+// Get user payslips
+router.get('/payslips/:id', userAuthentication, getUserPayslipsFun);
 
 module.exports = router;

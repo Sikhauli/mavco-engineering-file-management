@@ -1,11 +1,15 @@
-const Company = require('../models/Company');
-const User = require('../models/user')
+const  PayrollRun = require('../models/PayrollRun');
+const  User = require('../models/user');
+const  Company = require('../models/Company');
+const Payslip = require('../models/Payslip');
 const cron = require('node-cron');
-
-const { convertExcelToPDF } = require('../utils/payrollUtils')
+const { GetObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
 const { calculatePayrollTotals, recalculateUserSalary, generatePayrollExcel, generateEmployeePdfPayslip, routeErrors, documentExists } = require("../helpers/helper"); 
 const sendEmail = require("../utils/emailHandler");
 const { PayslipEmailTemplate, CompanyPayrollSummaryTemplate } = require("../utils/emailTemplate");
+const { uploadToS3, generateSignedUrl, generateDownloadUrl, generateViewUrl } = require('../services/s3Service')
+const { getUserPayslips } = require("../services/payslipService")
+const mongoose = require('mongoose'); 
 
 // @desc    Get payroll totals
 // @route   GET /api/payroll/totals
@@ -105,10 +109,10 @@ const getSettings = async (req, res) => {
 
 // PATCH /api/payroll/settings
 const updateSettings = async (req, res) => {
+
   try {
     // Get current company settings before update
     const oldCompanySettings = await Company.findOne({});
-
 
     if (!oldCompanySettings) {
       return res.status(404).json({ message: 'Company not found' });
@@ -182,38 +186,160 @@ const updateSettings = async (req, res) => {
   }
 };
 
-const processPayroll = async (req, res) => {
-  try {    
+const processPayroll = async () => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
 
-    const company = await Company.findOne();
-    const users = await User.find();
-    const payrollData = users.map(user => user.toObject());
-      
-    // 2. Generate Excel using your existing function
-    const excelBuffer = await generatePayrollExcel(payrollData, company);
+  let payrollRun;
+  try {
+    // 1. Get company and active employees
+    const company = await Company.findOne().session(session);
+    if (!company) throw new Error('Company not found');
     
-    const payrollTotals = await calculatePayrollTotals();
+    const users = await User.find({ 
+      status: 'ACTIVE' // Only active employees
+    }).session(session);
+
+    if (users.length === 0) throw new Error('No active employees found');
 
     const today = new Date();
-    const formattedDate = today.toLocaleDateString('en-ZA'); // South African format
-    const isoDate = today.toISOString().split('T')[0]; // YYYY-MM-DD
+    const formattedDate = today.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+    const isoDate = today.toISOString().split('T')[0];
+
+    // 2. Create payroll run record
+    payrollRun = new PayrollRun({
+      name: `${company.name} Payroll - ${formattedDate}`,
+      periodStart: new Date(today.getFullYear(), today.getMonth(), 1),
+      periodEnd: new Date(today.getFullYear(), today.getMonth() + 1, 0),
+      paymentDate: new Date(today.getFullYear(), today.getMonth() + 1, company.paymentSettings.payDay),
+      status: 'processing',
+      company: company._id,
+      initiatedBy: 'system',
+      employeeCount: users.length
+    });
+    await payrollRun.save({ session });
+
+    const payrollData = users.map(user => user.toObject());
+
+    const excelBuffer = await generatePayrollExcel(payrollData, company);
+    const payrollTotals = await calculatePayrollTotals();
+
+    // 4. Define S3 file details
+    const s3FileName = `payrolls/${company._id}/${payrollRun._id}/${isoDate}.xlsx`;
+    const displayName = `${company.name.replace(/\s+/g, '_')}_payroll_${isoDate}.xlsx`;
+
+    // 5. Upload to S3
+    await uploadToS3(
+      excelBuffer,
+      s3FileName,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      displayName
+    );
+
+    // 6. Generate download URL (valid for 7 days)
+    const downloadUrl = await generateSignedUrl(s3FileName);
+
+    // 7. Update payroll run with complete details
+    payrollRun.s3FileKey = s3FileName;
+    payrollRun.totals = payrollTotals;
+    payrollRun.status = 'completed';
+    payrollRun.downloadUrl = downloadUrl;
+    payrollRun.fileName = displayName;
+    await payrollRun.save({ session });
 
     await sendEmail(
       'sikhaulivl@gmail.com',
-      `${company.name} Payroll - ${formattedDate}`,
+      `[Payroll Processed] ${company.name} - ${formattedDate}`,
       CompanyPayrollSummaryTemplate(company, isoDate, payrollTotals),
       [ // attachments array
         {
           filename: `${company.name.replace(/\s+/g, '-')}-payroll-${isoDate}.xlsx`,
-          content: excelBuffer
+          content: excelBuffer,
+          contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         }
       ]
     );
+
+    await session.commitTransaction();
     
-    console.log(`Payroll email sent successfully for ${isoDate}`);
-    console.log(sendEmail);
+    return payrollRun;
+
   } catch (error) {
+    await session.abortTransaction();
     console.error('Payroll processing failed:', error);
+    
+    if (payrollRun) {
+      payrollRun.status = 'failed';
+      payrollRun.error = error.message;
+      await payrollRun.save({ session }).catch(e => console.error('Failed to update payroll status:', e));
+    }
+    
+    // Add error notification logic here (Slack, Email, etc.)
+    throw error;
+  } finally {
+    session.endSession();
+  }
+};
+
+const getAllCompanyPayrolls = async (req, res) => {
+  try {
+    // Get paginated payrolls with additional filters
+    const { page = 1, limit = 10, status, year } = req.query;
+    const skip = (page - 1) * limit;
+    
+    const query = {};
+    if (status) query.status = status;
+    if (year) {
+      query.paymentDate = {
+        $gte: new Date(`${year}-01-01`),
+        $lte: new Date(`${year}-12-31`)
+      };
+    }
+
+    const payrolls = await PayrollRun.find(query)
+      .sort({ paymentDate: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    const total = await PayrollRun.countDocuments(query);
+
+    // Format dates and add download URLs (using Promise.all for async operations)
+    const formattedPayrolls = await Promise.all(
+      payrolls.map(async (payroll) => {
+        // Only generate URLs if s3FileKey exists
+        const urls = payroll.s3FileKey ? {
+          downloadUrl: await generateDownloadUrl(payroll.s3FileKey).catch(() => null),
+          viewUrl: await generateViewUrl(payroll.s3FileKey).catch(() => null)
+        } : {};
+
+        return {
+          ...payroll,
+          periodStart: payroll.periodStart.toISOString().split('T')[0],
+          periodEnd: payroll.periodEnd.toISOString().split('T')[0],
+          paymentDate: payroll.paymentDate.toISOString().split('T')[0],
+          ...urls
+        };
+      })
+    );
+
+    res.json({
+      success: true,
+      data: formattedPayrolls,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+  } catch (error) {
+    console.error('Failed to get payrolls:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -224,23 +350,45 @@ const processPaySlips = async (req, res) => {
 
     await Promise.all(users.map(async (user) => {
       try {
-
         // 1. Generate PDF
         const pdfBuffer = await generateEmployeePdfPayslip(user, company);
         
         const today = new Date();
         const formattedDate = today.toLocaleDateString('en-ZA');
         const isoDate = today.toISOString().split('T')[0];
+        
+        // Create S3 file name
+        const s3FileName = `payslips/${user._id}/${isoDate}_${user.lastName}_${user.firstName}_payslip.pdf`;
+        const displayFileName = `${user.lastName}_${user.firstName}_payslip_${isoDate}.pdf`;
 
-        // 2. Send email with PDF attachment
+        // 2. Upload to S3
+        await uploadToS3(
+          pdfBuffer,
+          s3FileName,
+          'application/pdf',
+          displayFileName
+        );
+
+        // 3. Save payslip metadata to MongoDB
+        await Payslip.create({
+          user: user._id,
+          company: company._id,
+          s3Key: s3FileName,
+          fileName: displayFileName,
+          date: today,
+          month: today.getMonth() + 1,
+          year: today.getFullYear()
+        });
+
+        // 4. Send email with PDF attachment
         await sendEmail(
           user.email,
           `${company.name} Payslip - ${formattedDate}`,
           PayslipEmailTemplate(user.toObject(), company, formattedDate),
           [{
-            filename: `${user.lastName}_${user.firstName}_payslip_${isoDate}.pdf`,
+            filename: displayFileName,
             content: pdfBuffer,
-            contentType: 'application/pdf' // Explicit content type
+            contentType: 'application/pdf'
           }]
         );
         
@@ -249,9 +397,22 @@ const processPaySlips = async (req, res) => {
       }
     }));
 
-    console.log('Payslip sent');
+    console.log('Payslip processing, upload, and database save completed');
   } catch (error) {
     console.error('Payslip processing failed:', error);
+  }
+};
+
+const getUserPayslipsFun = async (req, res) => {
+  try {
+    const payslips = await getUserPayslips(req.params.id); 
+    if (!payslips) {
+      return res.status(404).json({ error: 'Payslips not found' });
+    }
+    res.json(payslips);
+  } catch (error) {
+    console.error('Error getting user payslips:', error);
+    res.status(500).json({ error: 'Failed to retrieve payslips' });
   }
 };
 
@@ -267,21 +428,23 @@ const schedulePayroll = (payDay) => {
 const init = async () => {
   try {
     const company = await Company.findOne(); 
-    schedulePayroll(company.paymentSettings.payDay || 25); // Default to 25th if not set
+    schedulePayroll(company.paymentSettings.payDay || 25);
   } catch (error) {
     console.error('Failed to initialize payroll scheduler:', error);
   }
 };
 
 setTimeout(async () => {
-  // await processPayroll();
-  // await processPaySlips()
-  init();
-}, 30000);
+    init();
+}, 10000);
+
+
 
 module.exports = {
   getPayrollTotals,
   calculateTableTotals,
   getSettings,
-  updateSettings
+  updateSettings,
+  getAllCompanyPayrolls,
+  getUserPayslipsFun
 };

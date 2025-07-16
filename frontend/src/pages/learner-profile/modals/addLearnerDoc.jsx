@@ -17,6 +17,8 @@ import { useSnackbar } from "notistack";
 
 function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
   
+  const [resetUpload, setResetUpload] = useState(false);
+
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
   const [documents, setDocuments] = useState([]);
@@ -47,7 +49,6 @@ function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
           variant: "success",
         });  
         fetchFiles()
-        navigate(0)    
       })
       .catch((error) =>
       enqueueSnackbar(getAxiosError(error), {
@@ -55,8 +56,8 @@ function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
       })
       )
       .finally(() => {
-        navigate(0)
         setDocuments([]);
+        setResetUpload(prev => !prev);
         dispatch(hideLoading());
         handleOpen();
       })
@@ -106,7 +107,7 @@ function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
             {/* Modal body */}
             <form className="p-4 md:p-5" >
               <div className="">                
-                <FileUpload onFileSelect={handleFileSelect}/>
+                <FileUpload onFileSelect={handleFileSelect} reset={resetUpload}/>
               </div>
               <div className='flex gap-4 '>
                 <button

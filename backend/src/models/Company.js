@@ -6,6 +6,10 @@ const companySchema = new mongoose.Schema({
     type: String, 
     required: true 
   },
+  email: { 
+    type: String, 
+    required: true 
+  },
   createdBy: { 
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User' 
@@ -13,11 +17,6 @@ const companySchema = new mongoose.Schema({
   
   // Payment Settings
   paymentSettings: {
-    paymentDate: {
-      type: String,
-      enum: ['1st', '5th', '10th', '15th', '20th', '25th', 'Last day'],
-      default: '25th'
-    },
     payDay: {
       type: Number, 
       min: 1, 

@@ -1,7 +1,7 @@
 const Upload = require('../models/uploadModel')
 const Folder = require("../models/folderModel")
 const { upload, processImage } = require('../services/fileUploadService')
-const { uploadToS3, deleteFromS3, generateSignedUrl } = require('../services/s3Service');
+const { uploadToS3, deleteFromS3, generateSignedUrl, generateDownloadUrl, generateViewUrl } = require('../services/s3Service');
 const { routeErrors, documentExists } = require("../helpers/helper");
 const crypto = require('crypto');
 
@@ -158,10 +158,14 @@ const getPostsController = async (req, res) => {
 
     // Attach image URL to each post asynchronously
     const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
-      const imageUrl = await generateSignedUrl(post.imageName);
+      const [downloadUrl, viewUrl] = await Promise.all([
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
       return {
         ...post.toObject(),
-        imageUrl
+        downloadUrl,
+        viewUrl
       };
     }));
 
@@ -179,13 +183,21 @@ const getOwnerPostsController = async (req, res) => {
     .populate('editor');
 
     // Attach image URL to each post asynchronously
-    const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
-        const imageUrl = await generateSignedUrl(post.imageName);
-        post.imageUrl = imageUrl;
-        return post;
-    }));
+    const postsWithUrls = await Promise.all(posts.map(async (post) => {
+      const [imageUrl, downloadUrl, viewUrl] = await Promise.all([
+        generateSignedUrl(post.imageName),
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
 
-    res.status(200).json(postsWithImageUrl);
+      return {
+        ...post.toObject(),
+        imageUrl,
+        downloadUrl,
+        viewUrl,
+      };
+    }));
+    res.status(200).json(postsWithUrls);
   } catch (err) {
     routeErrors(res, err, "Error fetching files"); 
   }

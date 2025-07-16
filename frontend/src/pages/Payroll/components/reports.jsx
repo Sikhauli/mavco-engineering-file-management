@@ -6,6 +6,9 @@ import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 
+// Component
+import PayrollList from '../../../components/PayrollList/PayrollList';
+
 // Registering the chart elements
 ChartJS.register(Title, Tooltip, Legend, ArcElement);
 
@@ -34,6 +37,7 @@ export default function ReportsAnalytics() {
   const [department, setDepartment] = useState('All Departments');
   const [recentReports, setRecentReports] = useState(initialRecentReports);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [activeView, setActiveView] = useState('payroll');
 
   // Chart data for different reports
   const chartData = {
@@ -181,162 +185,198 @@ export default function ReportsAnalytics() {
     doc.save('All_Reports_Summary.pdf');
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-800">Reports & Analytics</h2>
-        <div className="flex gap-3">
-          <button
-            onClick={handleExportAll}
-            className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            <FiDownload className="text-sm" />
-            <span className="text-xs">Export All</span>
-          </button>
-        </div>
+return (
+  <div className="space-y-6">
+    {/* Header */}
+    <div className="flex justify-between items-center">
+      <h2 className="text-xl font-semibold text-gray-800">Reports & Analytics</h2>
+      <div className="flex gap-3">
+        <button
+          onClick={handleExportAll}
+          className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors"
+        >
+          <FiDownload className="text-sm" />
+          <span className="text-xs">Export All</span>
+        </button>
       </div>
+    </div>
 
-      {/* Report Cards with Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {Object.keys(chartData).map((title) => (
-          <div key={title} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-            <h3 className="text-md font-medium text-gray-700 mb-3">{title}</h3>
-            <div 
-              id={`chart-${title.replace(/\s+/g, '-')}`}
-              className="h-40 bg-gray-50 rounded-lg mb-3 flex items-center justify-center"
-            >
-              <Doughnut 
-                data={chartData[title]} 
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: {
-                    legend: {
-                      position: 'bottom',
-                      labels: {
-                        boxWidth: 10,
-                        padding: 15,
-                        font: {
-                          size: 9
-                        }
+    {/* Report Cards with Charts */}
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {Object.keys(chartData).map((title) => (
+        <div key={title} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+          <h3 className="text-md font-medium text-gray-700 mb-3">{title}</h3>
+          <div 
+            id={`chart-${title.replace(/\s+/g, '-')}`}
+            className="h-40 bg-gray-50 rounded-lg mb-3 flex items-center justify-center"
+          >
+            <Doughnut 
+              data={chartData[title]} 
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    position: 'bottom',
+                    labels: {
+                      boxWidth: 10,
+                      padding: 15,
+                      font: {
+                        size: 9
                       }
                     }
                   }
-                }} 
-              />
-            </div>
-            <button
-              onClick={() => handleDownloadReport({
-                title: `${title} - ${timePeriod}`,
-                generatedOn: new Date().toLocaleDateString(),
-                type: title,
-                period: timePeriod,
-                department: department
-              })}
-              className="w-full py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50 transition-colors text-xs flex items-center justify-center gap-1"
-              disabled={isGenerating}
-            >
-              <FiDownload size={14} />
-              {isGenerating ? 'Generating...' : 'Download'}
-            </button>
+                }
+              }} 
+            />
           </div>
-        ))}
+          <button
+            onClick={() => handleDownloadReport({
+              title: `${title} - ${timePeriod}`,
+              generatedOn: new Date().toLocaleDateString(),
+              type: title,
+              period: timePeriod,
+              department: department
+            })}
+            className="w-full py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50 transition-colors text-xs flex items-center justify-center gap-1"
+            disabled={isGenerating}
+          >
+            <FiDownload size={14} />
+            {isGenerating ? 'Generating...' : 'Download'}
+          </button>
+        </div>
+      ))}
+    </div>
+
+    <div className="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
+      {/* Tab Navigation - Compact */}
+      <div className="mb-5 flex gap-2">
+        <button
+          onClick={() => setActiveView('payroll')}
+          className={`px-3 py-1.5 text-xs rounded-md transition-colors ${
+            activeView === 'payroll'
+              ? 'bg-green-600 text-white shadow-sm'
+              : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+        Payroll List
+        </button>
+        <button
+          onClick={() => setActiveView('report')}
+          className={`px-3 py-1.5 text-xs rounded-md transition-colors ${
+            activeView === 'report'
+              ? 'bg-green-600 text-white shadow-sm'
+              : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+        Report Generator
+        </button>
       </div>
 
-      {/* Custom Report Generator */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-        <h3 className="text-lg font-medium text-gray-800 mb-4">Custom Report Generator</h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Report Type</label>
-            <select
-              value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
-              className="w-full text-xs p-2 border text-black border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-              {Object.keys(chartData).map(type => (
-                <option key={type} value={type}>{type}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Time Period</label>
-            <select
-              value={timePeriod}
-              onChange={(e) => setTimePeriod(e.target.value)}
-              className="w-full text-xs p-2 border text-black border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-              <option>This Month</option>
-              <option>Last Month</option>
-              <option>This Quarter</option>
-              <option>This Year</option>
-              <option>Custom Range</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
-            <select
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="w-full text-xs p-2 border text-black border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-              <option>All Departments</option>
-              <option>IT</option>
-              <option>HR</option>
-              <option>Finance</option>
-              <option>Operations</option>
-            </select>
-          </div>
-
-          <div className="flex items-end">
-            <button
-              onClick={handleGenerateReport}
-              disabled={isGenerating}
-              className="w-full flex items-center justify-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="text-xs">
-                {isGenerating ? 'Generating Report...' : 'Generate Report'}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Recent Reports */}
-        <div className="border-t pt-4">
-          <h4 className="text-gray-700 font-medium mb-3">Recent Generated Reports</h4>
-          <div className="space-y-2">
-            {recentReports.map((report) => (
-              <div
-                key={report.id}
-                className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
+      {activeView === 'payroll' ? (
+         <PayrollList />
+        ) :  (
+        <div className="space-y-4">
+          <h3 className="text-md font-medium text-gray-800">Custom Report Generator</h3>
+          
+          {/* Compact Form Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Report Type</label>
+              <select
+                value={reportType}
+                onChange={(e) => setReportType(e.target.value)}
+                className="w-full text-xs text-gray-500 p-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-green-500 focus:border-green-500"
               >
-                <div>
-                  <p className="font-medium text-gray-700 text-sm">{report.title}</p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
-                    <span className="text-xs text-gray-500">Type: {report.type}</span>
-                    <span className="text-xs text-gray-500">Period: {report.period}</span>
-                    <span className="text-xs text-gray-500">Dept: {report.department}</span>
-                    <span className="text-xs text-gray-500">Generated: {report.generatedOn}</span>
+                {Object.keys(chartData).map(type => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Time Period</label>
+              <select
+                value={timePeriod}
+                onChange={(e) => setTimePeriod(e.target.value)}
+                className="w-full text-xs text-gray-500 p-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-green-500 focus:border-green-500"
+              >
+                <option>This Month</option>
+                <option>Last Month</option>
+                <option>This Quarter</option>
+                <option>This Year</option>
+                <option>Custom Range</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Department</label>
+              <select
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                className="w-full text-xs text-gray-500 p-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-green-500 focus:border-green-500"
+              >
+                <option>All Departments</option>
+                <option>IT</option>
+                <option>HR</option>
+                <option>Finance</option>
+                <option>Operations</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              <button
+                onClick={handleGenerateReport}
+                disabled={isGenerating}
+                className="w-full flex items-center justify-center px-3 py-1.5 bg-green-600 text-white text-xs rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isGenerating ? (
+                  <span className="flex items-center">
+                    <svg className="animate-spin -ml-1 mr-1.5 h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Generating...
+                  </span>
+                ) : 'Generate'}
+              </button>
+            </div>
+          </div>
+
+          {/* Recent Reports - Compact */}
+          <div className="border-t border-gray-100 pt-3">
+            <h4 className="text-xs font-medium text-gray-600 uppercase tracking-wider mb-2">Recent Reports</h4>
+            <div className="space-y-2">
+              {recentReports.map((report) => (
+                <div
+                  key={report.id}
+                  className="flex justify-between items-center p-2 bg-gray-50 rounded border border-gray-100 hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-700 truncate">{report.title}</p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 gap-y-1 mt-1">
+                      <span className="text-xs text-gray-500 truncate">Type: {report.type}</span>
+                      <span className="text-xs text-gray-500 truncate">Period: {report.period}</span>
+                      <span className="text-xs text-gray-500 truncate">Dept: {report.department}</span>
+                      <span className="text-xs text-gray-500 truncate">{report.generatedOn}</span>
+                    </div>
+                  </div>
+                  <div className="flex-shrink-0 ml-2">
+                    <button
+                      onClick={() => handleDownloadReport(report)}
+                      className="p-1 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors"
+                      title="Download PDF"
+                    >
+                      <FiDownload size={14} />
+                    </button>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleDownloadReport(report)}
-                    className="p-2 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-full transition-colors"
-                    title="Download PDF"
-                  >
-                    <FiDownload size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </div>       
+      )}
       </div>
-    </div>
+  </div>
   );
 }

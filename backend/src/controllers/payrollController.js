@@ -425,18 +425,18 @@ const schedulePayroll = (payDay) => {
 };
 
 // Initialize - get company payday and schedule
-const init = async () => {
-  try {
-    const company = await Company.findOne(); 
-    schedulePayroll(company.paymentSettings.payDay || 25);
-  } catch (error) {
-    console.error('Failed to initialize payroll scheduler:', error);
-  }
-};
+// const init = async () => {
+//   try {
+//     const company = await Company.findOne(); 
+//     schedulePayroll(company.paymentSettings.payDay || 25);
+//   } catch (error) {
+//     console.error('Failed to initialize payroll scheduler:', error);
+//   }
+// };
 
-setTimeout(async () => {
-  // init();
-}, 1);
+// setTimeout(async () => {
+//   // init();
+// }, 1);
 
 
 

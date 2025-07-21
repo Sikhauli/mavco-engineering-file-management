@@ -435,8 +435,8 @@ const init = async () => {
 };
 
 setTimeout(async () => {
-    init();
-}, 10000);
+  // init();
+}, 1);
 
 
 

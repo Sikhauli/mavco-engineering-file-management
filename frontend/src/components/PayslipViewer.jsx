@@ -8,8 +8,6 @@ const PayslipViewer = ({ documents, profileData }) => {
   const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
   const itemsPerPage = 10;
 
-console.log("documents :", documents)
-
   // Extract employee name from filename
   const getEmployeeName = (filename) => {
     const match = filename.match(/^([^_]+)_([^_]+)_/);
@@ -92,7 +90,7 @@ console.log("documents :", documents)
   return (
     <div className="max-w-6xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-600 to-blue-800 p-6 text-white">
+      <div className="bg-gradient-to-r from-green-600 to-green-300 p-6 text-white">
         <h4 className="text-2xl font-bold capitalize">{profileData?.firstName} {profileData?.lastName} Payslips</h4>
         <p className="opacity-90">{documents.length} payslips available</p>
       </div>

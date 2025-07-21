@@ -144,4 +144,16 @@ button:focus-visible {
 }
 
 
+/*  
+Calender UI
+*/
 
+/* Tailwind or global CSS */
+.rbc-calendar {
+  font-size: 10px !important;
+}
+.rbc-event {
+  padding: 2px 4px;
+  font-size: 10px;
+  border-radius: 4px;
+}

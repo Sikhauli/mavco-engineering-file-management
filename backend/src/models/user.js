@@ -52,6 +52,10 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an Invalid status.",
       },
     },
+    leaveDaysLeft: {
+      type: Number, 
+      default: 0
+    },
     situation: { 
       type: String, 
       enum: ['Active', 'On Leave', 'Terminated'], 

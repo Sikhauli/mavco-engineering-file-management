@@ -25,22 +25,22 @@ import {
 
 import { FaRegUserCircle } from 'react-icons/fa';
 import { RiShieldUserLine } from 'react-icons/ri';
-import { MdOutlinePayments } from 'react-icons/md';
-import { RiDashboardLine } from "react-icons/ri";
+import { MdOutlinePayments, MdOutlineWorkHistory } from 'react-icons/md';
 
 // Components
 import CheckIn from './components/checkIn';
 import PayrollProcessing from './components/payments'
 import ReportsAnalytics from './components/reports';
 import SettingsPanel from './components/settingsPanel'
-import LeaveManagement from '../../components/LeaveManagement'
+import LeaveManagement from './components/LeaveManagement'
+
 
 // Modal
 import AddEmployee from '../employee/addEmployee'
 
 const tabs = [
   { key: 'clock-in', label: 'Clock-in', icon: <FiClock /> },
-  { key: 'leave', label: 'Leave Management', icon: <FiClock />},
+  { key: 'leave', label: 'Leave Management', icon: <MdOutlineWorkHistory />},
   { key: 'payments', label: 'Payments', icon: <MdOutlinePayments /> },
   { key: 'reports', label: 'Reports', icon: <FiDownload /> },
   { key: 'settings', label: 'Settings', icon: <FiSettings />},
@@ -120,9 +120,31 @@ export default function PayrollSystem() {
             </div>
 
             {/* Navigation Buttons */}
-            {isAllowed(currentUser) &&
-              <div className="flex flex-wrap gap-2">
-                {tabs.map(({ key, label, icon, action }) => (
+            <div className="flex flex-wrap gap-2">
+              {/* Always show first two tabs */}
+              {tabs.slice(0, 2).map(({ key, label, icon, action }) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setActiveTab(key);
+                    if (action) action();
+                  }}
+                  className={`rounded-md text-sm font-medium transition-colors ${
+                    activeTab === key
+                      ? 'bg-green-500 text-white'
+                      : 'bg-green-200 text-green-800 hover:bg-green-500'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-xs">
+                    {icon}
+                    {label}
+                  </span>
+                </button>
+              ))}
+
+              {/* Conditionally show the rest */}
+              {isAllowed(currentUser) &&
+                tabs.slice(2).map(({ key, label, icon, action }) => (
                   <button
                     key={key}
                     onClick={() => {
@@ -135,14 +157,13 @@ export default function PayrollSystem() {
                         : 'bg-green-200 text-green-800 hover:bg-green-500'
                     }`}
                   >
-                  <span className='flex items-center gap-2  text-xs'>
-                    {icon}
-                    {label}
-                  </span> 
+                    <span className="flex items-center gap-2 text-xs">
+                      {icon}
+                      {label}
+                    </span>
                   </button>
                 ))}
-              </div>
-            }
+            </div>
           </div>
         </div>
       </div>

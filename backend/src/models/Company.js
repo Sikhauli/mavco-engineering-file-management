@@ -10,6 +10,10 @@ const companySchema = new mongoose.Schema({
     type: String, 
     required: true 
   },
+  leaveDays: { 
+    type: Number, 
+    default: 25 
+  },
   createdBy: { 
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User' 

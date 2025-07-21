@@ -25,17 +25,8 @@ import {
   FiSearch,
   FiFilter,
   FiPlus,
-  FiEdit2,
-  FiTrash2,
   FiEye,
-  FiPause,
-  FiPlay,
   FiMoreVertical,
-  FiLock,
-  FiUnlock,
-  FiDownload,
-  FiUpload,
-  FiPrinter
 } from 'react-icons/fi';
 
 // Hooks

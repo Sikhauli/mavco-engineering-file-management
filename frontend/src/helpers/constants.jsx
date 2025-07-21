@@ -66,7 +66,6 @@ export const CHECKIN_ENDPOINTS = {
   processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
 };
 
-// payroll Endpoints
 export const PAYROLL_ENDPOINTS = {
   get: "payroll/",
   getPayments: '/payroll/payments/',
@@ -77,6 +76,15 @@ export const PAYROLL_ENDPOINTS = {
 
 }
 
+export const LEAVE_ENDPOINTS = {
+  add: "/leave/add",                      
+  getById: "/leave/:id",                  
+  getMyLeaves: "/leave/my-leaves",        
+  getPending: "/leave/pending",           
+  approve: "/leave/:id/approve",         
+  reject: "/leave/:id/reject",           
+  delete: "/leave/:id",                 
+};
 
 {/* ********************************* */}
 

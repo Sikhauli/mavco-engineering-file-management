@@ -45,7 +45,15 @@ const GeneralSettings = ({ settings, onInputChange, onTopLevelInputChange }) => 
             className="w-full p-2 text-gray-500 text-xs border border-gray-300 rounded-md focus:border-transparent"
           />
         </div>
-        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Max Leave Days</label>
+          <input
+            type="number"
+            value={settings?.leaveDays}
+            onChange={(e) => onTopLevelInputChange('leaveDays', e.target.value)}
+            className="w-full p-2 text-gray-500 text-xs border border-gray-300 rounded-md focus:border-transparent"
+          />
+        </div> 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Select Payment Day

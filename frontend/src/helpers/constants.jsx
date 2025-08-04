@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const API_URL =  import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
 //  import.meta.env.VITE_API_URL ||
 
 export const COMPANY_NAME = "Mavco Engineering";
@@ -53,7 +53,11 @@ export const LEARNER_ENDPOINTS = {
   update: "/learner/",
   delete: "/learner/",
   add: "/learner/add",
-  bulk: "/learner/upload"
+  bulk: "/learner/upload",
+  initiate: "/learner/initiate",
+  verify: "/learner/verify",
+  complete: "/learner/complete",
+  export: "/learner/export"
 };
 
 export const CHECKIN_ENDPOINTS = {
@@ -174,6 +178,11 @@ export const dataGridStyle = (theme) => {
       },
     },
   };
+};
+
+
+export const isLearner = (currentUser) => {
+  return ["LEARNER"].includes(currentUser?.type);
 };
 
 export const isAdmin = (currentUser) => {

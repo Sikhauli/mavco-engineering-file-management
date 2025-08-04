@@ -27,6 +27,15 @@ import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
 import Dashboard from "./pages/dashboard";
 import Payroll from './pages/Payroll' 
+import InitiateLearners from './pages/auth/initiateLearners'
+
+// Learners Components
+import StudentsDashboard from './pages/LearnerManagement/dashboard'
+import Courses from './pages/LearnerManagement/courses'
+import Progress from './pages/LearnerManagement/progress'
+import Certificates from './pages/LearnerManagement/certificates'
+import Messages from './pages/LearnerManagement/messages'
+import StudentSettings from './pages/LearnerManagement/settings'
 
 const LoadingScreen = () => {
   return (
@@ -58,6 +67,10 @@ const router = createBrowserRouter([
       {
         path: "onboarding",
         element: <Register />,
+      },
+      {
+        path: "initiate",
+        element: <InitiateLearners />,
       },
       {
         path: "forgot-password",
@@ -112,7 +125,34 @@ const router = createBrowserRouter([
       {
         path: "settings",
         element: <Settings />
-      }
+      },
+      // Learner url
+      {
+        path: "students-dashboard",
+        element: <StudentsDashboard />
+      },
+      {
+        path: "students-courses",
+        element: <Courses />
+      },
+      {
+        path: "students-progress",
+        element: <Progress />
+      },
+      {
+        path: "students-certificates",
+        element: <Certificates />
+      },
+      {
+        path: "students-messages",
+        element: <Messages />
+      },
+      {
+        path: "students-settings",
+        element: <StudentSettings />
+      }, 
+      // 
+
     ],
   },
 ]);

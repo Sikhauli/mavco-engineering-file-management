@@ -21,8 +21,19 @@ import {
   FaFileArchive
 } from 'react-icons/fa';
 
+import {
+  API,
+  UPLOAD_ENDPOINTS,
+  getAxiosError,
+  getFileType
+} from "../../helpers/constants";
+
 import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
+
+import { useDispatch, useSelector } from "react-redux";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { useSnackbar } from "notistack";
 
 const getFileIcon = (fileName) => {
   const extension = fileName.split('.').pop().toLowerCase();
@@ -59,6 +70,9 @@ const DocumentTable = ({ documents, fetchFiles }) => {
   const [sortConfig, setSortConfig] = useState({ key: 'originalFileName', direction: 'asc' });
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchText, setSearchText] = useState('');
+
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
 
   const handleSort = (key) => {
     let direction = 'asc';

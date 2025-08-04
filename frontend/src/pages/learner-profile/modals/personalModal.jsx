@@ -177,7 +177,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. 079 378 0296"
                     name="phoneNumber"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-5 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -200,7 +200,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. Bsc Computer Science"
                     name="qualification"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -234,7 +234,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. Gauteng"
                     name="province"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -257,7 +257,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. sandton"
                     name="city"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50  text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -280,7 +280,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. Thabo mbeki street"
                     name="street"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -303,7 +303,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. 0182"
                     name="zip"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -330,7 +330,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     name="identityNumber"
                     onChange={onChange}
                     pattern="^\d{13}$"
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}
@@ -353,7 +353,7 @@ export default function Modal({ open, handleOpen, fetchUserData }) {
                     placeholder="eg. 0123456789"
                     name="taxNumber"
                     onChange={onChange}
-                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
+                    className="bg-gray-50 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 p-2 border border-green-500 rounded-lg"
                     containerProps={{
                     className: "!min-w-full",
                     }}

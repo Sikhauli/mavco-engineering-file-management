@@ -19,8 +19,6 @@ const checkInRoute = require("./routes/checkIn")
 const payrollRoute = require("./routes/payroll")
 const leaveRoute = require("./routes/leave")
 
-
-
 dotenv.config();
 const app = express();
 const server = createServer(app);

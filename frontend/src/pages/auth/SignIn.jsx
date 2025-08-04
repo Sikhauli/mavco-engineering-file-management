@@ -16,10 +16,12 @@ import { useSnackbar } from "notistack";
 import icon from "../../assets/mavco_new_dark.png";
 
 export default function SignIn() {
+  
   const [captchaPassed, setCaptchaPassed] = useState(false);
   const [captchaValues, setCaptchaValues] = useState({ a: 0, b: 0, operator: '+' });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [attempts, setAttempts] = useState(0);
+  // const [showPassword, setShowPassword] = useState('password');
   const [showCaptcha, setShowCaptcha] = useState(false);
   const [captchaTimer, setCaptchaTimer] = useState(30);
   const [isTimerActive, setIsTimerActive] = useState(false);
@@ -143,8 +145,8 @@ export default function SignIn() {
         </div>
 
         <div className="p-8">
-          <form className="space-y-6" onSubmit={submit}>
-            <div>
+          <form  onSubmit={submit}>
+            <div className="py-4">
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Email address
               </label>
@@ -155,12 +157,12 @@ export default function SignIn() {
                 required
                 onChange={onChange}
                 autoComplete="email"
-                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all duration-200"
+                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
                 placeholder="you@example.com"
               />
             </div>
 
-            <div>
+            <div className="py-4">
               <div className="flex items-center justify-between mb-1">
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Password
@@ -176,9 +178,17 @@ export default function SignIn() {
                 onChange={onChange}
                 required
                 autoComplete="current-password"
-                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all duration-200"
+                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
                 placeholder="••••••••"
               />
+            </div>
+            <div className="flex justify-end w-full mb-1">
+              <a
+                className="text-xs"
+                href="/auth/initiate"
+              >
+                Register as a learner
+              </a>
             </div>
             {!captchaPassed &&(
               <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded border border-gray-300 dark:border-gray-600">
@@ -195,7 +205,7 @@ export default function SignIn() {
                       setCaptchaAnswer(e.target.value);
                       setCaptchaPassed(val === calculateCaptcha());
                     }}
-                    className="w-20 px-2 py-1 text-gray-900 rounded border border-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-green-500"
+                    className="w-20 px-2 py-1 text-gray-900 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-green-500"
                     placeholder="Ans"
                   />
                 </div>
@@ -226,11 +236,10 @@ export default function SignIn() {
               </button>
             )}
           </form>
-
           <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
             © {new Date().getFullYear()} Mavco Engineering
             <span className="block mt-1 text-xs">
-              File management system
+              Company management system
             </span>
           </div>
         </div>

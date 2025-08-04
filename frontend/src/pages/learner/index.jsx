@@ -6,13 +6,13 @@ import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 
 // Icons
-import { BiTrip } from "react-icons/bi";
 import { BsSearch, BsPlusLg } from "react-icons/bs";
-import { FaUserTie, FaFileImport } from "react-icons/fa";
-import { HiOutlineDotsVertical } from "react-icons/hi";
+import { FaFileImport } from "react-icons/fa";
+import { FiUsers, FiUserCheck, FiUserX, FiAward, FiUserMinus, FiChevronRight } from "react-icons/fi";
+
 import { MdDelete } from "react-icons/md";
 import { IoEyeOutline } from "react-icons/io5";
-import { TbLockAccessOff, TbLockAccess } from "react-icons/tb";
+import { CgExport } from "react-icons/cg";
 
 // Components
 import DataTable from "../../components/UsersTable";
@@ -30,24 +30,74 @@ import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 
 const StatCard = ({ description, total, icon, color = "green", onClick }) => {
   const colors = {
-    green: "bg-green-100 text-green-600",
-    blue: "bg-blue-100 text-blue-600",
-    orange: "bg-orange-100 text-orange-600",
-    purple: "bg-purple-100 text-purple-600"
+    green: {
+      bg: "bg-green-50",
+      text: "text-green-600",
+      hover: "hover:bg-green-50",
+      border: "border-green-200",
+      hoverBorder: "hover:border-green-300",
+      iconBg: "bg-green-100"
+    },
+    blue: {
+      bg: "bg-blue-50",
+      text: "text-blue-600",
+      hover: "hover:bg-blue-50",
+      border: "border-blue-200",
+      hoverBorder: "hover:border-blue-300",
+      iconBg: "bg-blue-100"
+    },
+    orange: {
+      bg: "bg-orange-50",
+      text: "text-orange-600",
+      hover: "hover:bg-orange-50",
+      border: "border-orange-200",
+      hoverBorder: "hover:border-orange-300",
+      iconBg: "bg-orange-100"
+    },
+    purple: {
+      bg: "bg-purple-50",
+      text: "text-purple-600",
+      hover: "hover:bg-purple-50",
+      border: "border-purple-200",
+      hoverBorder: "hover:border-purple-300",
+      iconBg: "bg-purple-100"
+    },
+    red: {
+      bg: "bg-red-50",
+      text: "text-red-600",
+      hover: "hover:bg-red-50",
+      border: "border-red-200",
+      hoverBorder: "hover:border-red-300",
+      iconBg: "bg-red-100"
+    }
   };
+
+  const colorScheme = colors[color] || colors.green;
 
   return (
     <div 
       onClick={onClick || (() => {})}
-      className={`p-4 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer ${colors[color]} border border-transparent hover:border-${color}-300`}
+      className={`
+        p-5 rounded-xl border ${colorScheme.border} ${colorScheme.bg} 
+        transition-all duration-300 cursor-pointer 
+        ${colorScheme.hover} ${colorScheme.hoverBorder}
+        hover:shadow-md hover:-translate-y-1
+        flex flex-col justify-between h-full
+      `}
     >
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-start">
         <div>
-          <p className="text-2xl font-bold">{total || 0}</p>
-          <p className="text-sm font-medium mt-1 opacity-90">{description}</p>
+          <p className={`text-3xl font-bold ${colorScheme.text}`}>{total || 0}</p>
+          <p className="text-sm font-medium mt-2 text-gray-600">{description}</p>
         </div>
-        <div className={`p-3 rounded-full ${colors[color]} bg-opacity-50`}>
+        <div className={`p-3 rounded-lg ${colorScheme.iconBg} ${colorScheme.text}`}>
           {React.cloneElement(icon, { size: 20 })}
+        </div>
+      </div>
+      <div className="mt-4 pt-3 border-t border-gray-100">
+        <div className="text-xs text-gray-500 font-medium flex items-center">
+          <span>View details</span>
+          <FiChevronRight className="ml-1" size={12} />
         </div>
       </div>
     </div>
@@ -61,7 +111,6 @@ function LearnerManagement() {
   const [usersData, setUsersData] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [search, setSearch] = useState("");
-  const [statuses] = useState({ blocked: 0, active: 0, pending: 0 });
   const [showSearch, setShowSearch] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
 
@@ -71,25 +120,32 @@ function LearnerManagement() {
   const { enqueueSnackbar } = useSnackbar();
   const currentUser = useSelector((state) => state.user.value);
 
+
   // Stats Configuration
   const [stats, setStats] = useState([
     {
       total: 0,
       description: "Total Learners",
-      icon: <BiTrip />,
+      icon: <FiUsers />,
       color: "green"
     },
     {
       total: 0,
       description: "Active Learners",
-      icon: <TbLockAccess />,
+      icon: <FiUserCheck />,
       color: "blue"
     },
     {
       total: 0,
-      description: "Inactive Learners",
-      icon: <TbLockAccessOff />,
-      color: "orange"
+      description: "Complete Learners",
+      icon: <FiAward />,
+      color: "purple"
+    },
+    {
+      total: 0,
+      description: "Dropped Out Learners",
+      icon: <FiUserMinus />,
+      color: "red"
     },
   ]);
 
@@ -212,7 +268,11 @@ function LearnerManagement() {
             },
             {
               ...stats[2],
-              total: response.data.filter(u => u.status !== 'ACTIVE').length
+              total: response.data.filter(u => u.status === 'COMPLETE').length
+            },
+            {
+              ...stats[3],
+              total: response.data.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
         })
@@ -274,8 +334,30 @@ function LearnerManagement() {
     });
   };
 
+  const exportLearnersToExcel = () => {
+    API.get(LEARNER_ENDPOINTS.export, {
+      responseType: 'blob',
+    })
+    .then(response => {
+      const url = window.URL.createObjectURL(new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'MAVCO_APPRENTICESHIP.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+    })
+    .catch(error => {
+      console.error('Export failed:', error);
+    });
+  };
 
-  // Update this effect to initialize filteredData
+  // useEffect to initialize filteredData
   useEffect(() => {
     setFilteredData(usersData);
   }, [usersData]);
@@ -312,7 +394,6 @@ function LearnerManagement() {
       API.get(`${LEARNER_ENDPOINTS.get}?keyword=${search}`)
         .then((response) => {
           setUsersData(response.data);
-          console.log("response data", response.data)
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -327,7 +408,14 @@ function LearnerManagement() {
     <div className="min-h-screen p-6 bg-gray-50">
       <div className="max-w-7xl mx-auto">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {/* <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+          {stats.map((data, i) => (
+            <StatCard key={i} {...data} />
+          ))}
+        </div> */}
+
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-8">
           {stats.map((data, i) => (
             <StatCard key={i} {...data} />
           ))}
@@ -373,13 +461,19 @@ function LearnerManagement() {
                   </button>
                 )}
               </div>
-
               <button 
                 onClick={toggleBulkInviteUserModel}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-green-500 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
               >
                 <FaFileImport className="text-green-500" />
                 <span className='text-green-500 text-xs'>Bulk Import</span>
+              </button>
+              <button 
+                onClick={exportLearnersToExcel}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-green-500 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+              >
+                <CgExport className="text-green-500" />
+                <span className='text-green-500 text-xs'>Exports Learners</span>
               </button>
             </div>
 

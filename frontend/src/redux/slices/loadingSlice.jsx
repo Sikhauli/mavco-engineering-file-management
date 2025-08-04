@@ -4,6 +4,7 @@ const loadingSlice = createSlice({
   name: "loading",
   initialState: {
     value: false,
+    message: null,
   },
   reducers: {
     showLoading: (state) => {
@@ -12,8 +13,11 @@ const loadingSlice = createSlice({
     hideLoading: (state) => {
       state.value = false;
     },
+    updateLoadingMessage: (state, action) => {
+      state.message = action.payload;
+    },
   },
 });
 
-export const { showLoading, hideLoading } = loadingSlice.actions;
+export const { showLoading, hideLoading, updateLoadingMessage } = loadingSlice.actions;
 export default loadingSlice.reducer;

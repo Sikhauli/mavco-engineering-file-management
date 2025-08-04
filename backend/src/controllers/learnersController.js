@@ -1,5 +1,15 @@
 const Learner = require("../models/learner");
-const { routeErrors, documentExists, parseExcelAndSave} = require("../helpers/helper");
+const User = require("../models/user");
+const { generateExcelFromLearners, parseExcelAndSave } = require('../services/LearnerServices')
+const { sendCookie, createToken, routeErrors } = require("../helpers/helper");
+const { forgotPasswordEmailVerificationTemplate } = require("../utils/emailTemplate");
+const sendEmail = require('../utils/emailHandler')
+const bcrypt = require("bcrypt");
+const {
+    BCRYPT_SALT,
+  } = require("../utils/constants");
+
+const jwt = require('jsonwebtoken');
 
 require("dotenv").config();
 
@@ -22,6 +32,152 @@ async function uploadLearners(req, res) {
     } catch (error) {
       routeErrors(res, error)
     }
+}
+
+async function InitiateLearner(req, res) {
+  try {
+    const { idNumber, phoneNumber, email, address, nextOfKin } = req.body;
+
+    // Validation (same as before)
+    if (!idNumber || !phoneNumber || !email || !address || !nextOfKin?.name || !nextOfKin?.phoneNumber) {
+      return res.status(400).json({
+        message: "ID number, phone, email, address, and nextOfKin (name & phone) are required"
+      });
+    }
+
+    if (email) {
+        const learnerExists = await Learner.findOne({ email });
+        const userExists = await User.findOne({ email });
+
+        if (learnerExists || userExists) {
+            return res.status(400).json({ message: "Email already exists and used in the system" });
+        }
+    }
+
+    const existingLearner = await Learner.findOne({ idNumber });
+    if (!existingLearner) {
+      return res.status(404).json({ 
+        message: "No learner found with this ID number" 
+      });
+    }
+
+    const verificationCode = Math.floor(100000 + Math.random() * 900000);
+    const verificationExpiry = new Date(Date.now() + 10 * 60 * 1000);
+
+    // Create a signed token with the verification data
+    const verificationToken = jwt.sign({
+      learnerId: existingLearner._id,
+      updateData: { phoneNumber, email, address, nextOfKin },
+      verificationCode,
+      verificationExpiry: verificationExpiry.getTime() // Store as timestamp
+    }, process.env.ACCESS_TOKEN, { expiresIn: '10m' });
+
+    await sendEmail(
+      email,
+      "Email verification",
+      forgotPasswordEmailVerificationTemplate(verificationCode, verificationExpiry)
+    );
+
+    res.status(200).json({ 
+      message: "Verification code sent to registered email",
+      nextStep: "Submit verification code to /verify-learner-update",
+      verificationToken // Client will need to send this back
+    });
+  
+  } catch (error) {
+    routeErrors(res, error, "Learner update initiation failed");
+  }
+};
+
+async function verifyLearnerUpdate(req, res) {
+ try {
+    const { verificationCode, verificationToken } = req.body;
+
+    // Verify the token
+    const decoded = jwt.verify(verificationToken, process.env.ACCESS_TOKEN);
+    const { 
+    verificationCode: storedCode, 
+    verificationExpiry 
+    } = decoded;
+
+    // Check expiry (convert timestamp back to Date)
+    if (new Date() > new Date(verificationExpiry)) {
+    return res.status(401).json({ 
+        message: "Verification code has expired. Please try again." 
+    });
+    }
+
+    if (String(verificationCode) !== String(storedCode)) {
+    return res.status(401).json({ 
+        message: "Invalid verification code" 
+    });
+    }
+
+    // Return success without updating the learner
+    res.status(200).json({
+    message: "Verification successful. Please set your password to complete registration.",
+    nextStep: "Submit password to /complete-learner-update"
+    });
+
+ } catch (error) {
+   routeErrors(res, error, "Learner verification failed");
+ }
+}
+
+async function completeLearnerUpdate(req, res) {
+  try {
+    const { verificationToken, password } = req.body;
+
+    // Verify the token
+    const decoded = jwt.verify(verificationToken, process.env.ACCESS_TOKEN);
+    const { 
+      learnerId, 
+      updateData, 
+      verificationExpiry 
+    } = decoded;
+
+    // Check if token is expired
+    if (new Date() > new Date(verificationExpiry)) {
+      return res.status(401).json({ 
+        message: "Verification token has expired. Please start the process again." 
+      });
+    }
+
+    // Hash the password
+    const salt = await bcrypt.genSalt(BCRYPT_SALT);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Update learner with all details including password
+    const updatedLearner = await Learner.findByIdAndUpdate(
+      learnerId,
+      { 
+        $set: {
+          phoneNumber: updateData.phoneNumber,
+          email: updateData.email,
+          address: updateData.address,
+          nextOfKin: {
+            name: updateData.nextOfKin.name,
+            phoneNumber: updateData.nextOfKin.phoneNumber
+          },
+          password: hashedPassword,
+          status: 'active',
+          verified: true 
+        } 
+      },
+      { new: true, runValidators: true }
+    );
+
+    const token = createToken(updatedLearner, updatedLearner.type?.toLowerCase());
+    sendCookie(res, token);
+    const { password: _, ...others } = updatedLearner._doc;
+    res.status(200).json({
+      ...others,
+      message: "Learner account setup completed successfully",
+    });
+
+  } catch (error) {
+    routeErrors(res, error, "Learner completion failed");
+  }
 }
 
 async function addLearner(req, res) {
@@ -74,11 +230,28 @@ async function deleteLearner(req, res) {
     }
 }
 
+// In your route handler
+async function exportLearners(req, res){
+  try {
+    const { buffer, fileName } = await generateExcelFromLearners();   
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=${fileName}`);
+    res.send(buffer);
+    
+  } catch (error) {
+    res.status(500).send('Error generating Excel file');
+  }
+};
+
 module.exports = {
     getLearners,
     addLearner,
+    verifyLearnerUpdate,
+    InitiateLearner,
+    completeLearnerUpdate,
     getLearner,
     updateLearner,
     deleteLearner,
-    uploadLearners
+    uploadLearners,
+    exportLearners
   };

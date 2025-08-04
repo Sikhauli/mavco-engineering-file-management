@@ -1,10 +1,14 @@
 const {
     getLearners,
     addLearner,
+    verifyLearnerUpdate,
+    InitiateLearner, 
+    completeLearnerUpdate,
     getLearner,
     updateLearner,
     deleteLearner,
-    uploadLearners
+    uploadLearners,
+    exportLearners
   } = require("../controllers/learnersController");
   
   const { upload } = require("../services/fileUploadService");
@@ -26,11 +30,32 @@ const {
     userAuthentication,
     addLearner
   );
+
+  router.post(
+    "/initiate",
+    InitiateLearner
+  );
+
+  router.post(
+    "/verify",
+    verifyLearnerUpdate
+  );
+
+  router.post(
+    "/complete",
+    completeLearnerUpdate
+  );
   
   router.post("/upload", 
     userAuthentication,
     upload.single("file"), 
     uploadLearners
+  );
+ 
+  router.get(
+    "/export", 
+    userAuthentication,
+    exportLearners
   );
 
   router.get("/:id", 

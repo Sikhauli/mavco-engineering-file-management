@@ -36,7 +36,8 @@ const userAuthentication = (req, res, next) => {
         decoded.type !== USERS.EMPLOYEE &&
         decoded.type !== USERS.ADMIN &&
         decoded.type !== USERS.SUPER_ADMIN &&
-        decoded.type !== USERS.FINANCE
+        decoded.type !== USERS.FINANCE &&
+        decoded.type !== USERS.LEARNER
       ) {
         return res.status(402).send("Access Denied.");
       }

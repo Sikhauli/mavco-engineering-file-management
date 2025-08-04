@@ -139,6 +139,7 @@ const ArtisanForm = () => {
     ]
   };
 
+
   const renderField = (field) => {
     switch (field.type) {
       case "dropdown":
@@ -170,7 +171,7 @@ const ArtisanForm = () => {
               name={field.name}
               value={formData[field.name]}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
               placeholder={`Enter ${field.label.toLowerCase()}`}
             />
           </div>
@@ -179,7 +180,7 @@ const ArtisanForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -188,14 +189,14 @@ const ArtisanForm = () => {
       >
         <div className="bg-white rounded-xl shadow-xl overflow-hidden">
           {/* Form Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white">
+          <div className="bg-gradient-to-r from-green-600 to-green-800 p-6 text-white">
             <h1 className="text-2xl font-bold text-center">Artisan Registration</h1>
             <div className="flex justify-center mt-4">
               <div className="flex space-x-8">
                 {['general', 'trade', 'certification'].map((s, i) => (
                   <div key={s} className="flex flex-col items-center">
                     <div 
-                      className={`w-8 h-8 rounded-full flex items-center justify-center ${step === s ? 'bg-white text-blue-600' : 'bg-blue-400 text-white'}`}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${step === s ? 'bg-white text-green-600' : 'bg-green-400 text-white'}`}
                     >
                       {i + 1}
                     </div>

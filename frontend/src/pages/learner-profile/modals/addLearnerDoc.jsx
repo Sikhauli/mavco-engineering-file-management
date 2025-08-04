@@ -1,141 +1,175 @@
-import React, { useState, useEffect } from 'react' 
+import React, { useState } from 'react';
 import FileUpload from "../../../components/FileUpload";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useSnackbar } from "notistack";
+import { useDispatch } from "react-redux";
+import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
 import {
   API,
   UPLOAD_ENDPOINTS,
-  COMPANY_NAME,
-  getAxiosError,
-  isSuperUser,
-  isAdmin,
-  isPermitted
+  getAxiosError
 } from "../../../helpers/constants";
-
-import { useDispatch, useSelector } from "react-redux";
-import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
-import { useSnackbar } from "notistack";
+import { FiUploadCloud, FiX, FiFileText, FiCheckCircle } from "react-icons/fi";
 
 function AddDocument({ open, handleOpen, currentUser, fetchFiles }) {
-  
   const [resetUpload, setResetUpload] = useState(false);
-
+  const [documents, setDocuments] = useState([]);
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
-  const [documents, setDocuments] = useState([]);
-
-  const navigate = useNavigate();
   const { id } = useParams();
 
-  const handleFileSelect = (selectedFile) => {
-    setDocuments(selectedFile);
+  const handleFileSelect = (selectedFiles) => {
+    // Filter only PDF files
+    const pdfFiles = selectedFiles.filter(file => file.type === 'application/pdf');
+    if (pdfFiles.length !== selectedFiles.length) {
+      return enqueueSnackbar("Only PDF files are allowed", { variant: "warning" });
+    }
+    setDocuments(pdfFiles);
   };
 
   const submitDocument = (e) => {
     e.preventDefault();
+    
+    if (documents.length === 0) {
+      enqueueSnackbar("Please select at least one PDF file", { variant: "warning" });
+      return;
+    }
+
     dispatch(showLoading());
     const formData = new FormData();
-    if (documents && documents.length > 0) {
-      documents.forEach((file, index) => {
-        formData.append("files", file);
-      });
-    }
+    
+    documents.forEach((file) => {
+      formData.append("files", file);
+    });
+
     if (currentUser) {
       formData.append("editor", currentUser?._id);
       formData.append("owner", id);
     }
+
     API.post(UPLOAD_ENDPOINTS.owner, formData)
-      .then((response) => {
-        enqueueSnackbar("Successfully uploaded documents!", {
-          variant: "success",
-        });  
-        fetchFiles()
+      .then(() => {
+        enqueueSnackbar("Documents uploaded successfully!", { variant: "success" });
+        fetchFiles();
       })
-      .catch((error) =>
-      enqueueSnackbar(getAxiosError(error), {
-        variant: "error",
+      .catch((error) => {
+        enqueueSnackbar(getAxiosError(error), { variant: "error" });
       })
-      )
       .finally(() => {
         setDocuments([]);
         setResetUpload(prev => !prev);
         dispatch(hideLoading());
         handleOpen();
-      })
+      });
   };
 
   return (
-    <>
-     
-        <div
-          id="crud-modal"
-          tabIndex="-1"
-          aria-hidden={!open}
-          className={`${open ? 'flex' : 'hidden'} overflow-y-auto overflow-x-hidden fixed top-0 right-0 bg-opacity-50 backdrop-blur-sm left-0 z-50 justify-center items-center w-full h-full md:inset-0 max-h-full`}
-        >
-          <div className="relative p-2 w-full max-w-md max-h-full">
-            {/* Modal content */}
-          <div className="relative bg-gray-200 rounded-lg shadow-sm w-screen max-w-md mx-auto">
-            {/* Modal header */}
-            <div className="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600 border-gray-200 bg-green-500">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Add Public Document
+    <div
+      className={`${open ? 'flex' : 'hidden'} overflow-y-auto overflow-x-hidden fixed top-0 right-0 bg-opacity-50 backdrop-blur-sm left-0 z-50 justify-center items-center w-full h-full md:inset-0 max-h-full`}
+      aria-labelledby="modal-title"
+      aria-modal="true"
+      id="crud-modal"
+      tabIndex="-1"
+      aria-hidden={!open}
+    >
+      {/* Backdrop */}
+      <div 
+        className="fixed inset-0 bg-opacity-50 backdrop-blur-sm transition-opacity"
+        onClick={handleOpen}
+      ></div>
+
+      {/* Modal container */}
+      <div className="flex min-h-full items-center justify-center p-4 sm:p-0">
+        {/* Modal content */}
+        <div className="relative transform overflow-hidden rounded-xl bg-white shadow-xl transition-all w-full max-w-md">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">
+                Upload Public Document
               </h3>
-              <div
-                type="button"
-                className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
-                onClick={handleOpen} 
+              <button
+                onClick={handleOpen}
+                className="text-white hover:text-gray-200 focus:outline-none"
               >
-                <svg
-                  className="w-3 h-3"
-                  aria-hidden="true"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 14 14"
-                >
-                  <path
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-                  />
-                </svg>
-                <span className="sr-only">Close modal</span>
-              </div>
+                <FiX className="h-5 w-5" />
+              </button>
             </div>
-            <p className="my-4 text-xs px-4 text-black text-center">The document you post is gonna be public and availbale to everyone in your comapny</p>
-            {/* Modal body */}
-            <form className="p-4 md:p-5" >
-              <div className="">                
-                <FileUpload onFileSelect={handleFileSelect} reset={resetUpload}/>
-              </div>
-              <div className='flex gap-4 '>
-                <button
-                  type="submit"
-                  onClick={submitDocument}
-                  className="text-white mt-4 inline-flex items-center bg-green-500 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2 gap-2 text-center p-2"
-                >
-                  <img width="20" height="20" src="https://img.icons8.com/windows/32/FFFFFF/submit-document.png" alt="submit-document"/>
-                  <p className="text-xs">
-                      Submit
-                  </p>
-                </button>
-                <button
-                  onClick={handleOpen} 
-                  className="text-white mt-4 inline-flex items-center bg-red-500 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2 gap-2 text-center p-2"
-                >
-                  <p className="text-xs">
-                  Cancel
-                  </p>
-                </button>
-              </div>
-              
-            </form>
           </div>
+
+          {/* Info text */}
+          <div className="bg-green-50 px-6 py-3">
+            <p className="text-xs text-green-800 text-center">
+              <FiCheckCircle className="inline mr-1" />
+              Documents will be publicly available to everyone in your company
+            </p>
+          </div>
+
+          {/* Body */}
+          <form className="px-6 py-4 space-y-4">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                PDF Documents
+              </label>
+              <FileUpload 
+                onFileSelect={handleFileSelect} 
+                reset={resetUpload}
+                accept=".pdf"
+                maxFiles={5}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Only PDF files are accepted (Max 5 files)
+              </p>
+            </div>
+
+            {/* Selected files preview */}
+            {documents.length > 0 && (
+              <div className="border rounded-lg p-3 bg-gray-50">
+                <h4 className="text-xs font-medium text-gray-700 mb-2">
+                  Selected Files:
+                </h4>
+                <ul className="space-y-2">
+                  {documents.map((file, index) => (
+                    <li key={index} className="flex items-center text-xs text-gray-600">
+                      <FiFileText className="mr-2 text-green-500" />
+                      <span className="truncate flex-1">{file.name}</span>
+                      <span className="text-gray-400 ml-2">
+                        {(file.size / 1024).toFixed(1)} KB
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                onClick={handleOpen}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                onClick={submitDocument}
+                disabled={documents.length === 0}
+                className={`px-4 py-2 text-sm font-medium text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors ${
+                  documents.length === 0 
+                    ? 'bg-gray-400 cursor-not-allowed' 
+                    : 'bg-green-600 hover:bg-green-700'
+                }`}
+              >
+                <FiUploadCloud className="inline mr-2" />
+                Upload Documents
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-export default AddDocument
+export default AddDocument;

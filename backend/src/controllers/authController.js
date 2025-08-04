@@ -1,9 +1,12 @@
 const bcrypt = require("bcrypt");
 const User = require("../models/user");
+const Learner = require('../models/learner')
 const JWT = require("jsonwebtoken");
+const codeGenerator = require("generate-password");
+const EmailVerification = require("../models/EmailVerification");
 const { sendCookie, createToken, routeErrors, documentExists } = require("../helpers/helper");
 const sendEmail = require("../utils/emailHandler");
-const { emailVerificationTemplate } = require("../utils/emailTemplate");
+const { emailVerificationTemplate, forgotPasswordEmailVerificationTemplate } = require("../utils/emailTemplate");
 const {
   USERS,
   MAX_LOGIN_ATTEMPTS,
@@ -46,6 +49,90 @@ const verifyEmail = async (req, res) => {
     );
   } catch (error) {
     routeErrors(res, error, "Unable to send an email.");
+  }
+};
+
+const emailVerification = async (req, res) => {
+  try {
+    const code = codeGenerator.generate({
+      length: 6,
+      numbers: true,
+    });
+
+    const expiryCode = JWT.sign({ code }, process.env.ACCESS_TOKEN, {
+      expiresIn: "10m",
+    });
+
+    const user = await EmailVerification.findOne({
+      email: req.body.email,
+    });
+
+    if (user?.status?.toLowerCase() === "blocked") {
+      return res
+        .status(403)
+        .send(
+          `This email is blocked from proceeding with email verification process. Contact ${process.env.COMPANY_NAME} for help.`
+        );
+    }
+
+    if (user) {
+      const count = user?.numAttempts + 1;
+      const data =
+        count > MAX_CONFIRM_EMAIL_ATTEMPTS
+          ? { status: "blocked" }
+          : { numAttempts: count, code: expiryCode };
+
+      await EmailVerification.findByIdAndUpdate(user?._id, data, { new: true });
+    }
+
+    if (!user) {
+      const newRecord = new EmailVerification({
+        email: req.body.email,
+        code: expiryCode,
+      });
+      await newRecord.save();
+    }
+
+    if (user) {
+      user.code = expiryCode;
+      await user.save();
+    }
+
+    await sendEmail(
+      req.body.email,
+      "Email verification",
+      forgotPasswordEmailVerificationTemplate(code, "10 minutes")
+    );
+
+    return res.send(
+      `Verification code is successfully sent to ${req.body?.email}.`
+    );
+  } catch (error) {
+    routeErrors(res, error, "Unable to send an email.");
+  }
+};
+
+const confirmVerificationCode = async (req, res) => {
+  try {
+    const user = await EmailVerification.findOne({
+      email: req.body.email,
+    });
+
+    if (!user)
+      return res.send(`No valid Verification code sent to your email.`);
+
+    JWT.verify(user?.code, process.env.ACCESS_TOKEN, async (err, decoded) => {
+      if (err) return res.status(402).send("Invalid Varification code.");
+
+      if (req.body?.code === decoded?.code) {
+        await EmailVerification.findByIdAndDelete(user?._id);
+        return res.send({ code: decoded?.code });
+      } else {
+        return res.status(402).send("Invalid Varification code.");
+      }
+    });
+  } catch (error) {
+    routeErrors(res, error, "Unable to confirm the varification code.");
   }
 };
 
@@ -104,6 +191,13 @@ const registerUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    const employee = await User.findOne({
+      email: req.body.email,
+    })
+
+    if(employee){
+      return routeErrors(res, "", "User already exists with this email"); 
+    }
 
     // Hash the password
     const salt = await bcrypt.genSalt(BCRYPT_SALT);
@@ -135,11 +229,23 @@ const registerUser = async (req, res) => {
 const login = async (req, res) => {
 
   try {
-    let user = await User.findOne({
+    let user; 
+    
+    const employee = await User.findOne({
       email: req.body.email,
     })
 
-    if (!user) return routeErrors(res, "", "Invalid credentials.");
+    const learner = await Learner.findOne({
+      email: req.body.email,
+    })
+
+    if (employee){
+      user = employee
+    } else if (learner){
+      user = learner
+    } else {
+      return routeErrors(res, "", "Invalid credentials.");
+    }
 
     //Check if blocked
     if (user?.status === "BLOCKED")
@@ -169,6 +275,7 @@ const login = async (req, res) => {
       const numAttemptsLeft = MAX_LOGIN_ATTEMPTS - user?.loginAttempts;
 
       accessAttempts(user._id, loginAttempts);
+      
       return res
         .status(400)
         .send(`Invalid credentials. ${numAttemptsLeft} login attempts left.`);
@@ -184,15 +291,15 @@ const login = async (req, res) => {
     }
 
     //reset login atempts
-    if (user?.loginAttempts !== 0) accessAttempts(user?._id, 0);
+    if (user?.loginAttempts !== 0)  accessAttempts(user?._id, 0);
 
-    if (user?.status === "PENDING")
+    if (!learner && user.status === "PENDING"){
       user = await User.findByIdAndUpdate(
-        user?._id,
+        user._id,
         { status: "active" },
         { new: true }
       );
-
+    }
     const token = createToken(user, user?.type);
     sendCookie(res, token);
 
@@ -253,4 +360,6 @@ module.exports = {
   verifyEmail,
   forgotPassword,
   logout,
+  confirmVerificationCode,
+  emailVerification
 };

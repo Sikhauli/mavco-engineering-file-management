@@ -16,26 +16,6 @@ function Personal({learnerData}) {
   const currentUser = useSelector((state) => state.user.value);
   const { id } = useParams();
 
-  // const fetchLearnersData = () => {
-  //   if (currentUser) {
-  //     dispatch(showLoading());
-  //     API.get(`${LEARNER_ENDPOINTS.get}${id}`)
-  //       .then((response) => {
-  //         setUser(response.data);
-  //       })
-  //       .catch((error) => {
-  //         // Handle errors
-  //       })
-  //       .finally(() => {
-  //         dispatch(hideLoading());
-  //       });
-  //   }
-  // };
-
-  // useEffect(() => {
-  //   fetchLearnersData();
-  // }, [currentUser]);
-
 
   return (
     <>

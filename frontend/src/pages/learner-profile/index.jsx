@@ -8,9 +8,9 @@ import { useSnackbar } from 'notistack';
 
 import PersonalComponent from "./personal"
 
-import JobComponent from "./job"
-import AssessorModeratorInfo from "./salary"
-import CertificationInfo from "./pay"
+import JobComponent from "./learnerInfo"
+import AssessorModeratorInfo from "./AssessorModeratorInfo"
+import CertificationInfo from "./CertificationInfo"
 import DocComponent from "./documents"
 import TradeTestInfo from "./TradeTestInfo"
 import AgreementInfo from "./AgreementInfo"
@@ -102,24 +102,35 @@ const index = () => {
     <>
       <section className="bg-white p-4 antialiased dark:bg-transparent md:py-8">
         <div className="mx-auto max-w-screen-lg px-4 2xl:px-0">
-          <div className="flex gap-2 ">
-          {pagesArray.map((page, index) => (
-              <div key={index} className=''>
-                <button
-                  onClick={() => handleClick(index, Object.keys(initialPages)[index])}
-                  className={`${page.isActive ? 'bg-green-500' : 'border border-green-500 text-black'} p-2 transition-all duration-300 hover:scale-102 focus:outline-none`}
-                >
-                  <p className='text-[10px]'>{page.name}</p>
-                </button>
-              </div>
+          {/* Enhanced Pagination Controls */}
+          <div className="flex flex-wrap gap-2 md:gap-3">
+            {pagesArray.map((page, index) => (
+              <button
+                key={index}
+                onClick={() => handleClick(index, Object.keys(initialPages)[index])}
+                className={`
+                  relative overflow-hidden rounded-lg px-4 py-2 text-xs font-medium
+                  transition-all duration-300 hover:shadow-md
+                  focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2
+                  md:text-sm
+                  ${page.isActive 
+                    ? 'bg-gradient-to-r from-green-600 to-green-500 text-white shadow-md' 
+                    : 'border border-green-200 bg-white text-gray-700 hover:bg-green-50'}
+                `}
+              >
+                <p className='text-xs'>{page.name}</p>
+                {page.isActive && (
+                  <span className="absolute bottom-0 left-0 h-0.5 w-full bg-green-700"></span>
+                )}
+              </button>
             ))}
           </div>
-          <div>
+
+          {/* Content Area */}
+          <div className="my-6 rounded-xl border border-gray-100 bg-gray-50/50 p-6 shadow-sm transition-all duration-300">
             {renderComponent()}
           </div>
         </div>
-       
-
       </section>
     </>
   )

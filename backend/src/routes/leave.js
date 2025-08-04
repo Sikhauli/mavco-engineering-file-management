@@ -14,7 +14,6 @@ const {
 } = require('../Middleware/authVerification.js');
 
 const router = require("express").Router();
-
 router.post('/add', userAuthentication, createLeave);
 router.get('/my-leaves', userAuthentication, getMyLeaves);
 router.get('/pending', adminAuthentication, getPendingLeaves);

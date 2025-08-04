@@ -21,7 +21,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
         const file = e.target.files[0];
         if (file) {
             dispatch(showLoading());
-            setTimeout(() => { // Simulate processing delay
+            setTimeout(() => {
                 processFile(file);
                 dispatch(hideLoading());
             }, 800);
@@ -138,7 +138,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
             >
                 {/* Cosmic Background Overlay */}
                 <div 
-                    className="fixed inset-0 bg-gradient-to-br from-indigo-900/80 to-purple-900/80 backdrop-blur-sm"
+                    className="fixed inset-0 bg-gradient-to-br from-green-900/80 to-green-900/80 backdrop-blur-sm"
                     aria-hidden="true"
                     onClick={handleClose}
                 />
@@ -181,7 +181,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                         {/* Celestial Modal */}
                         <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl overflow-hidden shadow-2xl">
                             {/* Aurora Borealis Header */}
-                            <div className="bg-gradient-to-r from-purple-600 to-blue-500 px-6 py-5">
+                            <div className="bg-gradient-to-r from-green-600 to-green-500 px-6 py-5">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-xl font-semibold text-white">
                                         ✨ Invite Learners
@@ -211,7 +211,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                                     id="email"
                                                     value={inputEmail}
                                                     onChange={(e) => setInputEmail(e.target.value)}
-                                                    className="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                    className="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                                                     placeholder="learner@example.com"
                                                 />
                                                 {inputEmail && !validateEmail(inputEmail) && (
@@ -227,7 +227,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                             <motion.button
                                                 type="button"
                                                 onClick={addEmail}
-                                                className="bg-blue-500 hover:bg-blue-600 text-white px-4 rounded-lg flex items-center justify-center transition-colors"
+                                                className="bg-green-500 hover:bg-green-600 text-white px-4 rounded-lg flex items-center justify-center transition-colors"
                                                 whileHover={{ scale: 1.05 }}
                                                 whileTap={{ scale: 0.95 }}
                                                 disabled={!inputEmail || !validateEmail(inputEmail)}
@@ -245,8 +245,8 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                         <motion.div 
                                             className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
                                                 isDragging 
-                                                    ? 'border-blue-400 bg-blue-900/20' 
-                                                    : 'border-gray-600 hover:border-blue-500 bg-gray-700/20'
+                                                    ? 'border-green-400 bg-green-900/20' 
+                                                    : 'border-gray-600 hover:border-green-500 bg-gray-700/20'
                                             }`}
                                             onDragOver={handleDragOver}
                                             onDragLeave={handleDragLeave}
@@ -254,7 +254,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                             onClick={() => document.getElementById('file-upload').click()}
                                             whileHover={{ scale: 1.01 }}
                                         >
-                                            <FiUploadCloud className="mx-auto h-10 w-10 text-blue-400 mb-3" />
+                                            <FiUploadCloud className="mx-auto h-10 w-10 text-green-400 mb-3" />
                                             <p className="text-sm text-gray-300 mb-1">
                                                 Drag and drop a file here, or click to select
                                             </p>
@@ -294,7 +294,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                                             transition={{ duration: 0.2 }}
                                                         >
                                                             <div className="flex items-center">
-                                                                <FiMail className="text-blue-400 mr-3" size={16} />
+                                                                <FiMail className="text-green-400 mr-3" size={16} />
                                                                 <span className="text-sm text-gray-200">{email}</span>
                                                             </div>
                                                             <button
@@ -339,7 +339,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                                             className={`flex items-center justify-center px-4 py-3 rounded-lg font-medium transition-all ${
                                                 emails.length === 0 || isSending
                                                     ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
-                                                    : 'bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:shadow-lg'
+                                                    : 'bg-gradient-to-r from-green-500 to-purple-600 text-white hover:shadow-lg'
                                             }`}
                                             whileHover={emails.length > 0 && !isSending ? { scale: 1.02 } : {}}
                                             whileTap={emails.length > 0 && !isSending ? { scale: 0.98 } : {}}
@@ -364,7 +364,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
                         {/* Shooting Star Effect */}
                         {isSending && (
                             <motion.div 
-                                className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-purple-500 rounded-full"
+                                className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 to-purple-500 rounded-full"
                                 initial={{ width: 0 }}
                                 animate={{ width: '100%' }}
                                 transition={{ duration: 1.5 }}

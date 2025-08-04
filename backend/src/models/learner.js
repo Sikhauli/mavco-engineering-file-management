@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const validator = require("validator")
 
 const learnerSchema = new mongoose.Schema(
   {
@@ -8,6 +9,75 @@ const learnerSchema = new mongoose.Schema(
     learnerName: { type: String, required: true, trim: true },
     otherNames: { type: String, trim: true },
     surname: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      unique: [true, "Email already exists."],
+      validate: [validator.isEmail, "Invalid email."],
+    },
+    phoneNumber: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      validate: [validator.isMobilePhone, "Invalid phone number."],
+    },
+    address: {
+      street: {
+          type: String,
+          // required: [true, 'Street address is required'],
+          trim: true
+      },
+      city: {
+          type: String,
+          // required: [true, 'City is required'],
+          trim: true
+      },
+      province: {
+          type: String,
+          // required: [true, 'State is required'],
+          trim: true
+      },
+      zipCode: {
+          type: String,
+          // required: [true, 'Zip code is required'],
+          trim: true,
+          validate: {
+              validator: function (v) {
+                return /^\d{4}$/.test(v);
+              },
+              message: props => `${props.value} is not a valid zip code!`
+          }
+      }
+    },
+    nextOfKin: {
+      name : { 
+        type: String,
+        lowercase: true,
+        trim: true,
+      },
+      phoneNumber: {
+        type: String,
+        lowercase: true,
+        trim: true,
+        validate: [validator.isMobilePhone, "Invalid phone number."],
+      },
+    },
+    verified: {
+      type: Boolean,
+      default: false
+    },
+    type: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "LEARNER"
+    },
+    password: {
+      type: String,
+      trim: true,
+      minlength: [8, "Password must be at least 8 characters long."],
+    },
     idNumber: { 
       type: String, 
       unique: [true, "identity number already exists."],
@@ -36,7 +106,7 @@ const learnerSchema = new mongoose.Schema(
       uppercase: true,
       default: "PENDING",
       enum: {
-        values: ["ACTIVE", "PENDING", "BLOCKED", "SUSPENDED"],
+        values: ["ACTIVE", "PENDING", "BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"],
         message: "{VALUE} is an Invalid status.",
       },
     },

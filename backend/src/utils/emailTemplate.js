@@ -19,6 +19,51 @@ function formatCurrency(amount, currencySymbol = 'R', decimalCount = 2) {
   return `${sign}${currencySymbol} ${formatted}`;
 }
 
+const forgotPasswordEmailVerificationTemplate = (verificationCode, expiringTime) => {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Your Email</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      line-height: 1.6; 
+      color: #333; 
+      max-width: 600px; 
+      margin: 0 auto; 
+      padding: 20px;
+    }
+    .code {
+      font-size: 24px; 
+      font-weight: bold; 
+      letter-spacing: 2px; 
+      color: #1a73e8;
+      margin: 15px 0;
+    }
+    .footer { 
+      font-size: 12px; 
+      color: #666; 
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <p>Your one-time verification code:</p>
+  <div class="code">${verificationCode}</div>
+  <p>This code expires after ${expiringTime}. If you did not request this, please ignore this email.</p>
+  
+  <div class="footer">
+    <p>This message was sent from ${companyName}.</p>
+    <p>© ${new Date().getFullYear()} ${companyName} | All rights reserved.</p>
+  </div>
+</body>
+</html>
+  `;
+};
+
 const emailVerificationTemplate = (hashedCompanyCode, expiringTime) => {
   return `<!DOCTYPE html>
   <html>
@@ -633,6 +678,7 @@ const CompanyPayrollSummaryTemplate = (company, payrollPeriod, payrollTotals) =>
 
 
 module.exports = {
+  forgotPasswordEmailVerificationTemplate, 
   emailVerificationTemplate,
   adminEmailVerificationTemplate,
   EmployeeEmailVerificationTemplate,

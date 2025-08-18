@@ -4,7 +4,11 @@ const validator = require("validator")
 const learnerSchema = new mongoose.Schema(
   {
     ofoCode: { type: String, trim: true },
-    tradeDescription: { type: String, trim: true },
+    tradeDescription: { 
+      type: String,     
+      lowercase: true,
+      trim: true 
+    },
     sspNeeds: { type: String, trim: true },
     learnerName: { type: String, required: true, trim: true },
     otherNames: { type: String, trim: true },

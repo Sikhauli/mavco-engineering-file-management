@@ -6,6 +6,10 @@ import {
   COMPANY_NAME,
   getAxiosError,
   isSuperUser,
+  isLearner,
+  isHR,
+  isEmployee,
+  isFinance,
   isAdmin,
   isPermitted
 } from "../../helpers/constants";
@@ -16,7 +20,7 @@ import { useSnackbar } from "notistack";
 import icon from "../../assets/mavco_new_dark.png";
 
 export default function SignIn() {
-  
+
   const [captchaPassed, setCaptchaPassed] = useState(false);
   const [captchaValues, setCaptchaValues] = useState({ a: 0, b: 0, operator: '+' });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
@@ -57,6 +61,24 @@ export default function SignIn() {
       case '-': return a - b;
       case '*': return a * b;
       default: return a + b;
+    }
+  };
+
+  const handleRoutes = (user) => {
+    if (!user) return navigate("/");
+    switch (true) {
+      case isAdmin(user):
+        return navigate("/dashboard");
+      case isHR(user):
+        return navigate("/hr/dashboard");
+      case isFinance(user):
+        return navigate("/finance/dashboard");
+      case isLearner(user):
+        return navigate("/students/dashboard");
+      case isEmployee(user):
+        return navigate("/employee/dashboard");
+      default:
+        enqueueSnackbar("Unhandled user role", { variant: "warning" });
     }
   };
 
@@ -120,7 +142,7 @@ export default function SignIn() {
     API.post(AUTH_ENDPOINTS.login, userData)
       .then((response) => {
         dispatch(setUser(response.data));
-        navigate("/management")
+        handleRoutes(response.data)
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -139,9 +161,12 @@ export default function SignIn() {
             src={icon}
             className="mx-auto h-16 w-auto"
           />
-          <h2 className="mt-4 text-2xl font-bold text-white">
-            Sign in to your account
+         <h2 className="mt-6 text-2xl font-bold text-white tracking-tight">
+            Welcome back
           </h2>
+          <p className="mt-1 text-green-100 dark:text-green-200">
+            Sign in to continue to your account
+          </p>
         </div>
 
         <div className="p-8">
@@ -157,8 +182,8 @@ export default function SignIn() {
                 required
                 onChange={onChange}
                 autoComplete="email"
-                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
-                placeholder="you@example.com"
+                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
+                placeholder="email@example.com"
               />
             </div>
 
@@ -178,7 +203,7 @@ export default function SignIn() {
                 onChange={onChange}
                 required
                 autoComplete="current-password"
-                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
+                className="w-full px-4 py-2.5 text-gray-900 placeholder-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-0 focus:ring-green-500 transition-all duration-200"
                 placeholder="••••••••"
               />
             </div>
@@ -230,9 +255,12 @@ export default function SignIn() {
             {captchaPassed &&(
               <button
                 type="submit"
-                className="w-full py-3 px-4 bg-green-500 hover:bg-green-700 text-white font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 shadow-sm"
+                className="w-full py-3 px-4 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-medium rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
               >
                 Sign in
+                <svg className="w-5 h-5 ml-2 -mr-1 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
               </button>
             )}
           </form>

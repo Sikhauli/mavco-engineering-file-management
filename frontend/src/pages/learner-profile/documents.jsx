@@ -59,7 +59,7 @@ function DocumentManager() {
   }, [currentUser]);
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-2 mt-12">
+    <div className="bg-white rounded-lg shadow-md p-2 ">
       {/* Filters and Search */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">          
         <div className="relative flex items-center">

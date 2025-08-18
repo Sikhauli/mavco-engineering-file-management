@@ -16,8 +16,8 @@ import { CgExport } from "react-icons/cg";
 
 // Components
 import DataTable from "../../components/UsersTable";
-import AddLearnerModal from './addLearner';
-import AddBulkLearnerModal from './bulkLearners';
+import AddLearnerModal from './modals/addLearner';
+import AddBulkLearnerModal from './modals/bulkLearners';
 
 // Helpers
 import {
@@ -120,6 +120,9 @@ function LearnerManagement() {
   const { enqueueSnackbar } = useSnackbar();
   const currentUser = useSelector((state) => state.user.value);
 
+  // Handlers
+  const toggleInviteUserModel = () => setIsModalOpen(!isModalOpen);
+  const toggleBulkInviteUserModel = () => setOpenModal(!openModal);
 
   // Stats Configuration
   const [stats, setStats] = useState([
@@ -227,17 +230,9 @@ function LearnerManagement() {
     {
       icon: <IoEyeOutline size={18} />,
       title: 'View Details',
-      onClick: (item) => navigate(`/learner/${item._id}`),
+      onClick: (item) => navigate(`/learners/${item._id}`),
       colorClass: 'text-blue-500 hover:text-blue-700'
     },
-    // {
-    //   icon: (item) => item.status === 'ACTIVE' ? 
-    //     <TbLockAccessOff size={18} /> : 
-    //     <TbLockAccess size={18} />,
-    //   title: (item) => item.status === 'ACTIVE' ? 'Deactivate' : 'Activate',
-    //   onClick: (item) => handleUpdateUserStatus(item),
-    //   colorClass: (item) => item.status === 'ACTIVE' ? 'text-amber-500 hover:text-amber-700' : 'text-green-500 hover:text-green-700'
-    // },
     {
       icon: <MdDelete size={18} />,
       title: 'Delete Learner',
@@ -245,10 +240,6 @@ function LearnerManagement() {
       colorClass: 'text-red-500 hover:text-red-700'
     }
   ];
-
-  // Handlers
-  const toggleInviteUserModel = () => setIsModalOpen(!isModalOpen);
-  const toggleBulkInviteUserModel = () => setOpenModal(!openModal);
 
   const fetchUsers = () => {
     if (currentUser) {
@@ -408,13 +399,6 @@ function LearnerManagement() {
     <div className="min-h-screen p-6 bg-gray-50">
       <div className="max-w-7xl mx-auto">
         {/* Stats Cards */}
-        {/* <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-          {stats.map((data, i) => (
-            <StatCard key={i} {...data} />
-          ))}
-        </div> */}
-
-
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-8">
           {stats.map((data, i) => (
             <StatCard key={i} {...data} />

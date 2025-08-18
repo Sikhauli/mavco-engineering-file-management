@@ -9,7 +9,15 @@ import {
   FiDownload,
   FiChevronRight
 } from 'react-icons/fi';
+
 import { PiGraduationCapLight } from 'react-icons/pi';
+
+const CourseActionButton = ({ icon, label }) => (
+  <button className="text-xs px-3 py-1.5 bg-white border border-green-300 text-green-700 rounded-full hover:bg-green-50 flex items-center">
+    {React.cloneElement(icon, { className: "mr-1 w-3 h-3" })}
+    <span>{label}</span>
+  </button>
+);
 
 const LearnerProgress = () => {
   // Enhanced progress data
@@ -253,6 +261,7 @@ const LearnerProgress = () => {
               </span>
             </div>
 
+            {/* Map this */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-3">
               <div className="bg-gray-50 p-2 rounded-lg">
                 <p className="text-gray-500">Modules</p>
@@ -268,38 +277,52 @@ const LearnerProgress = () => {
               </div>
               <div className="bg-gray-50 p-2 rounded-lg">
                 <p className="text-gray-500">Avg Score</p>
-                <p className="font-medium text-green-700">{course.averageScore}%</p>
+                <p className="font-medium text-green-700">
+                  {course.averageScore}%
+                </p>
               </div>
               <div className="bg-gray-50 p-2 rounded-lg">
                 <p className="text-gray-500">Time Spent</p>
-                <p className="font-medium text-green-700">24h 45m</p>
+                <p className="font-medium text-green-700">
+                  24h 45m
+                </p>
               </div>
             </div>
 
-            <div className="mt-3">
-              <p className="text-xs text-gray-500 mb-2">Key Milestones:</p>
-              <div className="flex flex-wrap gap-2">
-                {course.milestones.map((milestone, i) => (
-                  <div 
-                    key={i} 
-                    className={`flex items-center px-3 py-1.5 rounded-full text-xs ${
-                      milestone.completed 
-                        ? "bg-green-50 text-green-800 border border-green-200"
-                        : "bg-gray-50 text-gray-500 border border-gray-200"
-                    }`}
-                  >
-                    <FiCheckCircle 
-                      className={`mr-1.5 ${
-                        milestone.completed ? "text-green-500" : "text-gray-400"
-                      }`} 
-                    />
-                    {milestone.name}
-                    {milestone.completed && (
-                      <span className="ml-1.5 font-medium">{milestone.score}%</span>
-                    )}
-                  </div>
-                ))}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-6 p-3 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="w-full">
+                <p className="text-xs font-medium text-gray-500 mb-3">Key Milestones</p>
+                <div className="flex flex-wrap gap-2">
+                  {course.milestones.map((milestone, i) => (
+                    <div 
+                      key={i} 
+                      className={`flex items-center px-3 py-1.5 rounded-full text-xs border transition-all ${
+                        milestone.completed 
+                          ? "bg-green-50/80 border-green-200 text-green-800 hover:bg-green-100 shadow-sm"
+                          : "bg-white border-gray-200 text-gray-600 hover:bg-gray-100"
+                      }`}
+                    >
+                      <FiCheckCircle 
+                        className={`mr-2 flex-shrink-0 ${
+                          milestone.completed ? "text-green-500" : "text-gray-400"
+                        }`} 
+                        size={14}
+                      />
+                      <span className="font-medium">{milestone.name}</span>
+                      {milestone.completed && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded-full bg-green-100 text-green-800 text-2xs font-bold">
+                          {milestone.score}%
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
+              
+              <button className="flex-shrink-0 flex items-center bg-white border border-green-500 text-gray-700 rounded-full hover:bg-gray-50 hover:border-green-800 transition-colors text-xs whitespace-nowrap">
+                <FiDownload className="mr-2" size={14} />
+                <span className='text-xs'>Download Materials</span>
+              </button>
             </div>
           </div>
         ))}

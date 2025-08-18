@@ -37,7 +37,6 @@ function index() {
   const [folderDatas, setFolderDatas] = useState([]);
   const [tableData, setTableData] = useState([])
   
-
   const navigate = useNavigate();
 
   const currentUser = useSelector((state) => state.user.value);

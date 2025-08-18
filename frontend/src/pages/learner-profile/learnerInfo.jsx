@@ -2,6 +2,7 @@ import React from 'react';
 import { FiEdit2, FiUser, FiMail, FiPhone, FiMapPin, FiCalendar, FiUserCheck } from 'react-icons/fi';
 
 function LearnerInfo({ learnerData }) {
+  
   // Helper functions
   const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : '';
   const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-US', { 

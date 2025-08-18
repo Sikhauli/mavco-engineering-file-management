@@ -6,37 +6,52 @@ import { useDispatch, useSelector } from 'react-redux';
 import { showLoading, hideLoading } from '../../redux/slices/loadingSlice';
 import { useSnackbar } from 'notistack';
 
-import PersonalComponent from "./personal"
-
-import JobComponent from "./learnerInfo"
+// Components
+import LearnerInformationComponent from "./learnerInfo"
 import AssessorModeratorInfo from "./AssessorModeratorInfo"
 import CertificationInfo from "./CertificationInfo"
 import DocComponent from "./documents"
 import TradeTestInfo from "./TradeTestInfo"
 import AgreementInfo from "./AgreementInfo"
+import HorizontalTabs from '../../components/HorizontalTabs';
 
+import {
+  FiUser,
+  FiBriefcase,
+  FiAward,
+  FiCheckCircle,
+  FiFileText,
+  FiFolder,
+} from 'react-icons/fi';
 
+const iconComponents = {
+  'user': FiUser,
+  'briefcase': FiBriefcase,
+  'award': FiAward,
+  'check-circle': FiCheckCircle,
+  'file-text': FiFileText,
+  'folder': FiFolder,
+};
 
 const index = () => {
 
   const [user, setUser] = useState([]);
-  const { id } = useParams();
+  const [selectedComponent, setSelectedComponent] = useState("learners");
 
+  const { id } = useParams();
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
-
-  const [selectedComponent, setSelectedComponent] = useState("Learner");
   const currentUser = useSelector((state) => state.user.value);
 
-  const initialPages = {
-    Learner: "Learners Information",
-    Salary: "Trade Information",
-    Certification: "Certification Information",
-    Assessor: "Assessor Information",
-    Agreement: "Agreement Info",
-    Doc: "Documents",
-  };
-
+  const tabs = [
+    { id: 'learners', name: 'Learner', icon: 'user' },
+    { id: 'trade', name: 'Trade', icon: 'briefcase' },
+    { id: 'certificate', name: 'Certification', icon: 'award' },
+    { id: 'assessor', name: 'Assessor', icon: 'check-circle' },
+    { id: 'agreement', name: 'Agreement', icon: 'file-text' },
+    { id: 'documents', name: 'Documents', icon: 'folder' },
+  ];
+  
   const fetchLearnersData = () => {
     if (currentUser) {
       dispatch(showLoading());
@@ -53,41 +68,24 @@ const index = () => {
     }
   };
 
-  const [pagesArray, setPagesArray] = useState(
-    Object.keys(initialPages).map((key, index) => ({
-      name: initialPages[key],
-      isActive: key === "Learner" 
-    }))
-  );
-
-  const handleClick = (index, pageName) => {
-    setPagesArray((prevPages) =>
-      prevPages.map((page, idx) => ({
-        ...page,
-        isActive: idx === index
-      }))
-    );
-    setSelectedComponent(pageName);
-  };
-
   const renderComponent = () => {
     switch (selectedComponent) {
-      case "Learner":
-        return <JobComponent learnerData={user}/>;
+      case "learners":
+        return <LearnerInformationComponent learnerData={user}/>;
       
-      case "Certification":
+      case "certificate":
         return <CertificationInfo learnerData={user}/>;
      
-      case "Assessor":
+      case "assessor":
       return <AssessorModeratorInfo learnerData={user}/>;
       
-      case "Salary":
+      case "trade":
       return <TradeTestInfo learnerData={user}/>;
       
-      case "Agreement":
+      case "agreement":
         return <AgreementInfo learnerData={user}/>;
       
-      case "Doc":
+      case "documents":
         return <DocComponent learnerData={user}/>;
       default:
         return null;
@@ -102,30 +100,12 @@ const index = () => {
     <>
       <section className="bg-white p-4 antialiased dark:bg-transparent md:py-8">
         <div className="mx-auto max-w-screen-lg px-4 2xl:px-0">
-          {/* Enhanced Pagination Controls */}
-          <div className="flex flex-wrap gap-2 md:gap-3">
-            {pagesArray.map((page, index) => (
-              <button
-                key={index}
-                onClick={() => handleClick(index, Object.keys(initialPages)[index])}
-                className={`
-                  relative overflow-hidden rounded-lg px-4 py-2 text-xs font-medium
-                  transition-all duration-300 hover:shadow-md
-                  focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2
-                  md:text-sm
-                  ${page.isActive 
-                    ? 'bg-gradient-to-r from-green-600 to-green-500 text-white shadow-md' 
-                    : 'border border-green-200 bg-white text-gray-700 hover:bg-green-50'}
-                `}
-              >
-                <p className='text-xs'>{page.name}</p>
-                {page.isActive && (
-                  <span className="absolute bottom-0 left-0 h-0.5 w-full bg-green-700"></span>
-                )}
-              </button>
-            ))}
-          </div>
-
+          <HorizontalTabs 
+            tabs={tabs} 
+            activeTab={selectedComponent} 
+            onTabChange={setSelectedComponent} 
+            iconComponents={iconComponents}
+          />
           {/* Content Area */}
           <div className="my-6 rounded-xl border border-gray-100 bg-gray-50/50 p-6 shadow-sm transition-all duration-300">
             {renderComponent()}

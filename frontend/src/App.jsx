@@ -9,7 +9,6 @@ import { useSelector } from "react-redux";
 import { SnackbarProvider } from "notistack";
 import { Circles } from "react-loading-icons";
 
-
 // ============= components ==============
 import ErrorPage from "./pages/ErrorPage/error";
 import Signin from "./pages/auth/SignIn";
@@ -31,11 +30,14 @@ import InitiateLearners from './pages/auth/initiateLearners'
 
 // Learners Components
 import StudentsDashboard from './pages/LearnerManagement/dashboard'
-import Courses from './pages/LearnerManagement/courses'
+import Exam from './pages/LearnerManagement/Exam.jsx'
 import Progress from './pages/LearnerManagement/progress'
 import Certificates from './pages/LearnerManagement/certificates'
 import Messages from './pages/LearnerManagement/messages'
 import StudentSettings from './pages/LearnerManagement/settings'
+import TestManagement from './pages/learner/TestManagement.jsx'
+import ExamManagement from './pages/learner/ExamBuilder'
+import LearnerTest from './pages/LearnerManagement/LearnerExam.jsx'
 
 const LoadingScreen = () => {
   return (
@@ -82,37 +84,23 @@ const router = createBrowserRouter([
     path: "/",
     element: <DocsLayout />,
     children: [
+      // Top-level routes
       {
         path: "dashboard",
         element: <Dashboard />,
       },
       {
-        path: "management",
-        element: <Files />,
-      },
-      {
-        path: "employees",
-        element: <Employee />,
-      },
-      {
-        path: "learners",
-        element: <Learners />,
-      },
-      {
-        path: "learners/add",
-        element: <AddLearners />,
-      },
-      {
-        path: "learner/:id",
-        element: <LearnerProfile />,
-      },
-      {
-        path: "employee/:id",
-        element: <EmployeeProfile />,
-      },
-      {
-        path: "folder/:id",
-        element: <Folder />,
+        path: "documents",
+        children: [
+          {
+            index: true,
+            element: <Files />,
+          },
+          {
+            path: "folder/:id",
+            element: <Folder />,
+          },
+        ],
       },
       {
         path: "payroll",
@@ -124,38 +112,97 @@ const router = createBrowserRouter([
       },
       {
         path: "settings",
-        element: <Settings />
+        element: <Settings />,
       },
-      // Learner url
-      {
-        path: "students-dashboard",
-        element: <StudentsDashboard />
-      },
-      {
-        path: "students-courses",
-        element: <Courses />
-      },
-      {
-        path: "students-progress",
-        element: <Progress />
-      },
-      {
-        path: "students-certificates",
-        element: <Certificates />
-      },
-      {
-        path: "students-messages",
-        element: <Messages />
-      },
-      {
-        path: "students-settings",
-        element: <StudentSettings />
-      }, 
-      // 
 
+      // Employee routes
+      {
+        path: "employees",
+        children: [
+          {
+            index: true,
+            element: <Employee />,
+          },
+          {
+            path: ":id",
+            element: <EmployeeProfile />,
+          },
+        ],
+      },
+
+      // Learner routes
+      {
+        path: "learners",
+        children: [
+          {
+            index: true,
+            element: <Learners />,
+          },
+          {
+            path: "add",
+            element: <AddLearners />,
+          },
+          {
+            path: ":id",
+            element: <LearnerProfile />,
+          },
+          {
+            path: "test",
+            children: [
+              {
+                index: true,
+                element: <TestManagement />,
+              },
+              {
+                path: "exam/:id",
+                element: <ExamManagement />,
+              },
+          ],
+          },
+          
+        ],
+      },
+
+      // Student routes
+      {
+        path: "students",
+        children: [
+          {
+            path: "dashboard",
+            element: <StudentsDashboard />,
+          },
+          {
+            path: "test",
+            element: <Exam />,
+            children: [
+              {
+                path: ":id",
+                element: <LearnerTest />,
+              },
+            ]
+          },
+          {
+            path: "progress",
+            element: <Progress />,
+          },
+          {
+            path: "certificates",
+            element: <Certificates />,
+          },
+          {
+            path: "messages",
+            element: <Messages />,
+          },
+          {
+            path: "settings",
+            element: <StudentSettings />,
+          },
+        ],
+      },
     ],
   },
 ]);
+
 
 function App() {
   const loading = useSelector((state) => state.loading.value);

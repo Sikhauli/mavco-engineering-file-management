@@ -82,7 +82,7 @@ export default function Dashboard() {
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
-          if (error?.response?.status === 401 || error?.response?.status === 403) {
+          if (error?.response?.status === 401 || error?.response?.status === 402 || error?.response?.status === 403) {
             navigate("/auth/signin");
           }
         })

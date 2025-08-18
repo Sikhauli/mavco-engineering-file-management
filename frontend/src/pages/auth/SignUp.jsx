@@ -15,6 +15,10 @@ import {
   COMPANY_NAME,
   getAxiosError,
   isSuperUser,
+  isLearner,
+  isHR,
+  isEmployee,
+  isFinance,
   isAdmin,
   isPermitted
 } from "../../helpers/constants";
@@ -42,6 +46,23 @@ function onboarding() {
         }));
     };
 
+  const handleRoutes = (user) => {  
+    switch (true) {
+      case isAdmin(user):
+        return navigate("/dashboard");
+      case isHR(user):
+        return navigate("/hr-dashboard");
+      case isFinance(user):
+        return navigate("/finance-dashboard");
+      case isLearner(user):
+        return navigate("/students-dashboard");
+      case isEmployee(user):
+        return navigate("/employee-dashboard");
+      default:
+        enqueueSnackbar("Unhandled user role", { variant: "warning" });
+    }
+  };
+
     const togglePasswordVisibility = () => {
       setShowPassword(!showPassword);
     };
@@ -61,7 +82,7 @@ function onboarding() {
       API.post(USER_ENDPOINTS.onbording, updatedUserData)
         .then((response) => {
         dispatch(setUser(response.data));
-        navigate("/management")
+        handleRoutes(response.data)
         })
         .catch((error) =>
         enqueueSnackbar(getAxiosError(error), {

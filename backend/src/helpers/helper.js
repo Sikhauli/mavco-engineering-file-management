@@ -130,8 +130,19 @@ const isSuperAdmin = async (req, res) => {
 };
 
 const generateRandomColor = () => {
-  const randomColor = Math.floor(Math.random() * 16777215).toString(16);
-  return `#${randomColor.padStart(6, '0')}`; 
+  // Generate RGB values limited to the darker range (0–150)
+  const r = Math.floor(Math.random() * 150);
+  const g = Math.floor(Math.random() * 150);
+  const b = Math.floor(Math.random() * 150);
+
+  // Convert to hex and pad if necessary
+  const toHex = (value) => value.toString(16).padStart(2, '0');
+
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+};
+
+const asyncHandler = fn => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
 };
 
 // Helper function to format date
@@ -377,7 +388,6 @@ const generatePayrollExcel = async (payrollData, company) => {
   // 10. Generate buffer
   return await workbook.xlsx.writeBuffer();
 };
-
 
 async function generateEmployeePdfPayslip(employee, company) {
   const pdfDoc = await PDFDocument.create();
@@ -806,6 +816,7 @@ module.exports = {
   isSuperAdmin,
   sendCookie,
   createToken,
+  asyncHandler,
   routeErrors,
   isValidDocument,
   documentExists,

@@ -45,20 +45,24 @@ const menuItems = {
       badge: "primary"
     },
     { 
-      path: "/management", 
+      path: "/documents", 
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
       subItems: [
-        { path: "/management/files", label: "All Documents" },
-        { path: "/management/templates", label: "Templates" },
-        { path: "/management/archives", label: "Archives" }
+        { path: "/documents/files", label: "All Documents" },
+        { path: "/documents/templates", label: "Templates" },
+        { path: "/documents/archives", label: "Archives" }
       ]
     },
     { 
       path: "/learners", 
       label: "Learners", 
       icon: <PiGraduationCapLight className="w-5 h-5" />,
-      count: 24 // Example notification count
+      badge: 'new',
+      // count: 24 // Example notification count
+      subItems: [
+        { path: "/learners/test", label: "Test Management" },
+      ]
     },
     { 
       path: "/employees", 
@@ -69,7 +73,7 @@ const menuItems = {
       path: "/payroll", 
       label: "Payroll", 
       icon: <RiBankLine className="w-5 h-5" />,
-      badge: "new"
+      badge: "incoming"
     },
     { 
       path: "/hr", 
@@ -90,42 +94,42 @@ const menuItems = {
   ],
   learner: [
     { 
-      path: "/students-dashboard", 
+      path: "/students/dashboard", 
       label: "My Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
     },
     { 
-      path: "/students-courses", 
-      label: "Learning Path", 
+      path: "/students/test", 
+      label: "Test", 
       icon: <FiBook className="w-5 h-5" />,
       // badge: "active"
     },
     { 
-      path: "/students-progress", 
+      path: "/students/progress", 
       label: "My Progress", 
       icon: <FiBarChart2 className="w-5 h-5" />,
       count: 3
     },
     { 
-      path: "/students-certificates", 
+      path: "/students/certificates", 
       label: "Certificates", 
       icon: <TbCertificate className="w-5 h-5" />
     },
     { 
-      path: "/students-messages", 
+      path: "/students/messages", 
       label: "Messages", 
       icon: <FiMessageSquare className="w-5 h-5" />,
       count: 5
     },
     { 
-      path: "/students-settings", 
+      path: "/students/settings", 
       label: "Profile Settings", 
       icon: <FiUser className="w-5 h-5" />
     }
   ],
   hr: [
     { 
-      path: "/dashboard", 
+      path: "/hr-dashboard", 
       label: "HR Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
     },
@@ -157,7 +161,7 @@ const menuItems = {
   ],
   finance: [
     { 
-      path: "/dashboard", 
+      path: "/finance-dashboard", 
       label: "Finance Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
     },
@@ -185,28 +189,28 @@ const menuItems = {
   ],
   employee: [
     { 
-      path: "/dashboard", 
+      path: "/employee/dashboard", 
       label: "My Workspace", 
       icon: <FiHome className="w-5 h-5" />
     },
     { 
-      path: "/profile", 
+      path: "employee/profile", 
       label: "My Profile", 
       icon: <FiUser className="w-5 h-5" />
     },
     { 
-      path: "/tasks", 
+      path: "employee/tasks", 
       label: "My Tasks", 
       icon: <FiBriefcase className="w-5 h-5" />,
       count: 7
     },
     { 
-      path: "/achievements", 
+      path: "employee/achievements", 
       label: "Achievements", 
       icon: <FiAward className="w-5 h-5" />
     },
     { 
-      path: "/settings", 
+      path: "employee/settings", 
       label: "Preferences", 
       icon: <FiSettings className="w-5 h-5" />
     }

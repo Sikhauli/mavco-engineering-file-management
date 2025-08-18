@@ -3,8 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
 import { FiUploadCloud, FiX, FiSend, FiMail, FiPlus } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
-import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
-import { API, USER_ENDPOINTS, USER_TYPES, getAxiosError } from "../../helpers/constants";
+import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
+import { API, USER_ENDPOINTS, USER_TYPES, getAxiosError } from "../../../helpers/constants";
 
 export default function InviteEmployeeModal({ isOpen, handleOpen }) {
     const [emails, setEmails] = useState([]);
@@ -90,9 +90,8 @@ export default function InviteEmployeeModal({ isOpen, handleOpen }) {
 
     const submit = async (e) => {
         e.preventDefault();
-        if (emails.length === 0) {
-            setError('Please add at least one email address');
-            return;
+        if (emails.length === 0) {            
+            return  enqueueSnackbar('Please add at least one email address', { variant: "warning" });;
         }
 
         setIsSending(true);

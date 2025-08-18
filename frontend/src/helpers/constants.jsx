@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
+export const API_URL =  import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
 //  import.meta.env.VITE_API_URL ||
 
 export const COMPANY_NAME = "Mavco Engineering";
@@ -89,6 +89,18 @@ export const LEAVE_ENDPOINTS = {
   reject: "/leave/:id/reject",           
   delete: "/leave/:id",                 
 };
+
+export const EXAM_ENDPOINTS = {
+  get: "exam/",
+  update: "/exam/",
+  delete: "/exam/",
+  add: "/exam/",
+  addQuestions: "/exam/:examId/questions/",
+  updateQuestion: "/exam/questions",
+  deleteQuestion: "/exam/questions",
+  getStudentTests: "/exam/student-tests",
+};
+
 
 {/* ********************************* */}
 
@@ -187,6 +199,18 @@ export const isLearner = (currentUser) => {
 
 export const isAdmin = (currentUser) => {
   return ["ADMIN", "SUPER-ADMIN"].includes(currentUser?.type);
+};
+
+export const isFinance = (currentUser) => {
+  return ["FINANCE"].includes(currentUser?.type);
+};
+
+export const isHR = (currentUser) => {
+  return ["HR"].includes(currentUser?.type);
+};
+
+export const isEmployee = (currentUser) => {
+  return ["EMPLOYEE"].includes(currentUser?.type);
 };
 
 export const isAllowed = (currentUser) => {

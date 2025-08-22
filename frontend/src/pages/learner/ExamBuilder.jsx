@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
 
 // Hooks
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -12,10 +11,12 @@ import "react-confirm-alert/src/react-confirm-alert.css";
 // components 
 import QuestionEditorModal from './modals/QuestionEditorModal';
 import Timer from '../../components/Timer'
+import ExamResultsDashboard from './ExamResultsComponent'
 
 // icons
 import { HiMagnifyingGlassPlus } from "react-icons/hi2";
 import { HiMagnifyingGlassMinus } from "react-icons/hi2";
+import { FiBarChart2 } from "react-icons/fi"
 
 // Helpers
 import {
@@ -53,7 +54,7 @@ const ExamBuilder = () => {
   const [mode, setMode] = useState("create"); // 'create', 'take', 'review'
   const [timer, setTimer] = useState(0);
   const [timeUp, setTimeUp] = useState(false);
-
+  const [testStatus, setTestStatus] = useState('')
   const [font, setFont] = useState(false);
 
   // UI state
@@ -103,6 +104,7 @@ const ExamBuilder = () => {
       dispatch(showLoading());
       API.get(`${EXAM_ENDPOINTS.get}${id}`)
         .then((response) => {
+          setTestStatus(response.data.status)
           setQuestions(response.data.questions)
         })
       .catch((error) => {
@@ -210,18 +212,40 @@ const ExamBuilder = () => {
               <span className='text-green-500 text-xs'>Edit Exam</span>
             </button>
          ):(
-          <button
-            onClick={() => {
-              setMode("take");
-              setSubmitted(false);
-              setSelectedAnswers({});
-              setTimeUp(false);
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-green-500 border border-green-50 text-white rounded-lg hover:bg-gray-50 hover:text-green-500 transition-colors font-medium"
-            disabled={questions.length === 0}
-          >
-            <span className='text-xs'>Preview Exam</span>
-          </button>
+          <div className="flex gap-4">
+            {mode !== 'results' && ( 
+              <div className="relative group">
+                
+                <button
+                  onClick={() => setMode('results')}
+                  className="flex items-center gap-2 px-4 py-2 border border-green-500 text-green-500 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={questions.length === 0 }
+                >
+                  <FiBarChart2 size={16} />
+                  <span className='text-green-500 text-xs'>View Results</span>
+                </button>
+                
+                {/* Tooltip for disabled state */}
+                {(questions.length === 0 || testStatus !== 'completed') && (
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                    {questions.length === 0 ? 'Add questions to view results' : 'Exam must be completed to view results'}
+                  </div>
+                )}
+              </div>
+            )}
+            <button
+              onClick={() => {
+                setMode("take");
+                setSubmitted(false);
+                setSelectedAnswers({});
+                setTimeUp(false);
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-green-500 border border-green-50 text-white rounded-lg hover:bg-gray-50 hover:text-green-500 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={questions.length === 0}
+            >
+              <span className='text-xs'>Preview Exam</span>
+            </button>
+          </div>
          )}
         </div>
       </div>
@@ -488,8 +512,9 @@ const ExamBuilder = () => {
             {timeUp ? 'Time Expired' : 'Submit Exam'}
           </button>
         </div>
-      ) : (
-        // Review mode
+      ) : mode === 'results' ? (
+        <ExamResultsDashboard examDetails={examDetails} questions={questions} />
+      ): mode === 'review' ? (
         <div className="bg-white rounded-xl shadow-md p-6">
           <div className="text-center mb-8">
             <h2 className="text-2xl font-bold text-gray-500 mb-2">Exam Results</h2>
@@ -673,7 +698,7 @@ const ExamBuilder = () => {
             </button>
           </div>
         </div>
-      )}
+      ): null}
     </div>
     
   );

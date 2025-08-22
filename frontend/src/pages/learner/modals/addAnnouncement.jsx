@@ -29,7 +29,6 @@ export default function AddAnnouncementModal({ isOpen, handleOpen, fetchAnnounce
       author: 'Teacher'
     };
     enqueueSnackbar("announcement saved", { variant: "success" });
-    console.log("announcement :", announcement)
     setAnnouncements([announcement, ...announcements]);
     setNewAnnouncement({ title: '', content: '' });
     handleOpen();

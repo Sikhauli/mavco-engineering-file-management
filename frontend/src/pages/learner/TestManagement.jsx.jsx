@@ -64,6 +64,7 @@ const TestManagement = () => {
       API.get(EXAM_ENDPOINTS.get)
         .then((response) => {
           setTests(response.data)
+          console.log(response.data)
         })
       .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

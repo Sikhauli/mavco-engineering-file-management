@@ -1,4 +1,3 @@
-// components/StudentExamInterface.jsx
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { HiMagnifyingGlassMinus, HiMagnifyingGlassPlus } from 'react-icons/hi2';
@@ -9,6 +8,7 @@ import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import Timer from '../../components/Timer';
 
 const StudentExamInterface = () => {
+
   const { id } = useParams();
   const dispatch = useDispatch();
   const { enqueueSnackbar } = useSnackbar();
@@ -50,6 +50,32 @@ const StudentExamInterface = () => {
     }
   }, [submitted, examDetails.duration]);
 
+  // Save answers periodically
+  useEffect(() => {
+    if (!submitted && Object.keys(selectedAnswers).length > 0) {
+      const interval = setInterval(() => {
+        localStorage.setItem(`exam-${id}-answers`, JSON.stringify(selectedAnswers));
+      }, 5000); // Auto-save every 5 seconds
+      
+      return () => clearInterval(interval);
+    }
+  }, [selectedAnswers, submitted, id]);
+
+  // Load saved answers on component mount
+  useEffect(() => {
+    const savedAnswers = localStorage.getItem(`exam-${id}-answers`);
+    if (savedAnswers) {
+      setSelectedAnswers(JSON.parse(savedAnswers));
+    }
+    
+    // Clean up on component unmount or submission
+    return () => {
+      if (submitted) {
+        localStorage.removeItem(`exam-${id}-answers`);
+      }
+    };
+  }, [id, submitted]);
+
   // Fetch exam data
   const fetchExam = async () => {
     try {
@@ -62,6 +88,12 @@ const StudentExamInterface = () => {
         passingScore: response.data.passingScore
       });
       setQuestions(response.data.questions);
+      const userResult = response.data.results?.find(result => result.student === currentUser._id);
+      const status = userResult?.status
+      if(status === 'completed'){
+        setSelectedAnswers(userResult.answers)
+        setSubmitted(true)
+      }
     } catch (error) {
       enqueueSnackbar(getAxiosError(error), { variant: "error" });
     } finally {
@@ -95,13 +127,14 @@ const StudentExamInterface = () => {
     };
   };
 
-  const handleSubmitExam = async () => {
+  const handleSubmitExam= async () => {
+    const score = calculateScore()
     try {
       dispatch(showLoading());
-      await API.post(EXAM_ENDPOINTS.submit, {
-        examId: id,
+      await API.post(`${EXAM_ENDPOINTS.submit}/${id}`, {
+        studentId: currentUser._id,
         answers: selectedAnswers,
-        studentId: currentUser._id
+        score: score.percentage
       });
       setSubmitted(true);
     } catch (error) {
@@ -111,11 +144,56 @@ const StudentExamInterface = () => {
     }
   };
 
-  if (!questions.length) {
+  if (questions.length < 1) {
     return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="text-center">
-          <p className="text-gray-600">Loading exam...</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6">
+        {/* Animated loading spinner */}
+        <div className="relative w-16 h-16 mb-6">
+          <div className="absolute inset-0 border-4 border-t-green-500 border-r-green-300 border-b-green-200 border-l-green-400 rounded-full animate-spin"></div>
+          <div className="absolute inset-2 border-4 border-t-transparent border-r-transparent border-b-transparent border-l-transparent rounded-full"></div>
+        </div>
+        
+        {/* Loading text with animated dots */}
+        <div className="text-center space-y-2">
+          <h3 className="text-xl font-medium text-gray-700 flex justify-center items-center">
+            Preparing your exam
+            <span className="flex space-x-1 ml-1">
+              <span className="animate-bounce">.</span>
+              <span className="animate-bounce" style={{ animationDelay: '0.2s' }}>.</span>
+              <span className="animate-bounce" style={{ animationDelay: '0.4s' }}>.</span>
+            </span>
+          </h3>
+          
+          <p className="text-gray-500 max-w-md">
+            {examDetails.title 
+              ? `Loading questions for ${examDetails.title}`
+              : "Fetching exam details"
+            }
+          </p>
+          
+          {/* Progress bar */}
+          <div className="w-64 bg-gray-200 rounded-full h-2.5 mt-4 mx-auto">
+            <div className="bg-green-600 h-2.5 rounded-full animate-pulse" style={{ width: '45%' }}></div>
+          </div>
+          
+          {/* Help text for long waits */}
+          <p className="text-xs text-gray-400 mt-6">
+            Taking longer than expected? 
+            <button 
+              onClick={fetchExam}
+              className="ml-1 text-green-600 hover:text-green-700 font-medium"
+            >
+              Refresh
+            </button>
+          </p>
+        </div>
+        
+        {/* Exam info placeholder */}
+        <div className="mt-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200 w-full max-w-md animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
+          <div className="h-4 bg-gray-100 rounded w-full mb-2"></div>
+          <div className="h-4 bg-gray-100 rounded w-5/6 mb-2"></div>
+          <div className="h-4 bg-gray-100 rounded w-2/3"></div>
         </div>
       </div>
     );
@@ -126,7 +204,7 @@ const StudentExamInterface = () => {
       {/* Header */}
       <div className="flex justify-between items-center bg-white rounded-xl p-6 mb-4">
         <div className='flex gap-2'>
-          <Timer timer={timer} timeUp={timeUp} />
+          {!submitted && <Timer timer={timer} timeUp={timeUp} />}
         </div>
         <button
           onClick={() => setFont(prev => !prev)}
@@ -154,14 +232,14 @@ const StudentExamInterface = () => {
           
           <button
             onClick={handleSubmitExam}
-            disabled={Object.keys(selectedAnswers).length !== questions.length || timeUp}
+            disabled={Object.keys(selectedAnswers).length !== questions.length || timeUp || submitted}
             className={`mt-8 w-full py-3 rounded-lg font-medium ${
-              Object.keys(selectedAnswers).length === questions.length 
+              Object.keys(selectedAnswers).length === questions.length && !submitted
                 ? 'bg-green-600 hover:bg-green-700 text-white' 
                 : 'bg-gray-200 text-gray-500 cursor-not-allowed'
             }`}
           >
-            {timeUp ? 'Time Expired' : 'Submit Exam'}
+            {timeUp ? 'Time Expired' : submitted ? 'Submitted' : 'Submit Exam'}
           </button>
         </div>
       ) : (

@@ -104,30 +104,28 @@ const DataTable = ({
                   {rowActions.length > 0 && (
                     // Update the row actions container to this:
                     <td className="px-2 py-2 whitespace-nowrap text-right">
-                    <div className="flex justify-end gap-0">
-                      {isAdmin(currentUser) &&  
-                        rowActions.map((action, i) => (
-                        <button
-                            key={i}
-                            onClick={(e) => {
-                            e.stopPropagation();
-                            action.onClick(item);
-                            }}
-                            className={`p-1 rounded hover:bg-gray-100 active:bg-gray-200 transition-colors ${
-                            typeof action.colorClass === 'function' 
-                                ? action.colorClass(item) 
-                                : action.colorClass || 'text-gray-600 hover:text-gray-900'
-                            }`}
-                            title={typeof action.title === 'function' ? action.title(item) : action.title}
-                        >
-                            {typeof action.icon === 'function' ? action.icon(item) : action.icon}
-                        </button>
-                        ))
-                      }
-                    </div>
+                      <div className="flex justify-end gap-0">
+                        {isAdmin(currentUser) &&  
+                          rowActions.map((action, i) => (
+                            <button
+                              key={i}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                action.onClick(item);
+                              }}
+                              className={`p-1 rounded hover:bg-gray-100 active:bg-gray-200 transition-colors ${
+                                typeof action.colorClass === 'function' 
+                                  ? action.colorClass(item) 
+                                  : action.colorClass || 'text-gray-600 hover:text-gray-900'
+                              }`}
+                              title={typeof action.title === 'function' ? action.title(item) : action.title}
+                            >
+                              {typeof action.icon === 'function' ? action.icon(item) : action.icon}
+                            </button>
+                          ))
+                        }
+                      </div>
                     </td>
-
-
                   )}
                 </tr>
               ))

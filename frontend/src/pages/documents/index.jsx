@@ -11,7 +11,8 @@ import {
   isAdmin,
   isPermitted,
   dataGridStyle,
-  USER_TYPES
+  USER_TYPES,
+  isAllowed
 } from "../../helpers/constants";
 
 import { useDispatch, useSelector } from "react-redux";

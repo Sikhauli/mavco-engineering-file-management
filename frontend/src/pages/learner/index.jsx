@@ -6,10 +6,9 @@ import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
 
 // Icons
-import { BsSearch, BsPlusLg } from "react-icons/bs";
+import { BsSearch, BsPlusLg, BsThreeDotsVertical } from "react-icons/bs";
 import { FaFileImport } from "react-icons/fa";
 import { FiUsers, FiUserCheck, FiUserX, FiAward, FiUserMinus, FiChevronRight } from "react-icons/fi";
-
 import { MdDelete } from "react-icons/md";
 import { IoEyeOutline } from "react-icons/io5";
 import { CgExport } from "react-icons/cg";
@@ -18,6 +17,7 @@ import { CgExport } from "react-icons/cg";
 import DataTable from "../../components/UsersTable";
 import AddLearnerModal from './modals/addLearner';
 import AddBulkLearnerModal from './modals/bulkLearners';
+import DropdownMenu from '../../components/TableDropdownMenu'
 
 // Helpers
 import {
@@ -203,18 +203,46 @@ function LearnerManagement() {
       label: 'Status', 
       sortable: true,
       render: (item) => {
-        const statusColors = {
-          ACTIVE: 'bg-green-100 text-green-800',
-          PENDING: 'bg-amber-100 text-amber-800',
-          INACTIVE: 'bg-gray-100 text-gray-800',
-          BLOCKED: 'bg-red-100 text-red-800'
+        const statusConfig = {
+          ACTIVE: {
+            label: 'Active',
+            color: 'bg-green-100 text-green-800',
+            dotColor: 'bg-green-500'
+          },
+          PENDING: {
+            label: 'Pending',
+            color: 'bg-amber-100 text-amber-800',
+            dotColor: 'bg-amber-500'
+          },
+          BLOCKED: {
+            label: 'Blocked',
+            color: 'bg-red-100 text-red-800',
+            dotColor: 'bg-red-500'
+          },
+          'DROPPED-OUT': {
+            label: 'Dropped Out',
+            color: 'bg-gray-100 text-gray-800',
+            dotColor: 'bg-red-500'
+          },
+          COMPLETE: {
+            label: 'Complete',
+            color: 'bg-blue-100 text-blue-800',
+            dotColor: 'bg-blue-500'
+          }
+        };
+        
+        const config = statusConfig[item.status] || { 
+          label: item.status, 
+          color: 'bg-gray-100 text-gray-800',
+          dotColor: 'bg-gray-500'
         };
         
         return (
           <div>
-            <span className={`px-2.5 py-1 inline-flex text-xs leading-4 font-semibold rounded-full capitalize ${statusColors[item.status] || 'bg-gray-100 text-gray-800'}`}>
-              {item.status.toLowerCase()}
-            </span>
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${config.color}">
+              <span className={`w-2 h-2 rounded-full mr-2 ${config.dotColor}`}></span>
+              {config.label}
+            </div>
             {item.agreementCompletionDate && (
               <div className="text-xs text-gray-500 mt-1">
                 Ends: {new Date(item.agreementCompletionDate).toLocaleDateString()}
@@ -224,21 +252,49 @@ function LearnerManagement() {
         );
       }
     },
+  //   { 
+  //     key: 'status', 
+  //     label: 'Status', 
+  //     sortable: true,
+  //     render: (item) => {
+  //       const statusColors = {
+  //         ACTIVE: 'bg-green-100 text-green-800',
+  //         PENDING: 'bg-amber-100 text-amber-800',
+  //         INACTIVE: 'bg-gray-100 text-gray-800',
+  //         COMPLETE: 'bg-green-500 text-gray-400',
+  //         DROPOUT: 'bg-red-100 text-red-800'
+  //       };
+        
+  //       return (
+  //         <div>
+  //           <span className={`px-2.5 py-1 inline-flex text-xs leading-4 font-semibold rounded-full capitalize ${statusColors[item.status] || 'bg-gray-100 text-gray-800'}`}>
+  //             {item.status.toLowerCase()}
+  //           </span>
+  //           {item.agreementCompletionDate && (
+  //             <div className="text-xs text-gray-500 mt-1">
+  //               Ends: {new Date(item.agreementCompletionDate).toLocaleDateString()}
+  //             </div>
+  //           )}
+  //         </div>
+  //       );
+  //     }
+  //   },
   ];
 
   const rowActions = [
     {
-      icon: <IoEyeOutline size={18} />,
-      title: 'View Details',
-      onClick: (item) => navigate(`/learners/${item._id}`),
+      icon: (item) => (
+        <DropdownMenu 
+          item={item}
+          onView={(item) => navigate(`/learners/${item._id}`)}
+          onDelete={deleteLearner}
+          onStatusChange={handleUpdateUserStatus}
+        />
+      ),
+      title: 'Menu',
+      onClick: () => {},
       colorClass: 'text-blue-500 hover:text-blue-700'
     },
-    {
-      icon: <MdDelete size={18} />,
-      title: 'Delete Learner',
-      onClick: (item) => deleteLearner(item._id),
-      colorClass: 'text-red-500 hover:text-red-700'
-    }
   ];
 
   const fetchUsers = () => {
@@ -276,13 +332,12 @@ function LearnerManagement() {
     }
   };
 
-  const handleUpdateUserStatus = (user) => {
-    const newStatus = user.status === 'ACTIVE' ? 'BLOCKED' : 'ACTIVE';
+  const handleUpdateUserStatus = (user, newStatus) => {
     dispatch(showLoading());
-    API.patch(`${USER_ENDPOINTS.update}${user?._id}`, { status: newStatus })
+    API.patch(`${LEARNER_ENDPOINTS.update}${user?._id}`, { status: newStatus })
       .then(() => {
         fetchUsers();
-        enqueueSnackbar(`User status updated to ${newStatus}!`, { variant: "success" });
+        enqueueSnackbar(`Learner status updated to ${newStatus.replace('-', ' ').toLowerCase()}!`, { variant: "success" });
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -292,7 +347,7 @@ function LearnerManagement() {
       });
   };
 
-  const deleteLearner = (id) => {
+  const deleteLearner = (item) => {
     confirmAlert({
       title: "CONFIRM DELETION",
       message: "Are you sure you want to delete this learner?",
@@ -302,7 +357,7 @@ function LearnerManagement() {
           className: "bg-red-500",
           onClick: () => {
             dispatch(showLoading());
-            API.delete(`${LEARNER_ENDPOINTS.delete}${id}`)
+            API.delete(`${LEARNER_ENDPOINTS.delete}${item._id}`)
               .then(() => {
                 enqueueSnackbar("Learner deleted successfully!", { variant: "success" });
                 fetchUsers();

@@ -19,8 +19,6 @@ const EmployeeModal = ({ category, data, onClose }) => {
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.user.value);
 
-  console.log("currentUser :", currentUser)
-
   // This ref will store our input values without causing re-renders
   const inputValues = useRef({});
 

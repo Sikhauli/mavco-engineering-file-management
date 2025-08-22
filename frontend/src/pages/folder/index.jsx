@@ -186,7 +186,7 @@ function FolderPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
-      <div className="bg-gradient-to-r from-white to-gray-50 shadow-sm border-b border-gray-100">
+      <div className="bg-gradient-to-r from-white to-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between py-6 gap-4">
             {/* Back Button */}

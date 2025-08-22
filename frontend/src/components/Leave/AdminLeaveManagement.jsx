@@ -58,7 +58,6 @@ const AdminLeaveView = ({ currentUser, switchView }) => {
           setLeaveData(response.data);
           const calendarEvents = transformLeavesToEvents(response.data);
           setEvents(calendarEvents);
-          console.log("events :", response.data)
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -76,7 +75,6 @@ const AdminLeaveView = ({ currentUser, switchView }) => {
       API.get(USER_ENDPOINTS.get)
         .then((response) => {
           setEmployeeData(response.data.users || response.data || []);
-          console.log("users :", response.data)
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

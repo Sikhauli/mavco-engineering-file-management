@@ -96,11 +96,12 @@ const router = createBrowserRouter([
             index: true,
             element: <Files />,
           },
-          {
-            path: "folder/:id",
-            element: <Folder />,
-          },
+          
         ],
+      },
+      {
+        path: "folder/:id",
+        element: <Folder />,
       },
       {
         path: "payroll",
@@ -174,12 +175,10 @@ const router = createBrowserRouter([
           {
             path: "test",
             element: <Exam />,
-            children: [
-              {
-                path: ":id",
-                element: <LearnerTest />,
-              },
-            ]
+          },
+          {
+            path: "test/:id",
+            element: <LearnerTest />,
           },
           {
             path: "progress",

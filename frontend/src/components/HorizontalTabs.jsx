@@ -54,7 +54,7 @@ const HorizontalTabs = ({ tabs, activeTab, onTabChange, iconComponents }) => {
       initial={{ y: 0 }}
       animate={{ y: showTabs ? 0 : -100 }}
       transition={{ type: 'tween', duration: 0.3 }}
-      className="sticky top-0 z-30 bg-transparent"
+      className="sticky top-0 z-30 bg-gray-50"
     >
       <div className="main dark:text-white text-center font-inter flex justify-start py-4 px-2">
         <div className="relative inline-flex border border-green-500 p-1 rounded-xl overflow-hidden user-select-none">

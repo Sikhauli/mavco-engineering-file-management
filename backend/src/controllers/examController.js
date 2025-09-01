@@ -1,7 +1,8 @@
 const Exam = require('../models/exam');
 const Learners = require('../models/learner');
 const Result = require('../models/result');
-const { routeErrors, documentExists, asyncHandler } = require("../helpers/helper");
+const { routeErrors, documentExists, asyncHandler, isSuperAdmin } = require("../helpers/helper");
+const { USERS, ADMIN_PERMISSIONS } = require("../utils/constants");
 
 
 const createExam = asyncHandler(async (req, res) => {
@@ -20,16 +21,44 @@ const createExam = asyncHandler(async (req, res) => {
 });
 
 const getAllExams = asyncHandler(async (req, res) => {
-  const exams = await Exam.find()
+  const exams = await Exam.find().populate("results")
   res.json(exams);
 });
 
 const getExam = asyncHandler(async (req, res) => {
   const examExists = await documentExists(res, req.params.id, Exam);
-  if (!examExists) return;
+  if (!examExists) return res.status(404).json({ message: "Exam not found." });
 
-  const exam = await Exam.findById(req.params.id)
-  res.json(exam);
+  const isSuperAdmin = [
+    USERS.ADMIN, 
+    USERS.SUPER_ADMIN
+  ].includes(req.user.type);
+
+  if (isSuperAdmin) {
+    const exam = await Exam.findById(req.params.id)
+      .populate({
+        path: 'results',
+        populate: {
+          path: 'student',
+          model: 'Learner'
+        }
+      });
+
+    return res.json(exam);
+  } else {
+    // Non-admin: return exam with only *this student's* result
+    const exam = await Exam.findById(req.params.id).lean(); 
+
+    const studentResult = await Result.findOne({
+      test: req.params.id,
+      student: req.user._id
+    })
+
+    // Attach the specific student's result
+    exam.results = studentResult ? [studentResult] : [];
+
+    return res.json(exam);
+  }
 });
 
 const updateExam = asyncHandler(async (req, res) => {
@@ -43,6 +72,51 @@ const updateExam = asyncHandler(async (req, res) => {
 
   res.json(exam);
 });
+
+const submitResults = asyncHandler(async (req, res) => {
+
+  const { studentId, answers, score } = req.body;
+  const examId = req.params.id;
+
+  // Find the exam
+  const exam = await Exam.findById(examId);
+  if (!exam) {
+    return res.status(404).json({ message: 'Exam not found' });
+  }
+  
+  // Check if result already exists
+  const existingResult = await Result.findOne({
+    student: studentId,
+    test: examId
+  });
+  
+  if (existingResult) {
+    return res.status(400).json({ message: 'Exam already submitted' });
+  }
+  
+  // Create new result
+  const result = await Result.create({
+    student: studentId,
+    test: examId,
+    answers,
+    score,
+    status: 'completed' 
+  });
+  
+  // Update exam with a single result reference
+  await Exam.findByIdAndUpdate(
+    examId,
+    { 
+      $push: { results: result._id },
+      $inc: { completed: 1 },
+    },
+    { new: true }
+  );
+
+  res.status(201).json({
+    message: 'Exam submitted successfully',
+  });
+})
 
 const deleteExam = asyncHandler(async (req, res) => {
   const examExists = await documentExists(res, req.params.id, Exam);
@@ -136,7 +210,7 @@ const getCurrentYearTestsByTrade = asyncHandler(async (req, res) => {
       subject: student.tradeDescription,
       status: { $in: ['upcoming', 'completed'] },
       date: { $gte: yearStart, $lte: yearEnd }
-    }).sort({ date: 1 });
+    }).sort({ date: 1 }).populate("results")
 
     // Enhance with student scores
     const enhancedTests = await Promise.all(
@@ -169,6 +243,7 @@ module.exports = {
   addQuestion,
   updateQuestion,
   deleteQuestion,
-  getCurrentYearTestsByTrade
+  getCurrentYearTestsByTrade,
+  submitResults
 };
 

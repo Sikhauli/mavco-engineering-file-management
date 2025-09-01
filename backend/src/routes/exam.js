@@ -9,6 +9,7 @@ const {
   addQuestion,
   updateQuestion,
   deleteQuestion,
+  submitResults,
   getCurrentYearTestsByTrade
 } = require('../controllers/examController');
 
@@ -19,9 +20,10 @@ const {
 
 // Learner user routes
 router.get('/student-tests', userAuthentication, getCurrentYearTestsByTrade);
+router.post('/submit/:id', userAuthentication, submitResults)
+router.get('/:id', userAuthentication, getExam);
 
 // Admin routes
-router.get('/:id', adminAuthentication, getExam);
 router.get('/', adminAuthentication, getAllExams);
 router.post('/', adminAuthentication, createExam);
 router.patch('/:id', adminAuthentication, updateExam);

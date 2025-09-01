@@ -28,7 +28,7 @@ const {
 
   router.post(
     "/add",
-    adminAuthentication,
+    userAuthentication,
     addFolder
   );
   

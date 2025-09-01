@@ -17,7 +17,6 @@ const learnerSchema = new mongoose.Schema(
       type: String,
       lowercase: true,
       trim: true,
-      unique: [true, "Email already exists."],
       validate: [validator.isEmail, "Invalid email."],
     },
     phoneNumber: {
@@ -95,6 +94,10 @@ const learnerSchema = new mongoose.Schema(
       // unique: [true, "passport number already exists."], 
       trim: true
      },
+     loginAttempts: {
+      type: Number,
+      default: 0,
+    },
     dateOfBirth: { type: Date },
     citizenship: { type: String, trim: true },
     race: { type: String, trim: true },
@@ -110,7 +113,7 @@ const learnerSchema = new mongoose.Schema(
       uppercase: true,
       default: "PENDING",
       enum: {
-        values: ["ACTIVE", "PENDING", "BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"],
+        values: ["ACTIVE", "PENDING", "BLOCKED", "DROPPED-OUT", "COMPLETE"],
         message: "{VALUE} is an Invalid status.",
       },
     },

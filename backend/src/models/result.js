@@ -17,6 +17,15 @@ const ResultSchema = new mongoose.Schema({
     min: 0,
     max: 100
   },
+  status: {
+    type: String,
+    enum: ['draft', 'completed', 'upcoming'],
+  },
+  answers: {
+    type: Map,
+    of: String,
+    required: true
+  },  
   submittedAt: {
     type: Date,
     default: Date.now

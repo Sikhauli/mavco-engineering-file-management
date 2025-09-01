@@ -54,7 +54,7 @@ const EXCEL_HEADERS = [
   'Learner Name',
   'Learner Other Names',
   'Learner Surname',
-  // Column G (Learner Permanently Employed?) - SKIPPED
+  'Learner Permanently Employed?',
   'Learner ID number',
   'Learner Alternate ID / Passport number',
   'Date of Birth (Non SA Citizens)',
@@ -96,6 +96,24 @@ function formatDate(date, format = 'DD/MM/YYYY') {
   return moment(date).format(format);
 }
 
+const extractDobFromIdNumber = (idNumber) => {
+  if (!/^\d{13}$/.test(idNumber)) return null;
+
+  const yy = idNumber.slice(0, 2);
+  const mm = idNumber.slice(2, 4);
+  const dd = idNumber.slice(4, 6);
+
+  const year = parseInt(yy, 10);
+  const fullYear = year >= 0 && year <= 25 ? 2000 + year : 1900 + year; // Adjust range if needed
+  const month = parseInt(mm, 10) - 1; // JS months are 0-based
+  const day = parseInt(dd, 10);
+
+  const dob = new Date(fullYear, month, day);
+  if (isNaN(dob.getTime())) return null;
+
+  return dob;
+};
+
 const parseExcelAndSave = async (buffer, editorId) => {
   try {
     const workbook = xlsx.read(buffer, { type: 'buffer' });
@@ -107,8 +125,9 @@ const parseExcelAndSave = async (buffer, editorId) => {
     const duplicateIds = [];
     
     // First pass: collect all valid ID numbers from the file
+    // START FROM ROW 3 INSTEAD OF ROW 2 (skip the two header rows)
     const idNumbersInFile = [];
-    for (let i = 2; i < rawData.length; i++) {
+    for (let i = 3; i < rawData.length; i++) {
       const row = rawData[i];
       if (!row || row.length === 0) continue;
 
@@ -132,7 +151,8 @@ const parseExcelAndSave = async (buffer, editorId) => {
     const existingIds = new Set(existingLearners.map(learner => learner.idNumber));
 
     // Second pass: process only learners with unique IDs
-    for (let i = 2; i < rawData.length; i++) {
+    // START FROM ROW 3 INSTEAD OF ROW 2 (skip the two header rows)
+    for (let i = 3; i < rawData.length; i++) {
       const row = rawData[i];
       if (!row || row.length === 0) continue;
 
@@ -154,18 +174,19 @@ const parseExcelAndSave = async (buffer, editorId) => {
         if (field === 'idNumber') {
           const idStr = String(value).padStart(13, '0').trim();
           if (!/^\d{13}$/.test(idStr)) {
-            console.warn(`Invalid ID in row ${i+2}: ${idStr}`);
+            console.warn(`Invalid ID in row ${i + 1}: ${idStr}`); // Adjusted row number for display
             hasRequiredFields = false;
             continue;
           }
-          
+
           if (existingIds.has(idStr)) {
             duplicateIds.push(idStr);
             hasRequiredFields = false;
             continue;
           }
-          
+
           learner[field] = idStr;
+          learner.dateOfBirth = extractDobFromIdNumber(idStr);
           hasValidId = true;
         }
         else if (field === 'gender') {
@@ -173,11 +194,14 @@ const parseExcelAndSave = async (buffer, editorId) => {
           learner[field] = ['MALE', 'FEMALE'].includes(normalized) ? normalized : 'OTHER';
         }
         else if (field.match(/date/i)) {
-          let dateValue = new Date(value);
-          if (dateValue instanceof Date && !isNaN(dateValue.getTime())) {
-            learner[field] = dateValue;
+          let dateValue = moment(value, ['DD/MM/YYYY', 'D/M/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY', 'M/D/YYYY'], true);
+          if (dateValue.isValid()) {
+            learner[field] = dateValue.toDate();
+            if (field === 'dateOfBirth') {
+              console.log(`✅ Parsed DOB for row ${i + 1}: ${formatDate(dateValue.toDate())}`);
+            }
           } else {
-            console.warn(`Invalid date in row ${i+2}, field ${field}: ${value}`);
+            console.warn(`Invalid date in row ${i + 1}, field ${field}: ${value}`); // Adjusted row number
           }
         }
         else {
@@ -194,10 +218,10 @@ const parseExcelAndSave = async (buffer, editorId) => {
       await Learner.insertMany(learners);
     }
 
-    return { 
+    return {
       success: true,
       processed: learners.length,
-      skipped: rawData.length - 2 - learners.length,
+      skipped: rawData.length - 3 - learners.length, // Adjusted for 3 header rows
       duplicates: duplicateIds.length,
       duplicateIds: duplicateIds
     };
@@ -208,74 +232,6 @@ const parseExcelAndSave = async (buffer, editorId) => {
   }
 };
 
-// Process Excel import
-// const parseExcelAndSave = async (buffer, editorId) => {
-//   try {
-//     const workbook = xlsx.read(buffer, { type: 'buffer' });
-//     const sheetName = workbook.SheetNames[0];
-//     const sheet = workbook.Sheets[sheetName];
-//     const rawData = xlsx.utils.sheet_to_json(sheet, { header: 1, defval: null });
-
-//     const learners = [];
-//     for (let i = 2; i < rawData.length; i++) {
-//       const row = rawData[i];
-//       if (!row || row.length === 0) continue;
-
-//       const learner = { editor: editorId };
-
-//       for (const [index, field] of Object.entries(COLUMN_MAPPING)) {
-//         const colIndex = parseInt(index);
-//         const value = row[colIndex];
-
-//         if (value === null || value === undefined || value === '') continue;
-
-//         if (field === 'idNumber') {
-//           const idStr = String(value).padStart(13, '0').trim();
-//           if (!/^\d{13}$/.test(idStr)) {
-//             console.warn(`Invalid ID in row ${i+2}: ${idStr}`);
-//             continue;
-//           }
-//           learner[field] = idStr;
-//         }
-//         else if (field === 'gender') {
-//           const normalized = String(value).toUpperCase().trim();
-//           learner[field] = ['MALE', 'FEMALE'].includes(normalized) ? normalized : 'OTHER';
-//         }
-//         else if (field.match(/date/i)) {
-//           let dateValue = new Date(value);
-//           if (dateValue instanceof Date && !isNaN(dateValue.getTime())) {
-//             learner[field] = dateValue;
-//           } else {
-//             console.warn(`Invalid date in row ${i+2}, field ${field}: ${value}`);
-//           }
-//         }
-//         else {
-//           learner[field] = String(value).trim();
-//         }
-//       }
-
-//       if (learner.learnerName && learner.surname && learner.idNumber) {
-//         learners.push(learner);
-//       }
-//     }
-
-//     if (learners.length > 0) {
-//       await Learner.insertMany(learners);
-//     }
-
-//     return { 
-//       success: true,
-//       processed: learners.length,
-//       skipped: rawData.length - 2 - learners.length 
-//     };
-
-//   } catch (error) {
-//     console.error('Excel processing failed:', error);
-//     throw error;
-//   }
-// };
-
-// Generate Excel export with exact formatting
 const generateExcelFromLearners = async () => {
   try {
     const learners = await Learner.find().lean();
@@ -284,15 +240,18 @@ const generateExcelFromLearners = async () => {
       throw new Error('No learners found');
     }
 
-    // Prepare the data rows with merged header
+    // Prepare header rows (matching the original file structure)
     const rows = [
-      ['OUTCOME 4.2.2.: 10,000 ARTISANS PER YEAR QUALIFY WITH RELEVANT SKILLS AND FIND EMPLOYMENT'],
-      [], // Empty row for spacing
-      EXCEL_HEADERS
+      ['OUTCOME 4.2.2.:  10,000 ARTISANS PER YEAR QUALIFY WITH RELEVANT SKILLS AND FIND EMPLOYMENT'],
+      [], // Empty spacer row
+      EXCEL_HEADERS // Actual headers
     ];
 
     // Add learner data
     learners.forEach(learner => {
+      const dob = learner.dateOfBirth
+                  ? learner.dateOfBirth
+                  : (learner.idNumber ? extractDobFromIdNumber(learner.idNumber) : null);
       const row = [
         learner.ofoCode || '',
         learner.tradeDescription || '',
@@ -300,11 +259,11 @@ const generateExcelFromLearners = async () => {
         learner.learnerName || '',
         learner.otherNames || '',
         learner.surname || '',
-        '', // Empty for Learner Permanently Employed? (Column G)
+        'No',
         learner.idNumber || '',
         learner.passportNumber || '',
-        learner.dateOfBirth ? formatDate(learner.dateOfBirth) : '',
-        learner.citizenship === 'SA' ? 'Yes' : 'No',
+        dob ? formatDate(dob, 'YYYY-MM-DD') : '', // Match the format in your file
+        learner.citizenship,
         learner.race || '',
         learner.gender ? learner.gender.charAt(0).toUpperCase() + learner.gender.slice(1).toLowerCase() : '',
         learner.pwd || 'None',
@@ -316,12 +275,12 @@ const generateExcelFromLearners = async () => {
         learner.practicalAccreditation || '07-QCTO/SDP100223091732',
         learner.leadEmployer || 'Mavco Engineering',
         learner.employerApprovalNumber || '',
-        learner.agreementRegistrationDate ? formatDate(learner.agreementRegistrationDate) : '',
-        learner.agreementCancelationDate ? formatDate(learner.agreementCancelationDate) : '',
+        learner.agreementRegistrationDate ? formatDate(learner.agreementRegistrationDate, 'DD/MM/YYYY') : '',
+        learner.agreementCancelationDate ? formatDate(learner.agreementCancelationDate, 'DD/MM/YYYY') : '',
         learner.cancelationReason || '',
-        learner.agreementCompletionDate ? formatDate(learner.agreementCompletionDate) : '',
+        learner.agreementCompletionDate ? formatDate(learner.agreementCompletionDate, 'DD/MM/YYYY') : '',
         learner.tradeTestStages || '',
-        learner.tradeTestDate ? formatDate(learner.tradeTestDate) : '',
+        learner.tradeTestDate ? formatDate(learner.tradeTestDate, 'DD/MM/YYYY') : '',
         learner.notYetCompetentReason || '',
         learner.tradeTestCentre || '',
         learner.tradeTestAccreditation || '',
@@ -331,8 +290,8 @@ const generateExcelFromLearners = async () => {
         learner.moderatorName || '',
         learner.moderatorSurname || '',
         learner.moderatorID || '',
-        learner.competentDate ? formatDate(learner.competentDate) : '',
-        learner.certificationDate ? formatDate(learner.certificationDate) : '',
+        learner.competentDate ? formatDate(learner.competentDate, 'DD/MM/YYYY') : '',
+        learner.certificationDate ? formatDate(learner.certificationDate, 'DD/MM/YYYY') : '',
         learner.certificationNumber || ''
       ];
       rows.push(row);
@@ -340,70 +299,30 @@ const generateExcelFromLearners = async () => {
 
     // Create worksheet
     const worksheet = xlsx.utils.aoa_to_sheet(rows);
-    
-    // Set column widths to match the original document
-    worksheet['!cols'] = [
-      { width: 10 },  // A: OFO Code
-      { width: 25 },  // B: Artisan Trade Description
-      { width: 40 },  // C: Does the programme address...
-      { width: 15 },  // D: Learner Name
-      { width: 20 },  // E: Learner Other Names
-      { width: 20 },  // F: Learner Surname
-      { width: 15 },  // G: Learner Permanently Employed?
-      { width: 20 },  // H: Learner ID number
-      { width: 25 },  // I: Learner Alternate ID
-      { width: 20 },  // J: Date of Birth
-      { width: 15 },  // K: SA/Non SA Citizen
-      { width: 10 },  // L: Race
-      { width: 10 },  // M: Gender
-      { width: 10 },  // N: PWD
-      { width: 20 },  // O: Learner Municipality
-      { width: 25 },  // P: SETA
-      { width: 35 },  // Q: Knowledge Provider
-      { width: 30 },  // R: Knowledge Accreditation
-      { width: 35 },  // S: Practical Provider
-      { width: 30 },  // T: Practical Accreditation
-      { width: 20 },  // U: Lead Employer
-      { width: 25 },  // V: Employer Approval Number
-      { width: 25 },  // W: Agreement Registration Date
-      { width: 25 },  // X: Agreement Cancelation Date
-      { width: 25 },  // Y: Cancelation Reason
-      { width: 25 },  // Z: Agreement Completion Date
-      { width: 20 },  // AA: Trade Test Stages
-      { width: 20 },  // AB: Trade Test Date
-      { width: 25 },  // AC: Not Yet Competent Reason
-      { width: 20 },  // AD: Trade Test Centre
-      { width: 25 },  // AE: Trade Test Accreditation
-      { width: 20 },  // AF: Assessor Name
-      { width: 20 },  // AG: Assessor Surname
-      { width: 20 },  // AH: Assessor ID
-      { width: 20 },  // AI: Moderator Name
-      { width: 20 },  // AJ: Moderator Surname
-      { width: 20 },  // AK: Moderator ID
-      { width: 25 },  // AL: Competent Date
-      { width: 20 },  // AM: Certification Date
-      { width: 20 }   // AN: Certification Number
-    ];
 
-    // Merge the outcome header cell (A1:AN1)
-    worksheet['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: EXCEL_HEADERS.length - 1 } }
+    // Set column widths (optional)
+    worksheet['!cols'] = [
+      { width: 10 }, { width: 20 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 },
+      { width: 10 }, { width: 15 }, { width: 15 }, { width: 20 }, { width: 15 }, { width: 10 },
+      { width: 10 }, { width: 10 }, { width: 15 }, { width: 10 }, { width: 20 }, { width: 25 },
+      { width: 20 }, { width: 25 }, { width: 20 }, { width: 20 }, { width: 20 }, { width: 20 },
+      { width: 20 }, { width: 20 }, { width: 15 }, { width: 15 }, { width: 20 }, { width: 20 },
+      { width: 25 }, { width: 20 }, { width: 20 }, { width: 20 }, { width: 25 }, { width: 20 },
+      { width: 25 }, { width: 20 }, { width: 20 }, { width: 20 }
     ];
 
     const workbook = {
-      SheetNames: ['ARTISAN ENT'],
+      SheetNames: ['O-COME 4.2.2  ARTISAN ENT'], // Match the sheet name in your file
       Sheets: {
-        'ARTISAN ENT': worksheet
+        'O-COME 4.2.2  ARTISAN ENT': worksheet
       }
     };
 
-    // Generate Excel buffer
     const buffer = xlsx.write(workbook, {
       bookType: 'xlsx',
       type: 'buffer'
     });
 
-    // Save debug file
     fs.writeFileSync('debug_output.xlsx', buffer);
 
     return {

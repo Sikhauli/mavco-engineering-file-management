@@ -50,6 +50,14 @@ const examSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  completed: {
+    type: Number,
+    default: 0
+  },
+  results: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Result'
+  }],
   // Assessor & Moderator fields
   assessorName: {
     type: String,

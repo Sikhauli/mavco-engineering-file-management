@@ -263,6 +263,14 @@ const login = async (req, res) => {
           `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
         );
 
+    //Check if dropped out
+    if (user?.status === "DROPPED-OUT")
+    return res
+      .status(403)
+      .send(
+        `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
+      );
+
     //Check Password
     const validpassword = await bcrypt.compare(
       req.body.password,
@@ -291,7 +299,7 @@ const login = async (req, res) => {
     }
 
     //reset login atempts
-    if (user?.loginAttempts !== 0)  accessAttempts(user?._id, 0);
+    if (user?.loginAttempts !== 0) accessAttempts(user?._id, 0);
 
     if (!learner && user.status === "PENDING"){
       user = await User.findByIdAndUpdate(

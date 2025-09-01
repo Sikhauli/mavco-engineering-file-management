@@ -114,9 +114,7 @@ const isSuperAdmin = async (req, res) => {
 
     if (
       decoded.type !== USERS.ADMIN &&
-      decoded.type !== USERS.DRIVER &&
-      decoded.type !== USERS.MANAGER &&
-      decoded.type !== USERS.MANAGER
+      decoded.type !== USERS.SUPER_ADMIN
     )
       return res.status(403).send("Access denied.");
 

@@ -23,7 +23,6 @@ const adminAuthentication = (req, res, next) => {
   }
 };
 
-
 const userAuthentication = (req, res, next) => {
   try {
     const { TAST } = req.cookies;

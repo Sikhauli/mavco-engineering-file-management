@@ -94,13 +94,10 @@ useEffect(() => {
     fetchTests();
   }, [currentUser]);
 
-
-
   return (
 
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 p-4 text-[11px] text-gray-700">
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
         <header className="mb-6 pt-4">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
@@ -111,7 +108,6 @@ useEffect(() => {
             </div>
             <div className="flex items-center gap-3 bg-white rounded-xl p-3 shadow border border-gray-200">
               <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center text-white">
-                {/* Replace with your icon component */}
                 <FiUser size={16} />
               </div>
               <div>
@@ -126,7 +122,6 @@ useEffect(() => {
           </div>
         </header>
 
-        {/* Stats Overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Tests Taken', value: completedTests.length, icon: <FiBook className="text-blue-600 text-sm" />, bg: 'bg-blue-100', color: 'text-blue-600' },
@@ -148,11 +143,8 @@ useEffect(() => {
           ))}
         </div>
 
-        {/* Main Content */}
         <div className="flex flex-col lg:flex-row gap-5">
-          {/* Left: Test Performance & Upcoming */}
           <div className="lg:w-2/3 space-y-5">
-            {/* Test Performance */}
             <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-semibold text-gray-800 flex items-center">

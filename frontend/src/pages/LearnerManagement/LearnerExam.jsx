@@ -30,26 +30,52 @@ const StudentExamInterface = () => {
 
   // Timer logic
   useEffect(() => {
-    if (!submitted && !timeUp && examDetails.duration > 0) {
+    if (
+      !submitted &&
+      !timeUp &&
+      examDetails.duration > 0 &&
+      examDetails.date &&
+      examDetails.time
+    ) {
+      const [hours, minutes] = examDetails.time.split(':').map(Number);
+      const dateOnly = new Date(examDetails.date); // Just get the Y/M/D
+  
+      // Combine date and time in local time (SAST)
+      const startTime = new Date(
+        dateOnly.getFullYear(),
+        dateOnly.getMonth(),
+        dateOnly.getDate(),
+        hours,
+        minutes,
+        0,
+        0
+      ).getTime(); // this is in **local time** (SAST if system is SAST)
+  
       const examDurationMs = examDetails.duration * 60 * 1000;
-      const startTime = Date.now();
       const endTime = startTime + examDurationMs;
-
+  
       const interval = setInterval(() => {
-        const remaining = Math.max(0, endTime - Date.now());
+        const now = Date.now(); 
+        const remaining = Math.max(0, endTime - now);
         setTimer(remaining);
-
+  
         if (remaining <= 0) {
           clearInterval(interval);
           setTimeUp(true);
           handleSubmitExam();
         }
       }, 1000);
-
+  
       return () => clearInterval(interval);
     }
-  }, [submitted, examDetails.duration]);
-
+  }, [
+    submitted,
+    timeUp,
+    examDetails.date,
+    examDetails.time,
+    examDetails.duration
+  ]);
+  
   // Save answers periodically
   useEffect(() => {
     if (!submitted && Object.keys(selectedAnswers).length > 0) {
@@ -81,12 +107,7 @@ const StudentExamInterface = () => {
     try {
       dispatch(showLoading());
       const response = await API.get(`${EXAM_ENDPOINTS.get}${id}`);
-      setExamDetails({
-        title: response.data.title,
-        description: response.data.description,
-        duration: response.data.duration,
-        passingScore: response.data.passingScore
-      });
+      setExamDetails(response.data);
       setQuestions(response.data.questions);
       const userResult = response.data.results?.find(result => result.student === currentUser._id);
       const status = userResult?.status
@@ -100,7 +121,7 @@ const StudentExamInterface = () => {
       dispatch(hideLoading());
     }
   };
-
+  
   useEffect(() => {
     if (currentUser) {
       fetchExam();

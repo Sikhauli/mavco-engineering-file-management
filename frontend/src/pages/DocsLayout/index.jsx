@@ -25,8 +25,16 @@ import {
   FiMail,
   FiChevronDown, 
   FiLogOut, 
-  FiChevronRight
+  FiChevronRight,
+  FiShield,
+  FiUsers,
+  FiDollarSign,
+  FiBriefcase,
+  FiTrendingUp
 } from "react-icons/fi";
+import {
+  PiGraduationCapLight
+} from "react-icons/pi"
 import { FaUser } from "react-icons/fa";
 
 import Icon from "../../assets/mavco_new_dark.png";
@@ -41,8 +49,6 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
-
-  // const menuItems = menuItemsByRole[currentUser?.type?.toLowerCase()] || [];
 
   const rawRole = currentUser?.type?.toLowerCase();
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
@@ -82,7 +88,11 @@ export default function Dashboard() {
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
-          if (error?.response?.status === 401 || error?.response?.status === 402 || error?.response?.status === 403) {
+          if (
+            error?.response?.status === 401 ||
+            error?.response?.status === 402 ||
+            error?.response?.status === 403
+          ) {
             navigate("/auth/signin");
           }
         })
@@ -254,18 +264,18 @@ export default function Dashboard() {
             <div className="flex items-center space-x-4">
               <h1 className="text-xl font-semibold text-gray-800 flex items-center">
                 <span className="text-green-600 mr-2">
-                  {currentUser?.type === 'admin' && <FiShield className="inline" />}
-                  {currentUser?.type === 'learner' && <PiGraduationCapLight className="inline" />}
-                  {currentUser?.type === 'hr' && <FiUsers className="inline" />}
-                  {currentUser?.type === 'finance' && <FiDollarSign className="inline" />}
-                  {currentUser?.type === 'employee' && <FiBriefcase className="inline" />}
+                  {rawRole === 'admin' && <FiShield className="inline" />}
+                  {rawRole === 'learner' && <PiGraduationCapLight className="inline" />}
+                  {rawRole === 'hr' && <FiUsers className="inline" />}
+                  {rawRole === 'finance' && <FiDollarSign className="inline" />}
+                  {rawRole === 'employee' && <FiBriefcase className="inline" />}
                 </span>
                 {findActiveItem(location.pathname)?.label || ''}
               </h1>
               
               {/* Quick Actions based on user type */}
               <div className="hidden md:flex items-center space-x-2">
-                {currentUser?.type === 'admin' && (
+                {rawRole === 'admin' && (
                   <>
                     <button 
                       onClick={() => navigate('/quick-add')}
@@ -282,9 +292,9 @@ export default function Dashboard() {
                   </>
                 )}
                 
-                {currentUser?.type === 'learner' && (
+                {rawRole === 'learner' && (
                   <button 
-                    onClick={() => navigate('/my-progress')}
+                    onClick={() => navigate('/students/progress')}
                     className="px-3 py-1 text-xs bg-purple-100 text-purple-700 rounded-full hover:bg-purple-200 transition-colors flex items-center"
                   >
                     <FiTrendingUp className="mr-1" /> My Progress
@@ -339,7 +349,7 @@ export default function Dashboard() {
           </div>
 
           {/* Secondary Navigation - for admin only */}
-          {currentUser?.type === 'admin' && (
+          {rawRole === 'admin' && (
             <div className="bg-gray-50 px-6 py-2 border-t border-gray-100">
               <div className="flex items-center space-x-4 overflow-x-auto hide-scrollbar">
                 <button 

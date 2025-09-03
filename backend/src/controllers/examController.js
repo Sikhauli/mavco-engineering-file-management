@@ -77,7 +77,7 @@ const submitResults = asyncHandler(async (req, res) => {
 
   const { studentId, answers, score } = req.body;
   const examId = req.params.id;
-
+ 
   // Find the exam
   const exam = await Exam.findById(examId);
   if (!exam) {
@@ -122,7 +122,7 @@ const deleteExam = asyncHandler(async (req, res) => {
   const examExists = await documentExists(res, req.params.id, Exam);
   if (!examExists) return;
 
-  await Exam.findByIdAndDelete(req.params.id);
+  await Exam.findOneAndDelete({ _id: req.params.id });
 
   res.json({ success: true, data: {} });
 });

@@ -81,7 +81,6 @@ const StudentTestView = () => {
             // Get the current user's result from the results array
             const userResult = test.results?.find(result => result.student === currentUser._id);
             const status = userResult?.status || test.status;
-            console.log("userResult :", test)
             return (
               <div 
                 key={test._id}

@@ -49,16 +49,15 @@ const menuItems = {
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
       subItems: [
-        { path: "/documents/files", label: "All Documents" },
         { path: "/documents/templates", label: "Templates" },
-        { path: "/documents/archives", label: "Archives" }
       ]
     },
     { 
       path: "/learners", 
       label: "Learners", 
       icon: <PiGraduationCapLight className="w-5 h-5" />,
-      badge: 'new',
+      badge: "updated",
+      // badge: 'new',
       // count: 24 // Example notification count
       subItems: [
         { path: "/learners/test", label: "Test Management" },
@@ -78,12 +77,14 @@ const menuItems = {
     { 
       path: "/hr", 
       label: "HR Portal", 
-      icon: <MdOutlineWorkOutline className="w-5 h-5" />
+      icon: <MdOutlineWorkOutline className="w-5 h-5" />,
+      badge: "incoming"
     },
     { 
       path: "/reports", 
       label: "Analytics", 
-      icon: <TbReportAnalytics className="w-5 h-5" />
+      icon: <TbReportAnalytics className="w-5 h-5" />,
+      badge: "incoming"
     },
     { 
       path: "/settings", 
@@ -102,19 +103,20 @@ const menuItems = {
       path: "/students/test", 
       label: "Test", 
       icon: <FiBook className="w-5 h-5" />,
-      // badge: "active"
+      badge: "updated"
     },
     { 
       path: "/students/progress", 
       label: "My Progress", 
       icon: <FiBarChart2 className="w-5 h-5" />,
-      count: 3
+      badge: "updated"
+      // count: 3
     },
-    { 
-      path: "/students/certificates", 
-      label: "Certificates", 
-      icon: <TbCertificate className="w-5 h-5" />
-    },
+    // { 
+    //   path: "/students/certificates", 
+    //   label: "Certificates", 
+    //   icon: <TbCertificate className="w-5 h-5" />
+    // },
     { 
       path: "/students/messages", 
       label: "Messages", 
@@ -132,6 +134,14 @@ const menuItems = {
       path: "/hr-dashboard", 
       label: "HR Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
+    },
+    { 
+      path: "/documents", 
+      label: "Document Center", 
+      icon: <FiFileText className="w-5 h-5" />,
+      subItems: [
+        { path: "/documents/templates", label: "Templates" },
+      ]
     },
     { 
       path: "/employees", 
@@ -166,6 +176,14 @@ const menuItems = {
       icon: <RiDashboardLine className="w-5 h-5" />
     },
     { 
+      path: "/documents", 
+      label: "Document Center", 
+      icon: <FiFileText className="w-5 h-5" />,
+      subItems: [
+        { path: "/documents/templates", label: "Templates" },
+      ]
+    },
+    { 
       path: "/payroll", 
       label: "Payroll Processing", 
       icon: <MdOutlinePayments className="w-5 h-5" />,
@@ -192,6 +210,14 @@ const menuItems = {
       path: "/employee/dashboard", 
       label: "My Workspace", 
       icon: <FiHome className="w-5 h-5" />
+    },
+    { 
+      path: "/documents", 
+      label: "Document Center", 
+      icon: <FiFileText className="w-5 h-5" />,
+      subItems: [
+        { path: "/documents/templates", label: "Templates" },
+      ]
     },
     { 
       path: "employee/profile", 
@@ -223,7 +249,8 @@ export const menuFeatures = {
     primary: { color: "bg-blue-500", text: "text-white" },
     new: { color: "bg-green-500", text: "text-white" },
     active: { color: "bg-purple-500", text: "text-white" },
-    updated: { color: "bg-yellow-500", text: "text-gray-800" }
+    updated: { color: "bg-yellow-500", text: "text-gray-800" },
+    incoming: { color: "bg-red-500", text: "text-gray-800" }
   },
   icons: {
     sizes: {

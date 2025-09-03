@@ -130,7 +130,6 @@ const router = createBrowserRouter([
           },
         ],
       },
-
       // Learner routes
       {
         path: "learners",
@@ -196,6 +195,26 @@ const router = createBrowserRouter([
             path: "settings",
             element: <StudentSettings />,
           },
+        ],
+      },
+
+      // Employee routes
+      {
+        path: "employee",
+        children: [
+          {
+            index: true,
+            element: <Learners />,
+          },
+          {
+            path: "tasks",
+            element: <AddLearners />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
         ],
       },
     ],

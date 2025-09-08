@@ -676,7 +676,7 @@ const EmployeesTab = () => {
                   <td className="py-2 whitespace-nowrap text-right text-xs font-medium">
                     <div className="flex items-center justify-end">
                       <button
-                        onClick={() => navigate(`/employee/${employee._id}`)}
+                        onClick={() => navigate(`/employees/${employee._id}`)}
                         className="text-indigo-600 hover:text-indigo-900 rounded hover:bg-indigo-50 transition-colors"
                         title="View Details"
                       >

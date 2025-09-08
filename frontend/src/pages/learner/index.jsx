@@ -28,7 +28,7 @@ import {
 } from "../../helpers/constants";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 
-const StatCard = ({ description, total, icon, color = "green", onClick }) => {
+const StatCard = ({ description, total, icon, color = "green", onClick, statusFilter, isActive }) => {
   const colors = {
     green: {
       bg: "bg-green-50",
@@ -76,13 +76,14 @@ const StatCard = ({ description, total, icon, color = "green", onClick }) => {
 
   return (
     <div 
-      onClick={onClick || (() => {})}
+      onClick={() => onClick?.(statusFilter)}
       className={`
         p-5 rounded-xl border ${colorScheme.border} ${colorScheme.bg} 
         transition-all duration-300 cursor-pointer 
         ${colorScheme.hover} ${colorScheme.hoverBorder}
         hover:shadow-md hover:-translate-y-1
         flex flex-col justify-between h-full
+        ${isActive ? "ring-2 ring-green-500" : ""}
       `}
     >
       <div className="flex justify-between items-start">
@@ -113,6 +114,7 @@ function LearnerManagement() {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState(null);
 
   // Hooks
   const navigate = useNavigate();
@@ -130,25 +132,29 @@ function LearnerManagement() {
       total: 0,
       description: "Total Learners",
       icon: <FiUsers />,
-      color: "green"
+      color: "green",
+      statusFilter: null
     },
     {
       total: 0,
       description: "Active Learners",
       icon: <FiUserCheck />,
-      color: "blue"
+      color: "blue",
+      statusFilter: "ACTIVE"
     },
     {
       total: 0,
       description: "Complete Learners",
       icon: <FiAward />,
-      color: "purple"
+      color: "purple",
+      statusFilter: "COMPLETE"
     },
     {
       total: 0,
       description: "Dropped Out Learners",
       icon: <FiUserMinus />,
-      color: "red"
+      color: "red",
+      statusFilter: "DROPPED-OUT"
     },
   ]);
 
@@ -252,33 +258,6 @@ function LearnerManagement() {
         );
       }
     },
-  //   { 
-  //     key: 'status', 
-  //     label: 'Status', 
-  //     sortable: true,
-  //     render: (item) => {
-  //       const statusColors = {
-  //         ACTIVE: 'bg-green-100 text-green-800',
-  //         PENDING: 'bg-amber-100 text-amber-800',
-  //         INACTIVE: 'bg-gray-100 text-gray-800',
-  //         COMPLETE: 'bg-green-500 text-gray-400',
-  //         DROPOUT: 'bg-red-100 text-red-800'
-  //       };
-        
-  //       return (
-  //         <div>
-  //           <span className={`px-2.5 py-1 inline-flex text-xs leading-4 font-semibold rounded-full capitalize ${statusColors[item.status] || 'bg-gray-100 text-gray-800'}`}>
-  //             {item.status.toLowerCase()}
-  //           </span>
-  //           {item.agreementCompletionDate && (
-  //             <div className="text-xs text-gray-500 mt-1">
-  //               Ends: {new Date(item.agreementCompletionDate).toLocaleDateString()}
-  //             </div>
-  //           )}
-  //         </div>
-  //       );
-  //     }
-  //   },
   ];
 
   const rowActions = [
@@ -429,6 +408,16 @@ function LearnerManagement() {
     }
   };
 
+  const handleCardClick = (statusFilter) => {
+    setSelectedStatus(statusFilter);
+    if (!statusFilter) {
+      setFilteredData(usersData);
+    } else {
+      const filtered = usersData.filter(user => user.status === statusFilter);
+      setFilteredData(filtered);
+    }
+  };
+
   // Effects
   useEffect(() => {
     fetchUsers();
@@ -456,7 +445,12 @@ function LearnerManagement() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-8">
           {stats.map((data, i) => (
-            <StatCard key={i} {...data} />
+            <StatCard 
+              key={i} 
+              {...data}
+              onClick={handleCardClick} 
+              isActive={selectedStatus === data.statusFilter}
+            />
           ))}
         </div>
 
@@ -557,3 +551,8 @@ function LearnerManagement() {
 }
 
 export default LearnerManagement;
+
+
+
+
+

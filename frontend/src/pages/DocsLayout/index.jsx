@@ -35,7 +35,7 @@ import {
 import {
   PiGraduationCapLight
 } from "react-icons/pi"
-import { FaUser } from "react-icons/fa";
+import { FaUser, FaMoneyCheck } from "react-icons/fa";
 
 import Icon from "../../assets/mavco_new_dark.png";
 // import Icon from "../../assets/bizpilot_logo.png";
@@ -211,8 +211,8 @@ export default function Dashboard() {
                               : 'text-white/60 hover:bg-white/5 hover:text-white'
                           }`}
                         >
-                          <span className="text-sm text-white cursor-pointer capitalize font-medium">
-                            {subItem.label}
+                          <span className="flex items-center justify-between gap-2 text-sm text-white cursor-pointer capitalize font-medium">
+                          {subItem?.icon}{subItem.label}
                           </span>
                         </div>
                       ))}
@@ -262,129 +262,34 @@ export default function Dashboard() {
           <div className="flex justify-between items-center px-6 py-3">
             {/* Breadcrumbs and Title */}
             <div className="flex items-center space-x-4">
-              <h1 className="text-xl font-semibold text-gray-800 flex items-center">
-                <span className="text-green-600 mr-2">
-                  {rawRole === 'admin' && <FiShield className="inline" />}
-                  {rawRole === 'learner' && <PiGraduationCapLight className="inline" />}
-                  {rawRole === 'hr' && <FiUsers className="inline" />}
-                  {rawRole === 'finance' && <FiDollarSign className="inline" />}
-                  {rawRole === 'employee' && <FiBriefcase className="inline" />}
-                </span>
-                {findActiveItem(location.pathname)?.label || ''}
-              </h1>
-              
-              {/* Quick Actions based on user type */}
-              <div className="hidden md:flex items-center space-x-2">
-                {rawRole === 'admin' && (
-                  <>
-                    <button 
-                      onClick={() => navigate('/quick-add')}
-                      className="px-3 py-1 text-xs bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center"
-                    >
-                      <FiPlus className="mr-1" /> Add New
-                    </button>
-                    <button 
-                      onClick={() => navigate('/reports')}
-                      className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 transition-colors flex items-center"
-                    >
-                      <FiBarChart2 className="mr-1" /> Reports
-                    </button>
-                  </>
-                )}
-                
-                {rawRole === 'learner' && (
-                  <button 
-                    onClick={() => navigate('/students/progress')}
-                    className="px-3 py-1 text-xs bg-purple-100 text-purple-700 rounded-full hover:bg-purple-200 transition-colors flex items-center"
-                  >
-                    <FiTrendingUp className="mr-1" /> My Progress
-                  </button>
-                )}
-              </div>
+              <div>
+                <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
+                  <span className='mt-2'> {findActiveItem(location.pathname)?.label || ''} </span>
+                </h1>
+                <p className="text-sm text-gray-500 mt-1 capitalize">Welcome back, {` `} 
+                  {isLearner(currentUser) ? ( 
+                    `${currentUser?.learnerName} ${currentUser?.surname}`
+                  ) : (
+                    `${currentUser?.firstName} ${currentUser?.lastName}` || <FaUser />
+                  )}
+                </p>
+              </div> 
             </div>
-
-            {/* User Controls */}
-            <div className="flex items-center space-x-4">
-              {/* Notifications */}
-              <div className="relative">
-                <button className="p-2 rounded-full hover:bg-gray-100 relative">
-                  <FiBell className="text-gray-600" />
-                  <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
-                </button>
+            <div className="flex items-center space-x-3 mt-3 sm:mt-0">
+              <div className="hidden md:block text-right">
+                <p className="text-[11px] text-gray-500">Today is</p>
+                <p className="text-xs font-medium text-gray-800">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
               </div>
-
-              {/* Messages */}
-              <div className="relative hidden md:block">
-                <button className="p-2 rounded-full hover:bg-gray-100 relative">
-                  <FiMail className="text-gray-600" />
-                  <span className="absolute top-0 right-0 w-2 h-2 bg-blue-500 rounded-full"></span>
-                </button>
-              </div>
-
-              {/* User Profile Dropdown */}
-              <DropdownMenu>
-                <div className="flex items-center space-x-2 cursor-pointer group">
-                  <div className="relative">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center text-white">
-                      {isLearner(currentUser) ? 
-                        `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}` : 
-                        `${currentUser?.firstName?.charAt(0)}${currentUser?.lastName?.charAt(0)}`}
-                    </div>
-                    <div className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white ${
-                      currentUser?.status === 'active' ? 'bg-green-500' : 'bg-gray-400'
-                    }`}></div>
-                  </div>
-                  <div className="hidden md:block">
-                    <p className="text-sm font-medium text-gray-700 group-hover:text-green-600 transition-colors">
-                      {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
-                    </p>
-                    <p className="text-xs text-gray-500 capitalize">
-                      {currentUser?.type?.toLowerCase()}
-                    </p>
-                  </div>
-                  <FiChevronDown className="hidden md:block text-gray-500 group-hover:text-green-600 transition-colors" />
-                </div>
-              </DropdownMenu>
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                <FiBell size={14} className="text-gray-600" />
+              </button>
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                <FiMail size={14} className="text-gray-600" />
+              </button>
             </div>
           </div>
 
-          {/* Secondary Navigation - for admin only */}
-          {rawRole === 'admin' && (
-            <div className="bg-gray-50 px-6 py-2 border-t border-gray-100">
-              <div className="flex items-center space-x-4 overflow-x-auto hide-scrollbar">
-                <button 
-                  onClick={() => navigate('/dashboard')}
-                  className={`px-3 py-1 text-xs rounded-full whitespace-nowrap ${
-                    location.pathname === '/dashboard' ? 
-                    'bg-green-600 text-white' : 
-                    'bg-white text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  Overview
-                </button>
-                <button 
-                  onClick={() => navigate('/analytics')}
-                  className={`px-3 py-1 text-xs rounded-full whitespace-nowrap ${
-                    location.pathname === '/analytics' ? 
-                    'bg-green-600 text-white' : 
-                    'bg-white text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  Analytics
-                </button>
-                <button 
-                  onClick={() => navigate('/settings')}
-                  className={`px-3 py-1 text-xs rounded-full whitespace-nowrap ${
-                    location.pathname === '/settings' ? 
-                    'bg-green-600 text-white' : 
-                    'bg-white text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  Settings
-                </button>
-              </div>
-            </div>
-          )}
+    
         </header>
         {/* Content */}
         <main className="flex-1 overflow-y-auto">

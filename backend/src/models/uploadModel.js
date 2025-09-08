@@ -10,15 +10,24 @@ const uploadSchema = new mongoose.Schema(
         type: String, 
         required: true 
     },
+    name: {
+      type: String,
+    },
+    type:{
+      type: String,
+    },
     status: {
         type: String,
         trim: true,
         uppercase: true,
         default: "OPEN",
         enum: {
-          values: ["OPEN", "CLOSED"],
+          values: ["OPEN", "CLOSED", "APPROVED", "REJECTED", "PENDING"],
           message: "{VALUE} is an Invalid status.",
         },
+    },
+    size: {
+      type: String, 
     },
     users: [{
         type: mongoose.Schema.Types.ObjectId,

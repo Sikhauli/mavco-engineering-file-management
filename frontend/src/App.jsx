@@ -24,12 +24,18 @@ import Learners from "./pages/learner"
 import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
-import Dashboard from "./pages/dashboard";
 import Payroll from './pages/Payroll' 
 import InitiateLearners from './pages/auth/initiateLearners'
+import DocumentManager from './pages/EmployeeManagement/DocumentManager.jsx'
+
+// Dashboards
+import StudentsDashboard from './pages/LearnerManagement/dashboard'
+import Dashboard from "./pages/dashboard";
+import FinanceDashboard from "./pages/dashboard/FinanceDashboard.jsx"
+import HRDashboard from "./pages/dashboard/HRDashboard.jsx"
+import EmployeeDashboard from "./pages/dashboard/EmployeeDashboard.jsx"
 
 // Learners Components
-import StudentsDashboard from './pages/LearnerManagement/dashboard'
 import Exam from './pages/LearnerManagement/Exam.jsx'
 import Progress from './pages/LearnerManagement/progress'
 import Certificates from './pages/LearnerManagement/certificates'
@@ -38,6 +44,9 @@ import StudentSettings from './pages/LearnerManagement/settings'
 import TestManagement from './pages/learner/TestManagement.jsx'
 import ExamManagement from './pages/learner/ExamBuilder'
 import LearnerTest from './pages/LearnerManagement/LearnerExam.jsx'
+
+// Employee Component
+import TaskManagement from './pages/EmployeeManagement/TaskManagement.jsx'
 
 const LoadingScreen = () => {
   return (
@@ -184,6 +193,10 @@ const router = createBrowserRouter([
             element: <Progress />,
           },
           {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
             path: "certificates",
             element: <Certificates />,
           },
@@ -203,8 +216,58 @@ const router = createBrowserRouter([
         path: "employee",
         children: [
           {
-            index: true,
-            element: <Learners />,
+            path: "dashboard",
+            element: <EmployeeDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "tasks",
+            element: <TaskManagement />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
+        ],
+      },
+       // Finance routes
+       {
+        path: "finance",
+        children: [
+          {
+            path: "dashboard",
+            element: <FinanceDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "tasks",
+            element: <AddLearners />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
+        ],
+      },
+       // HR routes
+       {
+        path: "hr",
+        children: [
+          {
+            path: "dashboard",
+            element: <HRDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
           },
           {
             path: "tasks",
@@ -220,7 +283,6 @@ const router = createBrowserRouter([
     ],
   },
 ]);
-
 
 function App() {
   const loading = useSelector((state) => state.loading.value);

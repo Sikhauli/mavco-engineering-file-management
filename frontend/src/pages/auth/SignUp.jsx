@@ -46,22 +46,23 @@ function onboarding() {
         }));
     };
 
-  const handleRoutes = (user) => {  
-    switch (true) {
-      case isAdmin(user):
-        return navigate("/dashboard");
-      case isHR(user):
-        return navigate("/hr-dashboard");
-      case isFinance(user):
-        return navigate("/finance-dashboard");
-      case isLearner(user):
-        return navigate("/students-dashboard");
-      case isEmployee(user):
-        return navigate("/employee-dashboard");
-      default:
-        enqueueSnackbar("Unhandled user role", { variant: "warning" });
-    }
-  };
+    const handleRoutes = (user) => {
+      if (!user) return navigate("/");
+      switch (true) {
+        case isAdmin(user):
+          return navigate("/dashboard");
+        case isHR(user):
+          return navigate("/hr/dashboard");
+        case isFinance(user):
+          return navigate("/finance/dashboard");
+        case isLearner(user):
+          return navigate("/students/dashboard");
+        case isEmployee(user):
+          return navigate("/employee/dashboard");
+        default:
+          enqueueSnackbar("Unhandled user role", { variant: "warning" });
+      }
+    };
 
     const togglePasswordVisibility = () => {
       setShowPassword(!showPassword);

@@ -71,13 +71,17 @@ const uploadForOwnerController = async (req, res) => {
       if (file.mimetype.startsWith('image/')) {
         processedFileBuffer = await processImage(file.buffer);
       }
-
       const post = new Upload({
+        ...req.body,
         imageName: fileName,
         originalFileName: originalFileName,
         editor: editor,
         owner: owner,
+        name: req.body.imageName,        
       });
+
+      console.log("post :", post)
+      console.log("body :", req.body)
 
       await post.save();
       uploadedFiles.push(post);

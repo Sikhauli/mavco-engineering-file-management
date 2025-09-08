@@ -64,10 +64,10 @@ const {
     );
 
   router.get(
-      '/folder_files',
-      userAuthentication,
-      getFolderFilesController
-      );
+    '/folder_files',
+    userAuthentication,
+    getFolderFilesController
+    );
     
   router.patch(
     "/:id",

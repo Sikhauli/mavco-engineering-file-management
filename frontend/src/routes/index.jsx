@@ -24,7 +24,8 @@ import {
 import { 
   MdOutlinePayments,
   MdOutlineWorkOutline,
-  MdOutlineAssessment
+  MdOutlineAssessment,
+  MdDocumentScanner
 } from "react-icons/md";
 import { 
   LuShrink,
@@ -34,6 +35,8 @@ import {
   TbCertificate,
   TbReportAnalytics
 } from "react-icons/tb";
+import { TfiWrite } from "react-icons/tfi";
+import { GoRepoTemplate } from "react-icons/go";
 
 // Define menus per role with additional metadata
 const menuItems = {
@@ -42,25 +45,33 @@ const menuItems = {
       path: "/dashboard", 
       label: "Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />,
-      badge: "primary"
+      // badge: "primary"
     },
     { 
       path: "/documents", 
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
-      subItems: [
-        { path: "/documents/templates", label: "Templates" },
-      ]
+      // subItems: [
+      //   { 
+      //     path: "/documents/templates",
+      //     label: "Templates",
+      //     icon: <GoRepoTemplate className="w-4 h-4" />,
+      //   },
+      // ]
     },
     { 
       path: "/learners", 
       label: "Learners", 
       icon: <PiGraduationCapLight className="w-5 h-5" />,
-      badge: "updated",
+      // badge: "updated",
       // badge: 'new',
       // count: 24 // Example notification count
       subItems: [
-        { path: "/learners/test", label: "Test Management" },
+        { 
+          path: "/learners/test", 
+          label: "Test Management",
+          icon: <TfiWrite className="w-4 h-4" />, 
+        },
       ]
     },
     { 
@@ -68,30 +79,30 @@ const menuItems = {
       label: "Team Management", 
       icon: <RiTeamLine className="w-5 h-5" />
     },
-    { 
-      path: "/payroll", 
-      label: "Payroll", 
-      icon: <RiBankLine className="w-5 h-5" />,
-      badge: "incoming"
-    },
-    { 
-      path: "/hr", 
-      label: "HR Portal", 
-      icon: <MdOutlineWorkOutline className="w-5 h-5" />,
-      badge: "incoming"
-    },
-    { 
-      path: "/reports", 
-      label: "Analytics", 
-      icon: <TbReportAnalytics className="w-5 h-5" />,
-      badge: "incoming"
-    },
-    { 
-      path: "/settings", 
-      label: "System Settings", 
-      icon: <FiSettings className="w-5 h-5" />,
-      restricted: true
-    }
+    // { 
+    //   path: "/payroll", 
+    //   label: "Payroll", 
+    //   icon: <RiBankLine className="w-5 h-5" />,
+    //   badge: "incoming"
+    // },
+    // { 
+    //   path: "/hr", 
+    //   label: "HR Portal", 
+    //   icon: <MdOutlineWorkOutline className="w-5 h-5" />,
+    //   badge: "incoming"
+    // },
+    // { 
+    //   path: "/reports", 
+    //   label: "Analytics", 
+    //   icon: <TbReportAnalytics className="w-5 h-5" />,
+    //   badge: "incoming"
+    // },
+    // { 
+    //   path: "/settings", 
+    //   label: "System Settings", 
+    //   icon: <FiSettings className="w-5 h-5" />,
+    //   restricted: true
+    // }
   ],
   learner: [
     { 
@@ -103,35 +114,41 @@ const menuItems = {
       path: "/students/test", 
       label: "Test", 
       icon: <FiBook className="w-5 h-5" />,
-      badge: "updated"
+      // badge: "updated"
     },
     { 
       path: "/students/progress", 
       label: "My Progress", 
       icon: <FiBarChart2 className="w-5 h-5" />,
-      badge: "updated"
+      // badge: "updated"
       // count: 3
+    },
+    { 
+      path: "/students/document", 
+      label: "Document Manager", 
+      icon: <MdDocumentScanner className="w-5 h-5" />,
     },
     // { 
     //   path: "/students/certificates", 
     //   label: "Certificates", 
     //   icon: <TbCertificate className="w-5 h-5" />
     // },
-    { 
-      path: "/students/messages", 
-      label: "Messages", 
-      icon: <FiMessageSquare className="w-5 h-5" />,
-      count: 5
-    },
-    { 
-      path: "/students/settings", 
-      label: "Profile Settings", 
-      icon: <FiUser className="w-5 h-5" />
-    }
+    // { 
+    //   path: "/students/messages", 
+    //   label: "Messages", 
+    //   icon: <FiMessageSquare className="w-5 h-5" />,
+    //   badge: "incoming"
+    // },
+    // { 
+    //   path: "/students/settings", 
+    //   label: "Profile Settings", 
+    //   icon: <FiUser className="w-5 h-5" />,
+    //   badge: "incoming"
+    // }
   ],
   hr: [
     { 
-      path: "/hr-dashboard", 
+      path: "/hr/dashboard", 
       label: "HR Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
     },
@@ -139,39 +156,54 @@ const menuItems = {
       path: "/documents", 
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
-      subItems: [
-        { path: "/documents/templates", label: "Templates" },
-      ]
+      // subItems: [
+      //   { 
+      //     path: "/documents/templates",
+      //     label: "Templates",
+      //     icon: <GoRepoTemplate className="w-4 h-4" />, 
+      //   },  
+      // ]
+    },
+    { 
+      path: "/hr/document", 
+      label: "Document Manager", 
+      icon: <MdDocumentScanner className="w-5 h-5" />,
     },
     { 
       path: "/employees", 
       label: "Employee Directory", 
       icon: <FiUsers className="w-5 h-5" />
     },
-    { 
-      path: "/recruitment", 
-      label: "Recruitment", 
-      icon: <PiChalkboardTeacherLight className="w-5 h-5" />
+    {
+      path: "/learners", 
+      label: "Learners", 
+      icon: <PiGraduationCapLight className="w-5 h-5" />,
+      // badge: "updated",
     },
-    { 
-      path: "/performance", 
-      label: "Performance", 
-      icon: <MdOutlineAssessment className="w-5 h-5" />
-    },
-    { 
-      path: "/time-off", 
-      label: "Time Off", 
-      icon: <FiCalendar className="w-5 h-5" />
-    },
-    { 
-      path: "/settings", 
-      label: "HR Settings", 
-      icon: <FiSettings className="w-5 h-5" />
-    }
+    // { 
+    //   path: "/recruitment", 
+    //   label: "Recruitment", 
+    //   icon: <PiChalkboardTeacherLight className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "/performance", 
+    //   label: "Performance", 
+    //   icon: <MdOutlineAssessment className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "/time-off", 
+    //   label: "Time Off", 
+    //   icon: <FiCalendar className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "/settings", 
+    //   label: "HR Settings", 
+    //   icon: <FiSettings className="w-5 h-5" />
+    // }
   ],
   finance: [
     { 
-      path: "/finance-dashboard", 
+      path: "/finance/dashboard", 
       label: "Finance Dashboard", 
       icon: <RiDashboardLine className="w-5 h-5" />
     },
@@ -179,31 +211,40 @@ const menuItems = {
       path: "/documents", 
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
-      subItems: [
-        { path: "/documents/templates", label: "Templates" },
-      ]
+      // subItems: [
+      //   { 
+      //     path: "/documents/templates", 
+      //     label: "Templates",
+      //     icon: <GoRepoTemplate className="w-4 h-4" />, 
+      //   },
+      // ]
     },
     { 
-      path: "/payroll", 
-      label: "Payroll Processing", 
-      icon: <MdOutlinePayments className="w-5 h-5" />,
-      badge: "updated"
+      path: "finance/document", 
+      label: "Document Manager", 
+      icon: <MdDocumentScanner className="w-5 h-5" />,
     },
-    { 
-      path: "/invoices", 
-      label: "Invoices", 
-      icon: <LuBadgePercent className="w-5 h-5" />
-    },
-    { 
-      path: "/reports", 
-      label: "Financial Reports", 
-      icon: <TbReportAnalytics className="w-5 h-5" />
-    },
-    { 
-      path: "/settings", 
-      label: "Finance Settings", 
-      icon: <FiSettings className="w-5 h-5" />
-    }
+    // { 
+    //   path: "/payroll", 
+    //   label: "Payroll Processing", 
+    //   icon: <MdOutlinePayments className="w-5 h-5" />,
+    //   badge: "updated"
+    // },
+    // { 
+    //   path: "finance/invoices", 
+    //   label: "Invoices", 
+    //   icon: <LuBadgePercent className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "/reports", 
+    //   label: "Financial Reports", 
+    //   icon: <TbReportAnalytics className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "/settings", 
+    //   label: "Finance Settings", 
+    //   icon: <FiSettings className="w-5 h-5" />
+    // }
   ],
   employee: [
     { 
@@ -215,31 +256,39 @@ const menuItems = {
       path: "/documents", 
       label: "Document Center", 
       icon: <FiFileText className="w-5 h-5" />,
-      subItems: [
-        { path: "/documents/templates", label: "Templates" },
-      ]
+      // subItems: [
+      //   { path: "/documents/templates", 
+      //     label: "Templates",  
+      //     icon: <GoRepoTemplate className="w-4 h-4" />,  
+      //   },
+      // ]
     },
     { 
-      path: "employee/profile", 
-      label: "My Profile", 
-      icon: <FiUser className="w-5 h-5" />
+      path: "employee/document", 
+      label: "Document Manager", 
+      icon: <MdDocumentScanner className="w-5 h-5" />,
     },
-    { 
-      path: "employee/tasks", 
-      label: "My Tasks", 
-      icon: <FiBriefcase className="w-5 h-5" />,
-      count: 7
-    },
-    { 
-      path: "employee/achievements", 
-      label: "Achievements", 
-      icon: <FiAward className="w-5 h-5" />
-    },
-    { 
-      path: "employee/settings", 
-      label: "Preferences", 
-      icon: <FiSettings className="w-5 h-5" />
-    }
+    // { 
+    //   path: "employee/tasks", 
+    //   label: "My Tasks", 
+    //   icon: <FiBriefcase className="w-5 h-5" />,
+    //   count: 7
+    // },
+    // { 
+    //   path: "employee/achievements", 
+    //   label: "Achievements", 
+    //   icon: <FiAward className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "employee/profile", 
+    //   label: "My Profile", 
+    //   icon: <FiUser className="w-5 h-5" />
+    // },
+    // { 
+    //   path: "employee/settings", 
+    //   label: "Preferences", 
+    //   icon: <FiSettings className="w-5 h-5" />
+    // }
   ]
 };
 

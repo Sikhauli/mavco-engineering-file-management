@@ -1,7 +1,7 @@
 const Upload = require('../models/uploadModel')
 const Folder = require("../models/folderModel")
 const { upload, processImage } = require('../services/fileUploadService')
-const { uploadToS3, deleteFromS3, generateSignedUrl } = require('../services/s3Service');
+const { uploadToS3, deleteFromS3, generateSignedUrl, generateDownloadUrl, generateViewUrl } = require('../services/s3Service');
 const { routeErrors, documentExists } = require("../helpers/helper");
 const crypto = require('crypto');
 
@@ -49,52 +49,56 @@ const uploadForCompanyController = async (req, res) => {
       console.error(err);
       routeErrors(res, err, "Error uploading!");
     }
-  };
+};
 
-  const uploadForOwnerController = async (req, res) => {
-    const files = req.files; 
-    const owner = req.body.owner;
-    const editor = req.body.editor;
-    const uploadedFiles = []; 
-  
-    if (!files || files.length === 0) {
-      return res.status(400).send('No files uploaded.');
-    }
-  
-    try {
-      const uploadPromises = files.map(async (file) => {
-        const fileBuffer = file.buffer;
-        const originalFileName = file.originalname;
-        const fileName = generateFileName(); 
-  
-        let processedFileBuffer = fileBuffer;
-        if (file.mimetype.startsWith('image/')) {
-          processedFileBuffer = await processImage(file.buffer);
-        }
-  
-        const post = new Upload({
-          imageName: fileName,
-          originalFileName: originalFileName,
-          editor: editor,
-          owner: owner,
-        });
-  
-        await post.save();
-        uploadedFiles.push(post);
-  
-        uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
-        
+const uploadForOwnerController = async (req, res) => {
+  const files = req.files; 
+  const owner = req.body.owner;
+  const editor = req.body.editor;
+  const uploadedFiles = []; 
+
+  if (!files || files.length === 0) {
+    return res.status(400).send('No files uploaded.');
+  }
+
+  try {
+    const uploadPromises = files.map(async (file) => {
+      const fileBuffer = file.buffer;
+      const originalFileName = file.originalname;
+      const fileName = generateFileName(); 
+
+      let processedFileBuffer = fileBuffer;
+      if (file.mimetype.startsWith('image/')) {
+        processedFileBuffer = await processImage(file.buffer);
+      }
+      const post = new Upload({
+        ...req.body,
+        imageName: fileName,
+        originalFileName: originalFileName,
+        editor: editor,
+        owner: owner,
+        name: req.body.imageName,        
       });
-    
-      await Promise.all(uploadPromises);
-  
-      res.status(201).json(uploadedFiles);
 
-    } catch (err) {
-      console.error(err);
-      routeErrors(res, err, "Error uploading!");
-    }
-  };
+      console.log("post :", post)
+      console.log("body :", req.body)
+
+      await post.save();
+      uploadedFiles.push(post);
+
+      uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
+      
+    });
+  
+    await Promise.all(uploadPromises);
+
+    res.status(201).json(uploadedFiles);
+
+  } catch (err) {
+    console.error(err);
+    routeErrors(res, err, "Error uploading!");
+  }
+};
 
 const uploadToFolderController = async (req, res) => {
 
@@ -143,21 +147,30 @@ const uploadToFolderController = async (req, res) => {
       console.error(err);
       routeErrors(res, err, "Error uploading!");
     }
-  };
+};
 
 const getPostsController = async (req, res) => {
   try {
-    const posts = await Upload.find({ 
-      $or: [{ folder: null }, { folder: { $exists: false } },{ owner: null }, { owner: { $exists: false } }]
+    const posts = await Upload.find({
+      $and: [
+        { $or: [{ folder: null }, { folder: { $exists: false } }] },
+        { $or: [{ owner: null }, { owner: { $exists: false } }] }
+      ]
     })
-    .sort({ created: -1 })
+    .sort({ createdAt: -1 })
     .populate('editor');
 
     // Attach image URL to each post asynchronously
     const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
-        const imageUrl = await generateSignedUrl(post.imageName);
-        post.imageUrl = imageUrl;
-        return post;
+      const [downloadUrl, viewUrl] = await Promise.all([
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
+      return {
+        ...post.toObject(),
+        downloadUrl,
+        viewUrl
+      };
     }));
 
     res.status(200).json(postsWithImageUrl);
@@ -174,13 +187,21 @@ const getOwnerPostsController = async (req, res) => {
     .populate('editor');
 
     // Attach image URL to each post asynchronously
-    const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
-        const imageUrl = await generateSignedUrl(post.imageName);
-        post.imageUrl = imageUrl;
-        return post;
-    }));
+    const postsWithUrls = await Promise.all(posts.map(async (post) => {
+      const [imageUrl, downloadUrl, viewUrl] = await Promise.all([
+        generateSignedUrl(post.imageName),
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
 
-    res.status(200).json(postsWithImageUrl);
+      return {
+        ...post.toObject(),
+        imageUrl,
+        downloadUrl,
+        viewUrl,
+      };
+    }));
+    res.status(200).json(postsWithUrls);
   } catch (err) {
     routeErrors(res, err, "Error fetching files"); 
   }
@@ -256,15 +277,14 @@ const getPresignedUrl = async (req, res) => {
   }
 };
 
-
 module.exports = {
-    uploadForCompanyController,
-    uploadForOwnerController,
-    getOwnerPostsController,
-    getPostsController, 
-    deletePostController,
-    updateFileController,
-    uploadToFolderController,
-    getFolderFilesController,
-    getPresignedUrl
+  uploadForCompanyController,
+  uploadForOwnerController,
+  getOwnerPostsController,
+  getPostsController, 
+  deletePostController,
+  updateFileController,
+  uploadToFolderController,
+  getFolderFilesController,
+  getPresignedUrl
 };

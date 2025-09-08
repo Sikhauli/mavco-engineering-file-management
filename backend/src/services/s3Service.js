@@ -43,13 +43,39 @@ const deleteFromS3 = async (fileName) => {
 const generateSignedUrl = async (fileName) => {
   return await getSignedUrl(
     s3Client,
-    new GetObjectCommand({ Bucket: bucketName, Key: fileName }),
+    new GetObjectCommand({ Bucket: bucketName, Key: fileName, }),
     { expiresIn: 3600}
+  );
+};
+
+const generateDownloadUrl = async (fileName) => {
+  return await getSignedUrl(
+    s3Client,
+    new GetObjectCommand({ 
+      Bucket: bucketName, 
+      Key: fileName,
+      ResponseContentDisposition: 'attachment' // Forces download
+    }),
+    { expiresIn: 3600 } // 1 hour expiry
+  );
+};
+
+const generateViewUrl = async (fileName) => {
+  return await getSignedUrl(
+    s3Client,
+    new GetObjectCommand({ 
+      Bucket: bucketName, 
+      Key: fileName,
+      ResponseContentDisposition: 'inline' // Attempts to display in browser
+    }),
+    { expiresIn: 3600 } // 1 hour expiry
   );
 };
 
 module.exports = { 
     uploadToS3, 
     deleteFromS3, 
-    generateSignedUrl 
+    generateSignedUrl,
+    generateDownloadUrl,
+    generateViewUrl 
 };

@@ -42,7 +42,6 @@ function AddSubFolder({ open, handleOpen, fetchSubFolders, folder, navigate }) {
         enqueueSnackbar("Successfully created folder!", {
           variant: "success",
         });
-        navigate(0)
         fetchSubFolders()
         handleOpen();
       })

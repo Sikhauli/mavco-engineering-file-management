@@ -6,9 +6,7 @@ const {
     updateFolder,
     deleteFolder
   } = require("../controllers/folderController");
-  
-  const { FILE_STORAGE_PATH } = require("../utils/constants");
-  
+    
   const router = require("express").Router();
   
   const {
@@ -30,7 +28,7 @@ const {
 
   router.post(
     "/add",
-    adminAuthentication,
+    userAuthentication,
     addFolder
   );
   
@@ -41,7 +39,7 @@ const {
   
   router.patch(
     "/:id",
-    userAuthentication,
+    adminAuthentication,
     updateFolder
   );
   

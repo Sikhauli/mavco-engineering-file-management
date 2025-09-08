@@ -12,7 +12,7 @@ export const gender = [
 
 export const race = [
     'Black',
-    'European',
+    'White',
     'Coloured',
     'Others'
 ];
@@ -30,5 +30,4 @@ export const boolValue = [
 export const ceta = [
     'Seta',
     'FET',
-
 ];

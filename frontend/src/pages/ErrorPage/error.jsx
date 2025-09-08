@@ -40,7 +40,7 @@ const ErrorPage = () => {
 
       <button
         onClick={() => backButton()}
-        className="px-4 my-4 rounded-lg border border-green-500 "
+        className="px-4 my-4 rounded-lg border border-green-500 hover:border-green-600 "
       >
         Go Back
       </button>

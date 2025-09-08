@@ -1,10 +1,11 @@
 const User = require("../models/user");
+const Company = require('../models/Company');
+const PayrollCalculator = require('../services/payrollCalculator');
+const taxUtils = require('../utils/taxUtils');
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");
 const {
   USERS,
-  MAX_LOGIN_ATTEMPTS,
-  MAX_CONFIRM_EMAIL_ATTEMPTS,
   BCRYPT_SALT,
 } = require("../utils/constants");
 const JWT = require("jsonwebtoken");
@@ -156,18 +157,73 @@ const getUser = (req, res) => {
 };
 
 const updateUser = async (req, res) => {
-
-  // Check if document exists
   const userExists = await documentExists(res, req.params.id, User);
   if (!userExists) return routeErrors(res, "", "User does not exist.");
 
-  // Update avatar
+  // Handle avatar update
   if (req.file) req.body.avatar = newFilePaths(req.file);
-
-  // Find old pic to delete
   const oldImage = userExists?.avatar;
 
-  // Update user fields
+  const companySettings = await Company.findOne({});
+  let payrollCalculation = null;
+
+  const newSalaryInput = req.body.salary;
+  const oldSalary = userExists.salary;
+
+  const isSalaryChanged = newSalaryInput &&
+    (
+      parseFloat(newSalaryInput.baseSalary) !== oldSalary?.baseSalary ||
+      parseFloat(newSalaryInput.bonus) !== oldSalary?.bonus ||
+      parseFloat(newSalaryInput.overtime) !== oldSalary?.overtime
+    );
+
+  const deductionSettingChanged = Object.keys(req.body).some(key =>
+    key.includes('Enabled') && req.body[key] !== companySettings?.[key]
+  );
+
+  const shouldRecalculate = isSalaryChanged || deductionSettingChanged;
+
+  if (shouldRecalculate && companySettings) {
+    const baseSalary = parseFloat(newSalaryInput?.baseSalary || oldSalary?.baseSalary || 0);
+    const bonus = parseFloat(newSalaryInput?.bonus || oldSalary?.bonus || 0);
+    const overtime = parseFloat(newSalaryInput?.overtime || oldSalary?.overtime || 0);
+
+    const grossSalary = baseSalary + bonus + overtime;
+
+    payrollCalculation = PayrollCalculator.calculatePayroll(
+      grossSalary,
+      companySettings.toObject(),
+      userExists.salary?.payrollCalculation
+    );
+
+    // === Tax calculation from taxUtils ===
+    const annualSalary = baseSalary * 12;
+    const taxInfo = await taxUtils.calculateTax(annualSalary, 'individuals');
+
+    console.log("taxInfo :", taxInfo)
+
+    req.body.salary = {
+      baseSalary,
+      bonus,
+      overtime,
+      deductions: payrollCalculation.deductions,
+      netSalary: payrollCalculation.netSalary - taxInfo.monthlyTax,
+      payrollCalculation,
+    };
+
+    req.body.taxInformation = {
+      ...userExists.taxInformation.toObject?.() || {},
+      taxRate: taxInfo.effectiveRate,
+      monthlyTax: taxInfo.monthlyTax,
+      taxAmount: taxInfo.taxAmount,
+    };    
+
+    if (payrollCalculation.requiresRecalculation) {
+      req.body.requiresPayrollReview = true;
+    }
+  }
+
+  // Apply updates
   Object.keys(req.body).forEach((key) => {
     userExists[key] = req.body[key];
   });
@@ -175,9 +231,15 @@ const updateUser = async (req, res) => {
   try {
     const updatedUser = await userExists.save();
     if (req.file) deleteFiles(oldImage);
-    // Leave out password
-    const { password, ...others } = updatedUser._doc;
-    res.send(others);
+
+    const response = updatedUser._doc;
+    delete response.password;
+
+    if (payrollCalculation) {
+      response.payrollCalculation = payrollCalculation;
+    }
+
+    res.send(response);
   } catch (error) {
     routeErrors(res, error, "Unable to update user!");
   }

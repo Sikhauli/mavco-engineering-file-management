@@ -11,7 +11,8 @@ import {
   isAdmin,
   isPermitted,
   dataGridStyle,
-  USER_TYPES
+  USER_TYPES,
+  isAllowed
 } from "../../helpers/constants";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -26,7 +27,8 @@ import AddDocument from './modal/addDocument'
 
 import { IoFolderOpenOutline, IoEyeOutline } from "react-icons/io5";
 import { FiFolderPlus } from "react-icons/fi";
-import TableComponent from '../../components/table';
+import DocumentTable from '../../components/tables/DocumentTable';
+
 
 function index() {
 
@@ -35,16 +37,12 @@ function index() {
   const [addDocumentOpen, setAddDocumentOpen] = useState(false);
   const [folderDatas, setFolderDatas] = useState([]);
   const [tableData, setTableData] = useState([])
-
+  
   const navigate = useNavigate();
 
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
-
-  const toggleInviteUserModel = () => {
-    setIsModalOpen(!isModalOpen);
-  };
 
   const toggleAddDocumentDialog = () => {
     setAddDocumentOpen(!addDocumentOpen);
@@ -88,64 +86,6 @@ function index() {
     fetchFiles();
     fetchFolders();
   }, [currentUser]);
-
-  const deleteFile = (id) => {
-    confirmAlert({
-      title: "DELETE FILE",
-      message: "Are you sure you want to do this?",
-      buttons: [
-        {
-          label: "Confirm",
-          onClick: () => {
-            dispatch(showLoading());
-            API.delete(`${UPLOAD_ENDPOINTS.delete}${id}`)
-              .then(() => {
-                enqueueSnackbar("Successfully deleted!", {
-                  variant: "success",
-                });
-                fetchFiles();
-              })
-              .catch((error) => {
-                enqueueSnackbar(getAxiosError(error), { variant: "error" });
-              })
-              .finally(() => {
-                dispatch(hideLoading());
-              });
-          },
-        },
-        {
-          label: "Cancel",
-          onClick: () => {},
-        },
-      ],
-    });
-  };
-
-  const handleUpdateFileStatus = (fileId, currentUser, newFolderId) => {  
-    dispatch(showLoading());
-    API.patch(`${UPLOAD_ENDPOINTS.update}${fileId}`, { 
-        folder: newFolderId,
-        editor: currentUser
-      })
-      .then(() => {
-        fetchFiles();
-        enqueueSnackbar(`File moved to a new folder!`, { variant: "success" });
-      })
-      .catch((error) => {
-        enqueueSnackbar(getAxiosError(error), { variant: "error" });
-      })
-      .finally(() => {
-        dispatch(hideLoading());
-      });
-  };  
-
-  const columns = ['ID', 'File Name', 'status', 'Editor',  'Action'];
-  const tableFormattedData = tableData.map(item => [
-    item._id,
-    item.originalFileName,  
-    item.status || "N/A",
-    item.editor ? `${item?.editor?.firstName} ${item?.editor?.lastName}` : "Unknown",  
-  ]);
 
   const deleteFolder = (id) => {
     confirmAlert({
@@ -203,7 +143,7 @@ function index() {
       },
     });
   };
-  
+
   return (
     <div className='bg-transparent min-h-screen p-8'>
 
@@ -229,10 +169,10 @@ function index() {
               {folderDatas?.map((data, i) => (
                 <div
                   className={`min-w-[25%] relative group ${
-                    data.title === "monthly accounting" && currentUser?.type === USER_TYPES[1] ? "cursor-not-allowed" : "cursor-pointer"
+                    data.title === "monthly accounting" && !isAllowed(currentUser) ? "cursor-not-allowed" : "cursor-pointer"
                   }`}
                   onClick={() => {
-                    if (data.title === "monthly accounting" && currentUser?.type === USER_TYPES[1]) return;
+                    if (data.title === "monthly accounting" && !isAllowed(currentUser)) return;
                     navigate(`/folder/${data._id}`, { state: { data } });
                   }}
                   key={i}
@@ -269,16 +209,10 @@ function index() {
               ))}
             </div>
           </div> 
-
-          {/* <!-- New Table --> */}
-          <TableComponent 
-            columns={columns} 
-            data={tableFormattedData} 
-            pagination={true} 
-            handleUpdateFileStatus={handleUpdateFileStatus} 
-            deleteFile={deleteFile} 
-            tableData={tableData}
-            currentUser={currentUser}
+             
+          <DocumentTable
+            documents={tableData}
+            fetchFiles={fetchFiles}   
           />
 
           <AddFolderDialog 
@@ -298,3 +232,4 @@ function index() {
 }
 
 export default index
+

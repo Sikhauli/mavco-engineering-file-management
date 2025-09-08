@@ -82,18 +82,6 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
       <table className="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
         <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
           <tr>
-            <th scope="col" className="p-4">
-              <div className="flex items-center">
-                <input
-                  id="checkbox-all-search"
-                  type="checkbox"
-                  className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:focus:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                />
-                <label htmlFor="checkbox-all-search" className="sr-only">
-                  checkbox
-                </label>
-              </div>
-            </th>
             {columns.map((column, index) => (
               <th key={index} scope="col" className="px-6 py-3">
                 {column}
@@ -107,21 +95,6 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
               key={rowIndex}
               className="border-b dark:bg-gray-800 dark:border-gray-700 border-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600"
             >
-              <td className="w-4 p-4">
-                <div className="flex items-center">
-                  <input
-                    id={`checkbox-table-search-${rowIndex}`}
-                    type="checkbox"
-                    className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:focus:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                  />
-                  <label
-                    htmlFor={`checkbox-table-search-${rowIndex}`}
-                    className="sr-only"
-                  >
-                    checkbox
-                  </label>
-                </div>
-              </td>
               {row.map((cell, cellIndex) => (
                 <td key={cellIndex} className="px-6 py-4">
                   {cell}
@@ -160,7 +133,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
                     {!row[1].includes('.') && ( 
                       <div
                         className="flex gap-1 p-1 rounded-lg border border-green-500 items-center cursor-pointer"
-                        onClick={() => navigate(`/employee/${row[0]}`)}
+                        onClick={() => navigate(columns[2] === 'Race' ? `/learner/${row[0]}` : `/employee/${row[0]}`)}
                       >
                         <LuScanEye title="View File" className="text-green-500 cursor-pointer" />
                         <p className="text-[10px]">View</p>

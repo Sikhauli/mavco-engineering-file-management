@@ -1,10 +1,7 @@
-// icons imports
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/";
-
-// import.meta.env.VITE_API_URL ||
-// import.meta.env.VITE_API_URL ||
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
+//  import.meta.env.VITE_API_URL ||
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -56,8 +53,55 @@ export const LEARNER_ENDPOINTS = {
   update: "/learner/",
   delete: "/learner/",
   add: "/learner/add",
-  bulk: "/learner/upload"
+  bulk: "/learner/upload",
+  initiate: "/learner/initiate",
+  verify: "/learner/verify",
+  complete: "/learner/complete",
+  export: "/learner/export"
 };
+
+export const CHECKIN_ENDPOINTS = {
+  get: "/checkin/",
+  update: "/checkin/",
+  delete: "/checkin/",
+  add: "/checkin/add",
+  getPendingRequests: "/checkin/pending",
+  getCheckins: "/checkin/",
+  processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
+};
+
+export const PAYROLL_ENDPOINTS = {
+  get: "payroll/",
+  getPayments: '/payroll/payments/',
+  table: '/payroll/payroll-table/',
+  settings: '/payroll/settings/',
+  update_settings: '/payroll/update_settings',
+  getPayslip: "/payroll/payslips/",
+
+}
+
+export const LEAVE_ENDPOINTS = {
+  add: "/leave/add",                      
+  getById: "/leave/:id",                  
+  getMyLeaves: "/leave/my-leaves",        
+  getPending: "/leave/pending",           
+  approve: "/leave/:id/approve",         
+  reject: "/leave/:id/reject",           
+  delete: "/leave/:id",                 
+};
+
+export const EXAM_ENDPOINTS = {
+  get: "exam/",
+  update: "/exam/",
+  delete: "/exam/",
+  add: "/exam/",
+  addQuestions: "/exam/:examId/questions/",
+  updateQuestion: "/exam/questions",
+  deleteQuestion: "/exam/questions",
+  getStudentTests: "/exam/student-tests",
+  submit: "/exam/submit",
+};
+
 
 {/* ********************************* */}
 
@@ -148,14 +192,34 @@ export const dataGridStyle = (theme) => {
     },
   };
 };
-export const isPermitted = (currentUser) => {
-  const temp = currentUser?.permission === "READ-ONLY";
-  return temp;
+
+
+export const isLearner = (currentUser) => {
+  return ["LEARNER"].includes(currentUser?.type);
 };
 
 export const isAdmin = (currentUser) => {
-  const temp =
-    currentUser?.type === "ADMIN" || currentUser?.type === "SUPER-ADMIN";
+  return ["ADMIN", "SUPER-ADMIN"].includes(currentUser?.type);
+};
+
+export const isFinance = (currentUser) => {
+  return ["FINANCE"].includes(currentUser?.type);
+};
+
+export const isHR = (currentUser) => {
+  return ["HR"].includes(currentUser?.type);
+};
+
+export const isEmployee = (currentUser) => {
+  return ["EMPLOYEE"].includes(currentUser?.type);
+};
+
+export const isAllowed = (currentUser) => {
+  return ["ADMIN", "SUPER-ADMIN", "FINANCE", "HR"].includes(currentUser?.type);
+};
+
+export const isPermitted = (currentUser) => {
+  const temp = currentUser?.permission === "READ-ONLY";
   return temp;
 };
 
@@ -223,4 +287,57 @@ export const reactSelectStyle = (currentTheme) => {
       padding: 0,
     }),
   };
+};
+
+// Helper function to extract and format file type
+export const getFileType = (fileName) => {
+  if (!fileName) return 'Unknown';
+  const parts = fileName.split('.');
+  if (parts.length === 1) return 'File'; // No extension
+  const ext = parts.pop().toLowerCase();
+  
+  // Common file types with friendly names
+  const typeMap = {
+    // Documents
+    pdf: 'PDF',
+    doc: 'Word',
+    docx: 'Word',
+    txt: 'Text',
+    rtf: 'Rich Text',
+    
+    // Spreadsheets
+    xls: 'Excel',
+    xlsx: 'Excel',
+    csv: 'CSV',
+    
+    // Presentations
+    ppt: 'PowerPoint',
+    pptx: 'PowerPoint',
+    
+    // Images
+    jpg: 'JPEG Image',
+    jpeg: 'JPEG Image',
+    png: 'PNG Image',
+    gif: 'GIF Image',
+    svg: 'SVG Image',
+    
+    // Archives
+    zip: 'ZIP Archive',
+    rar: 'RAR Archive',
+    '7z': '7-Zip Archive',
+    
+    // Code
+    js: 'JavaScript',
+    html: 'HTML',
+    css: 'CSS',
+    json: 'JSON',
+    
+    // Audio/Video
+    mp3: 'MP3 Audio',
+    mp4: 'MP4 Video',
+    mov: 'QuickTime',
+    avi: 'AVI Video'
+  };
+  
+  return typeMap[ext] || `${ext.toUpperCase()} File`;
 };

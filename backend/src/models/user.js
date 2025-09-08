@@ -52,10 +52,18 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an Invalid status.",
       },
     },
+    leaveDaysLeft: {
+      type: Number, 
+      default: 0
+    },
     situation: { 
       type: String, 
       enum: ['Active', 'On Leave', 'Terminated'], 
       default: 'Active' 
+    },
+    leave: {
+      type: String, 
+      enum: ['paid', 'unpaid'], 
     },
     type: {
       type: String,
@@ -64,11 +72,11 @@ const userSchema = new mongoose.Schema(
       required: [true, "Please enter user type."],
       enum: {
         values: [
-          "LEARNER",
           "EMPLOYEE",
           "SUPER-ADMIN",
           "ADMIN",
-          "FINANCE"
+          "FINANCE",
+          "HR"
         ],
         message: "{VALUE} is an Invalid user type.",
       },
@@ -172,32 +180,67 @@ const userSchema = new mongoose.Schema(
       deductions: {
         healthInsurance: {
           type: Number,
+          default: 0,
         },
         retirementFund: {
           type: Number,
+          default: 0,
+        },
+        uif: {
+          type: Number,
+          default: 0,
+        },
+        medicalAid: {
+          type: Number,
+          default: 0,
+        },
+        sdl: {
+          type: Number,
+          default: 0,
         },
       },
       netSalary: {
         type: Number,
       },
+      status: {
+        type: String,
+        default: 'Pending',
+        enum: {
+          values: [
+            "Paid",
+            "Pending",
+          ],
+        }
+      }
     },
     // Tax Information (optional)
     taxInformation: {
-      taxNumber: {
-        type: String, // Optional: Tax number
+      taxNumber: { 
+        type: Number, 
       },
-      taxRate: {
-        type: Number, // Optional: Tax rate
+      taxRate: { 
+        type: Number 
+      },
+      monthlyTax: { 
+        type: Number 
+      },
+      taxAmount: { 
+        type: Number 
       },
       taxFilingStatus: {
         type: String,
         default: "SINGLE",
-        enum: ["SINGLE", "MARRIED", "DIVORCED"],
-      },
+        enum: ["SINGLE", "MARRIED", "DIVORCED", 'DIVORCE'],
+        uppercase: true
+      }
     },
     department: {
       type: String,
-      enum: ["HR", "Finance", "Engineering", "Sales", "Marketing", "Support", "Admin"],
+      uppercase: true,
+      validate: {
+        validator: (value) => ["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].includes(value),
+        message: () => `Invalid department. Valid options are: ${["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].join(", ")}`
+      },
     },
     position: {
       type: String,
@@ -209,25 +252,6 @@ const userSchema = new mongoose.Schema(
         type: String,
       },
     ],
-    salary: {
-      baseSalary: Number,
-      bonus: Number,
-      overtime: Number,
-      deductions: {
-        healthInsurance: Number,
-        retirementFund: Number,
-      },
-      netSalary: Number,
-    },
-    taxInformation: {
-      taxNumber: String,
-      taxRate: Number,
-      taxFilingStatus: {
-        type: String,
-        default: "SINGLE",
-        enum: ["SINGLE", "MARRIED", "DIVORCED"],
-      },
-    },
     payslips: [
       {
         payslipId: { 
@@ -240,53 +264,23 @@ const userSchema = new mongoose.Schema(
         fileURL: String,
       },
     ],
-    paymentMethods: [
-      {
-        methodType: {
-          type: String, 
-          required: true,
-          enum: ["CREDIT_CARD", "DEBIT_CARD", "BANK_ACCOUNT", "PAYPAL", "CRYPTO", "OTHER"],
-        },
-        methodDetails: {
-          cardNumber: {
-            type: String, // Card number for Credit/Debit card
-            validate: {
-              validator: function (v) {
-                return /^[0-9]{16}$/.test(v); // Validate 16-digit card number
-              },
-              message: "Invalid card number.",
-            },
-          },
-          expirationDate: {
-            type: Date, // Expiry date for the card
-          },
-          cvv: {
-            type: String, // CVV code for the card
-            validate: {
-              validator: function (v) {
-                return /^[0-9]{3,4}$/.test(v); // Validate CVV (3 or 4 digits)
-              },
-              message: "Invalid CVV.",
-            },
-          },
-          bankAccountNumber: {
-            type: String, // Bank account number for Bank Account
-          },
-          paypalEmail: {
-            type: String, // PayPal email for PayPal payments
-            validate: [validator.isEmail, "Invalid PayPal email."],
-          },
-          cryptoWallet: {
-            type: String, // Crypto wallet address for Cryptocurrency payments
-          },
-        },
-
-        isPrimary: {
-          type: Boolean,
-          default: false, // Mark the primary payment method
-        },
+    bankingDetails: {
+      bankName: {
+        type: String,
+        trim: true,
+        // required: true,
       },
-    ],
+      branchCode: {
+        type: String,
+        trim: true,
+        // required: true,
+      },
+      bankAccountNumber: {
+        type: String,
+        trim: true,
+        // required: true,
+      },
+    }     
   },
   { timestamps: true }
 );

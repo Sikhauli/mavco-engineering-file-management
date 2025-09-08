@@ -9,7 +9,6 @@ import { useSelector } from "react-redux";
 import { SnackbarProvider } from "notistack";
 import { Circles } from "react-loading-icons";
 
-
 // ============= components ==============
 import ErrorPage from "./pages/ErrorPage/error";
 import Signin from "./pages/auth/SignIn";
@@ -19,12 +18,35 @@ import Folder from "./pages/folder"
 import DocsLayout from "./pages/DocsLayout"
 import Profile from "./pages/profile"
 import Employee from "./pages/employee"
-import EmployeeProfile from "./pages/emp-profile"
+import LearnerProfile from "./pages/learner-profile"
+import EmployeeProfile from "./pages/employeeProfile"
 import Learners from "./pages/learner"
 import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
+import Payroll from './pages/Payroll' 
+import InitiateLearners from './pages/auth/initiateLearners'
+import DocumentManager from './pages/EmployeeManagement/DocumentManager.jsx'
+
+// Dashboards
+import StudentsDashboard from './pages/LearnerManagement/dashboard'
 import Dashboard from "./pages/dashboard";
+import FinanceDashboard from "./pages/dashboard/FinanceDashboard.jsx"
+import HRDashboard from "./pages/dashboard/HRDashboard.jsx"
+import EmployeeDashboard from "./pages/dashboard/EmployeeDashboard.jsx"
+
+// Learners Components
+import Exam from './pages/LearnerManagement/Exam.jsx'
+import Progress from './pages/LearnerManagement/progress'
+import Certificates from './pages/LearnerManagement/certificates'
+import Messages from './pages/LearnerManagement/messages'
+import StudentSettings from './pages/LearnerManagement/settings'
+import TestManagement from './pages/learner/TestManagement.jsx'
+import ExamManagement from './pages/learner/ExamBuilder'
+import LearnerTest from './pages/LearnerManagement/LearnerExam.jsx'
+
+// Employee Component
+import TaskManagement from './pages/EmployeeManagement/TaskManagement.jsx'
 
 const LoadingScreen = () => {
   return (
@@ -35,7 +57,6 @@ const LoadingScreen = () => {
     </div>
   );
 };
-
 
 const homeLoader = async () => {
   return redirect("/auth/signin");
@@ -59,6 +80,10 @@ const router = createBrowserRouter([
         element: <Register />,
       },
       {
+        path: "initiate",
+        element: <InitiateLearners />,
+      },
+      {
         path: "forgot-password",
         element: <ForgotPassword />,
       },
@@ -68,42 +93,193 @@ const router = createBrowserRouter([
     path: "/",
     element: <DocsLayout />,
     children: [
+      // Top-level routes
       {
         path: "dashboard",
         element: <Dashboard />,
       },
       {
-        path: "management",
-        element: <Files />,
+        path: "documents",
+        children: [
+          {
+            index: true,
+            element: <Files />,
+          },
+          
+        ],
       },
       {
         path: "folder/:id",
         element: <Folder />,
       },
       {
+        path: "payroll",
+        element: <Payroll />,
+      },
+      {
         path: "profile",
         element: <Profile />,
       },
       {
-        path: "employees",
-        element: <Employee />,
+        path: "settings",
+        element: <Settings />,
       },
+
+      // Employee routes
+      {
+        path: "employees",
+        children: [
+          {
+            index: true,
+            element: <Employee />,
+          },
+          {
+            path: ":id",
+            element: <EmployeeProfile />,
+          },
+        ],
+      },
+      // Learner routes
       {
         path: "learners",
-        element: <Learners />,
+        children: [
+          {
+            index: true,
+            element: <Learners />,
+          },
+          {
+            path: "add",
+            element: <AddLearners />,
+          },
+          {
+            path: ":id",
+            element: <LearnerProfile />,
+          },
+          {
+            path: "test",
+            children: [
+              {
+                index: true,
+                element: <TestManagement />,
+              },
+              {
+                path: "exam/:id",
+                element: <ExamManagement />,
+              },
+          ],
+          },
+          
+        ],
       },
+
+      // Student routes
       {
-        path: "learners/add",
-        element: <AddLearners />,
+        path: "students",
+        children: [
+          {
+            path: "dashboard",
+            element: <StudentsDashboard />,
+          },
+          {
+            path: "test",
+            element: <Exam />,
+          },
+          {
+            path: "test/:id",
+            element: <LearnerTest />,
+          },
+          {
+            path: "progress",
+            element: <Progress />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "certificates",
+            element: <Certificates />,
+          },
+          {
+            path: "messages",
+            element: <Messages />,
+          },
+          {
+            path: "settings",
+            element: <StudentSettings />,
+          },
+        ],
       },
+
+      // Employee routes
       {
-        path: "employee/:id",
-        element: <EmployeeProfile />,
+        path: "employee",
+        children: [
+          {
+            path: "dashboard",
+            element: <EmployeeDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "tasks",
+            element: <TaskManagement />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
+        ],
       },
-      {
-        path: "settings",
-        element: <Settings />
-      }
+       // Finance routes
+       {
+        path: "finance",
+        children: [
+          {
+            path: "dashboard",
+            element: <FinanceDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "tasks",
+            element: <AddLearners />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
+        ],
+      },
+       // HR routes
+       {
+        path: "hr",
+        children: [
+          {
+            path: "dashboard",
+            element: <HRDashboard />,
+          },
+          {
+            path: "document",
+            element: <DocumentManager />,
+          },
+          {
+            path: "tasks",
+            element: <AddLearners />,
+          },
+          {
+            path: "achievements",
+            element: <AddLearners />,
+          },
+          
+        ],
+      },
     ],
   },
 ]);

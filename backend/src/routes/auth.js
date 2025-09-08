@@ -5,7 +5,8 @@ const {
     forgotPassword,
     verifyEmail,
     authenticateUser,
-    confirmVerificationCode
+    confirmVerificationCode,
+    emailVerification
   } = require("../controllers/authController");
 
   const router = require("express").Router();
@@ -20,10 +21,11 @@ const {
   
   router.post("/forgot-password", forgotPassword);
 
-  router.post("/email-verification", verifyEmail);
+  router.post("/verify-email", verifyEmail);
+
+  router.post("/email-verification", emailVerification);
 
   router.post("/validate-code", confirmVerificationCode);
-
   
   module.exports = router;
   

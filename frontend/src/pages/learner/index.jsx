@@ -532,7 +532,7 @@ function LearnerManagement() {
           columns={columns}
           data={filteredData}
           rowActions={rowActions}
-          onRowClick={(item) => navigate(`/learner/${item._id}`)}
+          onRowClick={(item) => navigate(`/learners/${item._id}`)}
           enablePagination={true}
           itemsPerPage={10}
         />

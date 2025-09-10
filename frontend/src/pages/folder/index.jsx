@@ -9,7 +9,8 @@ import "react-confirm-alert/src/react-confirm-alert.css";
 import { 
   IoNewspaperOutline,
   IoFolderOpenOutline,
-  IoChevronBackSharp 
+  IoChevronBackSharp,
+  IoAdd 
 } from "react-icons/io5";
 import { FiFolderPlus } from "react-icons/fi";
 
@@ -184,35 +185,40 @@ function FolderPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 p-4">
       {/* Header Section */}
-      <div className="bg-gradient-to-r from-white to-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between py-6 gap-4">
-            {/* Back Button */}
-            <button
-              onClick={() => navigate(-1)}
-              className="group flex items-center space-x-1 px-4 py-2.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 shadow-xs transition-all duration-200 hover:shadow-sm"
-            >
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                className="h-5 w-5 text-gray-500 group-hover:text-gray-700 transition-transform group-hover:-translate-x-0.5" 
-                viewBox="0 0 20 20" 
-                fill="currentColor"
-              >
-                <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span className="text-sm font-medium text-gray-600 group-hover:text-gray-800">Back</span>
-            </button>      
+      <div className="bg-white rounded-xl p-4 shadow-xs border border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center space-x-4">
+              {/* Title and Description */}
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900 capitalize">
+                  {data?.title || 'Folder'}
+                </h1>
+                <p className="text-sm text-gray-500 mt-1 capitalize">
+                  {data?.description || 'Secure document storage for your team'}
+                </p>
+              </div>
+            </div>
             
-            {/* Title and Description */}
-            <div className="text-right max-w-2xl">
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 tracking-tight">
-                {data?.title || 'Folder'}
-              </h1>
-              <p className="mt-2 text-gray-500 sm:text-lg leading-snug">
-                {data?.description || 'Secure document storage for your team'}
-              </p>
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={toggleSubFolderModal}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+              >
+                <FiFolderPlus size={16} className="text-green-600"/>
+                <span className="text-xs text-green-500">New Subfolder</span>
+              </button>
+              
+              <button
+                onClick={toggleModal}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+              >
+                <IoAdd size={16} />
+                <span className="text-xs">Add Documents</span>
+              </button>
             </div>
           </div>
         </div>
@@ -220,27 +226,6 @@ function FolderPage() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        {/* Action Bar */}
-        <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4 mb-0">
-          <div className="flex gap-3 w-full sm:w-auto">
-            <button
-              onClick={toggleSubFolderModal}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-            >
-              <FiFolderPlus size={16} className="text-green-500"/>
-              <span className="text-green-500 text-xs">New Subfolder</span>
-            </button>
-            
-            <button
-              onClick={toggleModal}
-              className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm font-medium"
-            >
-              <IoNewspaperOutline size={16} />
-              <span className="text-xs">Add Documents</span>
-            </button>
-          </div>
-        </div>
-
         <div className='scrollable-wrapper flex gap-4 w-full mb-8'>
           <div className="scrollable-content flex gap-4 overflow-x-auto scroll-smooth w-full">
             {folderDatas?.map((data, i) => (
@@ -268,7 +253,7 @@ function FolderPage() {
                   </div>
                   <div className="flex justify-start items-start my-4 text-xs capitalize">{data.title}</div>
                   <div className="flex justify-start items-start my-2 text-xs">
-                    <p className='text-[10px]'>{data.description} </p>
+                    <p className='text-[10px] capitalize'>{data.description} </p>
                   </div>
                   <div className="absolute bottom-0 right-0 w-12 h-12 bg-green-500 bg-opacity-10 transform rotate-45 translate-y-1/2 translate-x-1/2"></div>
                 </div>
@@ -310,3 +295,4 @@ function FolderPage() {
 }
 
 export default FolderPage;
+

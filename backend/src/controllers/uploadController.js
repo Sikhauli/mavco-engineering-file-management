@@ -214,12 +214,19 @@ const getFolderFilesController = async (req, res) => {
         .sort({ created: -1 })
         .populate('editor');
     
-    // Attach image URL to each post asynchronously
-    const postsWithImageUrl = await Promise.all(posts.map(async (post) => {
-        const imageUrl = await generateSignedUrl(post.imageName);
-        post.imageUrl = imageUrl;
-        return post;
-    }));
+      // Attach download and view URLs to each post
+      const postsWithImageUrls = await Promise.all(posts.map(async (post) => {
+        const [downloadUrl, viewUrl] = await Promise.all([
+          generateDownloadUrl(post.imageName),
+          generateViewUrl(post.imageName)
+        ]);
+  
+        return {
+          ...post.toObject(),
+          downloadUrl,
+          viewUrl
+        };
+      }));
 
     res.status(200).json(postsWithImageUrl);
   } catch (err) {

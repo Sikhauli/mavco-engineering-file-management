@@ -228,7 +228,7 @@ const getFolderFilesController = async (req, res) => {
         };
       }));
 
-    res.status(200).json(postsWithImageUrl);
+    res.status(200).json(postsWithImageUrls);
   } catch (err) {
     routeErrors(res, err, "Error fetching files"); 
   }

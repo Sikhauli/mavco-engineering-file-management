@@ -79,12 +79,12 @@ const menuItems = {
       label: "Team Management", 
       icon: <RiTeamLine className="w-5 h-5" />
     },
-    // { 
-    //   path: "/payroll", 
-    //   label: "Payroll", 
-    //   icon: <RiBankLine className="w-5 h-5" />,
-    //   badge: "incoming"
-    // },
+    { 
+      path: "/payroll", 
+      label: "Payroll", 
+      icon: <RiBankLine className="w-5 h-5" />,
+      badge: "incoming"
+    },
     // { 
     //   path: "/hr", 
     //   label: "HR Portal", 

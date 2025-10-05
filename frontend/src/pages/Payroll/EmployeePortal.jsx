@@ -1,27 +1,97 @@
-// src/pages/EmployeePortal/EmployeePortal.js
 import React, { useState } from 'react';
-import { useQuery, useMutation } from 'react-query';
-import { EMPLOYEE_ENDPOINTS, LEAVE_ENDPOINTS } from '../../services/api';
+import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { LEAVE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 
 const EmployeePortal = () => {
   const [activeTab, setActiveTab] = useState('payslips');
+  const [notification, setNotification] = useState(null);
+  const queryClient = useQueryClient();
+
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 5000);
+  };
   
   const { data: employeeData } = useQuery(
     'employeeProfile',
-    () => EMPLOYEE_ENDPOINTS.getEmployeeProfile()
+    async () => {
+      try {
+        const response = await API.get('/users/profile');
+        return response.data;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+    {
+      onError: (err) => {
+        showNotification(err.message, 'error');
+      }
+    }
   );
 
   const { data: payslips } = useQuery(
     'employeePayslips',
-    () => EMPLOYEE_ENDPOINTS.getMyPayslips()
+    async () => {
+      try {
+        // This endpoint would need to be implemented
+        return { payslips: [] };
+      } catch (err) {
+        return { payslips: [] };
+      }
+    }
   );
 
   const { data: leaveBalance } = useQuery(
     'leaveBalance',
-    () => LEAVE_ENDPOINTS.getMyLeaveBalance()
+    async () => {
+      try {
+        const response = await API.get('/leaves/balance/me');
+        return response.data;
+      } catch (err) {
+        return null;
+      }
+    }
   );
 
-  const applyForLeaveMutation = useMutation(LEAVE_ENDPOINTS.applyForLeave);
+  const { data: myLeaves } = useQuery(
+    'myLeaves',
+    async () => {
+      try {
+        const response = await API.get('/leaves/my-leaves');
+        return response.data;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    }
+  );
+
+  const applyForLeaveMutation = useMutation(
+    async (leaveData) => {
+      try {
+        const response = await API.post('/leaves/add', leaveData);
+        return response.data;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('myLeaves');
+        queryClient.invalidateQueries('leaveBalance');
+        showNotification('Leave application submitted successfully!');
+        setLeaveForm({
+          leaveType: 'annual',
+          startDate: '',
+          endDate: '',
+          reason: ''
+        });
+      },
+      onError: (err) => {
+        showNotification(err.message, 'error');
+      }
+    }
+  );
 
   const [leaveForm, setLeaveForm] = useState({
     leaveType: 'annual',
@@ -32,237 +102,419 @@ const EmployeePortal = () => {
 
   const handleLeaveSubmit = (e) => {
     e.preventDefault();
+    
+    if (!leaveForm.startDate || !leaveForm.endDate) {
+      showNotification('Please select start and end dates', 'error');
+      return;
+    }
+    
+    if (new Date(leaveForm.startDate) > new Date(leaveForm.endDate)) {
+      showNotification('End date must be after start date', 'error');
+      return;
+    }
+    
+    if (!leaveForm.reason.trim()) {
+      showNotification('Please provide a reason for leave', 'error');
+      return;
+    }
+    
     applyForLeaveMutation.mutate(leaveForm);
   };
 
   return (
     <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 max-w-md p-4 rounded-lg shadow-lg ${
+          notification.type === 'error' 
+            ? 'bg-red-50 border-l-4 border-red-500' 
+            : 'bg-green-50 border-l-4 border-green-500'
+        }`}>
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              {notification.type === 'error' ? (
+                <XCircleIcon className="h-5 w-5 text-red-400" />
+              ) : (
+                <CheckCircleIcon className="h-5 w-5 text-green-400" />
+              )}
+            </div>
+            <div className="ml-3">
+              <p className={`text-sm font-medium ${
+                notification.type === 'error' ? 'text-red-800' : 'text-green-800'
+              }`}>
+                {notification.message}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="px-4 py-6 sm:px-0">
-        <div className="border-4 border-dashed border-gray-200 rounded-lg p-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-6">
-            Employee Self-Service Portal
-          </h1>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 flex items-center">
+              <span className="text-4xl mr-3">👤</span>
+              Employee Self-Service Portal
+            </h1>
+            <p className="mt-2 text-sm text-gray-600">
+              Welcome, {employeeData?.user?.profile?.firstName}! Manage your payslips, leave, and profile.
+            </p>
+          </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 mb-8">
-            <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div className="bg-gradient-to-br from-blue-500 to-blue-600 overflow-hidden shadow-lg rounded-lg">
               <div className="px-4 py-5 sm:p-6">
-                <dt className="text-sm font-medium text-gray-500 truncate">
+                <dt className="text-sm font-medium text-blue-100 truncate">
                   Annual Leave Balance
                 </dt>
-                <dd className="mt-1 text-3xl font-semibold text-gray-900">
+                <dd className="mt-1 text-3xl font-semibold text-white">
                   {leaveBalance?.annual?.balance || 0} days
                 </dd>
+                <div className="mt-2 text-xs text-blue-100">
+                  {leaveBalance?.annual?.taken || 0} of {leaveBalance?.annual?.entitlement || 0} used
+                </div>
               </div>
             </div>
 
-            <div className="bg-white overflow-hidden shadow rounded-lg">
+            <div className="bg-gradient-to-br from-green-500 to-green-600 overflow-hidden shadow-lg rounded-lg">
               <div className="px-4 py-5 sm:p-6">
-                <dt className="text-sm font-medium text-gray-500 truncate">
+                <dt className="text-sm font-medium text-green-100 truncate">
                   Sick Leave Balance
                 </dt>
-                <dd className="mt-1 text-3xl font-semibold text-gray-900">
+                <dd className="mt-1 text-3xl font-semibold text-white">
                   {leaveBalance?.sick?.balance || 0} days
                 </dd>
+                <div className="mt-2 text-xs text-green-100">
+                  {leaveBalance?.sick?.taken || 0} of {leaveBalance?.sick?.entitlement || 0} used
+                </div>
               </div>
             </div>
 
-            <div className="bg-white overflow-hidden shadow rounded-lg">
+            <div className="bg-gradient-to-br from-purple-500 to-purple-600 overflow-hidden shadow-lg rounded-lg">
               <div className="px-4 py-5 sm:p-6">
-                <dt className="text-sm font-medium text-gray-500 truncate">
-                  Recent Payslips
+                <dt className="text-sm font-medium text-purple-100 truncate">
+                  Payslips Available
                 </dt>
-                <dd className="mt-1 text-3xl font-semibold text-gray-900">
-                  {payslips?.length || 0}
+                <dd className="mt-1 text-3xl font-semibold text-white">
+                  {payslips?.payslips?.length || 0}
                 </dd>
+                <div className="mt-2 text-xs text-purple-100">
+                  Download anytime
+                </div>
               </div>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="border-b border-gray-200 mb-6">
-            <nav className="-mb-px flex space-x-8">
-              {[
-                { id: 'payslips', name: 'Payslips' },
-                { id: 'leave', name: 'Leave Management' },
-                { id: 'profile', name: 'My Profile' },
-                { id: 'documents', name: 'Documents' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === tab.id
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                >
-                  {tab.name}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          {/* Payslips Tab */}
-          {activeTab === 'payslips' && (
-            <div className="bg-white shadow overflow-hidden sm:rounded-md">
-              <ul className="divide-y divide-gray-200">
-                {payslips?.map((payslip) => (
-                  <li key={payslip._id}>
-                    <div className="px-4 py-4 flex items-center justify-between sm:px-6">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0">
-                          <div className="h-10 w-10 bg-green-100 rounded-full flex items-center justify-center">
-                            <span className="text-green-600 font-bold">R</span>
-                          </div>
-                        </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">
-                            Payslip - {new Date(payslip.period.startDate).toLocaleDateString()}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            Net Pay: R{payslip.totals.net?.toLocaleString()}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex space-x-2">
-                        <button className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-primary-700 bg-primary-100 hover:bg-primary-200">
-                          View
-                        </button>
-                        <button className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
-                          Download
-                        </button>
-                      </div>
-                    </div>
-                  </li>
+          <div className="bg-white shadow-sm sm:rounded-lg border border-gray-200">
+            <div className="border-b border-gray-200">
+              <nav className="-mb-px flex">
+                {[
+                  { id: 'payslips', name: 'Payslips', icon: '💰' },
+                  { id: 'leave', name: 'Leave Management', icon: '🏖️' },
+                  { id: 'profile', name: 'My Profile', icon: '👤' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm flex items-center space-x-2 transition-colors ${
+                      activeTab === tab.id
+                        ? 'border-primary-500 text-primary-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    <span>{tab.icon}</span>
+                    <span>{tab.name}</span>
+                  </button>
                 ))}
-              </ul>
+              </nav>
             </div>
-          )}
 
-          {/* Leave Management Tab */}
-          {activeTab === 'leave' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {/* Leave Balance */}
-              <div className="lg:col-span-1">
-                <div className="bg-white shadow rounded-lg p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Leave Balance
-                  </h3>
-                  <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-500">Annual Leave</span>
-                        <span className="font-medium">
-                          {leaveBalance?.annual?.taken || 0} / {leaveBalance?.annual?.entitlement || 0} days
-                        </span>
-                      </div>
-                      <div className="mt-1 w-full bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-green-600 h-2 rounded-full"
-                          style={{ 
-                            width: `${((leaveBalance?.annual?.taken || 0) / (leaveBalance?.annual?.entitlement || 1)) * 100}%` 
-                          }}
-                        ></div>
+            <div className="p-6">
+              {/* Payslips Tab */}
+              {activeTab === 'payslips' && (
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">Your Payslips</h3>
+                  {payslips?.payslips && payslips.payslips.length > 0 ? (
+                    <div className="bg-white shadow overflow-hidden sm:rounded-md">
+                      <ul className="divide-y divide-gray-200">
+                        {payslips.payslips.map((payslip) => (
+                          <li key={payslip._id}>
+                            <div className="px-4 py-4 flex items-center justify-between sm:px-6">
+                              <div className="flex items-center">
+                                <div className="flex-shrink-0">
+                                  <div className="h-10 w-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <span className="text-green-600 font-bold text-lg">R</span>
+                                  </div>
+                                </div>
+                                <div className="ml-4">
+                                  <div className="text-sm font-medium text-gray-900">
+                                    Payslip - {new Date(payslip.period.startDate).toLocaleDateString()}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    Net Pay: R{payslip.totals.net?.toLocaleString()}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex space-x-2">
+                                <button className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-primary-700 bg-primary-100 hover:bg-primary-200">
+                                  View
+                                </button>
+                                <button className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
+                                  <DocumentArrowDownIcon className="h-3 w-3 mr-1" />
+                                  Download
+                                </button>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg">
+                      <span className="text-6xl mb-4 block">📄</span>
+                      <h3 className="text-sm font-medium text-gray-900">No payslips available</h3>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Your payslips will appear here once they are generated.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Leave Management Tab */}
+              {activeTab === 'leave' && (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                  {/* Leave Balance */}
+                  <div className="lg:col-span-1">
+                    <div className="bg-white shadow-sm rounded-lg p-6 border border-gray-200">
+                      <h3 className="text-lg font-medium text-gray-900 mb-4">
+                        Leave Balance
+                      </h3>
+                      <div className="space-y-4">
+                        <div>
+                          <div className="flex justify-between text-sm mb-2">
+                            <span className="text-gray-600">Annual Leave</span>
+                            <span className="font-medium">
+                              {leaveBalance?.annual?.taken || 0} / {leaveBalance?.annual?.entitlement || 0} days
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-green-600 h-2 rounded-full transition-all"
+                              style={{ 
+                                width: `${((leaveBalance?.annual?.taken || 0) / (leaveBalance?.annual?.entitlement || 1)) * 100}%` 
+                              }}
+                            ></div>
+                          </div>
+                          <div className="mt-1 text-xs text-gray-500">
+                            {leaveBalance?.annual?.balance || 0} days remaining
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <div className="flex justify-between text-sm mb-2">
+                            <span className="text-gray-600">Sick Leave</span>
+                            <span className="font-medium">
+                              {leaveBalance?.sick?.taken || 0} / {leaveBalance?.sick?.entitlement || 0} days
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-blue-600 h-2 rounded-full transition-all"
+                              style={{ 
+                                width: `${((leaveBalance?.sick?.taken || 0) / (leaveBalance?.sick?.entitlement || 1)) * 100}%` 
+                              }}
+                            ></div>
+                          </div>
+                          <div className="mt-1 text-xs text-gray-500">
+                            {leaveBalance?.sick?.balance || 0} days remaining
+                          </div>
+                        </div>
                       </div>
                     </div>
-                    
-                    <div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-500">Sick Leave</span>
-                        <span className="font-medium">
-                          {leaveBalance?.sick?.taken || 0} / {leaveBalance?.sick?.entitlement || 0} days
-                        </span>
-                      </div>
-                      <div className="mt-1 w-full bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full"
-                          style={{ 
-                            width: `${((leaveBalance?.sick?.taken || 0) / (leaveBalance?.sick?.entitlement || 1)) * 100}%` 
-                          }}
-                        ></div>
+
+                    {/* Recent Leave Requests */}
+                    <div className="mt-6 bg-white shadow-sm rounded-lg p-6 border border-gray-200">
+                      <h3 className="text-lg font-medium text-gray-900 mb-4">
+                        Recent Requests
+                      </h3>
+                      <div className="space-y-3">
+                        {myLeaves?.leaves?.slice(0, 3).map((leave) => (
+                          <div key={leave._id} className="text-sm">
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium text-gray-900">
+                                {new Date(leave.startDate).toLocaleDateString()}
+                              </span>
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                                leave.status === 'approved' ? 'bg-green-100 text-green-800' :
+                                leave.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                'bg-yellow-100 text-yellow-800'
+                              }`}>
+                                {leave.status}
+                              </span>
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {leave.leaveType} - {leave.days} days
+                            </div>
+                          </div>
+                        ))}
+                        {(!myLeaves?.leaves || myLeaves.leaves.length === 0) && (
+                          <p className="text-sm text-gray-500">No leave requests yet</p>
+                        )}
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Leave Application Form */}
-              <div className="lg:col-span-2">
-                <div className="bg-white shadow rounded-lg p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Apply for Leave
-                  </h3>
-                  <form onSubmit={handleLeaveSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">
-                          Leave Type
-                        </label>
-                        <select
-                          value={leaveForm.leaveType}
-                          onChange={(e) => setLeaveForm({...leaveForm, leaveType: e.target.value})}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                        >
-                          <option value="annual">Annual Leave</option>
-                          <option value="sick">Sick Leave</option>
-                          <option value="family">Family Responsibility</option>
-                          <option value="maternity">Maternity Leave</option>
-                          <option value="paternity">Paternity Leave</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">
-                          Start Date
-                        </label>
-                        <input
-                          type="date"
-                          value={leaveForm.startDate}
-                          onChange={(e) => setLeaveForm({...leaveForm, startDate: e.target.value})}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">
-                          End Date
-                        </label>
-                        <input
-                          type="date"
-                          value={leaveForm.endDate}
-                          onChange={(e) => setLeaveForm({...leaveForm, endDate: e.target.value})}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Reason
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={leaveForm.reason}
-                        onChange={(e) => setLeaveForm({...leaveForm, reason: e.target.value})}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                      />
-                    </div>
-
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                      >
+                  {/* Leave Application Form */}
+                  <div className="lg:col-span-2">
+                    <div className="bg-white shadow-sm rounded-lg p-6 border border-gray-200">
+                      <h3 className="text-lg font-medium text-gray-900 mb-4">
                         Apply for Leave
-                      </button>
+                      </h3>
+                      <form onSubmit={handleLeaveSubmit} className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">
+                            Leave Type *
+                          </label>
+                          <select
+                            required
+                            value={leaveForm.leaveType}
+                            onChange={(e) => setLeaveForm({...leaveForm, leaveType: e.target.value})}
+                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                          >
+                            <option value="annual">Annual Leave</option>
+                            <option value="sick">Sick Leave</option>
+                            <option value="family">Family Responsibility</option>
+                            <option value="maternity">Maternity Leave</option>
+                            <option value="paternity">Paternity Leave</option>
+                            <option value="study">Study Leave</option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700">
+                              Start Date *
+                            </label>
+                            <input
+                              type="date"
+                              required
+                              value={leaveForm.startDate}
+                              onChange={(e) => setLeaveForm({...leaveForm, startDate: e.target.value})}
+                              min={new Date().toISOString().split('T')[0]}
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700">
+                              End Date *
+                            </label>
+                            <input
+                              type="date"
+                              required
+                              value={leaveForm.endDate}
+                              onChange={(e) => setLeaveForm({...leaveForm, endDate: e.target.value})}
+                              min={leaveForm.startDate || new Date().toISOString().split('T')[0]}
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">
+                            Reason *
+                          </label>
+                          <textarea
+                            rows={3}
+                            required
+                            value={leaveForm.reason}
+                            onChange={(e) => setLeaveForm({...leaveForm, reason: e.target.value})}
+                            placeholder="Please provide a reason for your leave request..."
+                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                          />
+                        </div>
+
+                        <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                          <button
+                            type="button"
+                            onClick={() => setLeaveForm({
+                              leaveType: 'annual',
+                              startDate: '',
+                              endDate: '',
+                              reason: ''
+                            })}
+                            className="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                          >
+                            Clear
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={applyForLeaveMutation.isLoading}
+                            className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
+                          >
+                            {applyForLeaveMutation.isLoading ? 'Submitting...' : 'Apply for Leave'}
+                          </button>
+                        </div>
+                      </form>
                     </div>
-                  </form>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Profile Tab */}
+              {activeTab === 'profile' && (
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">My Profile</h3>
+                  <div className="bg-white shadow-sm overflow-hidden sm:rounded-lg border border-gray-200">
+                    <div className="px-4 py-5 sm:px-6">
+                      <div className="flex items-center">
+                        <div className="h-20 w-20 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+                          <span className="text-2xl font-bold text-white">
+                            {employeeData?.user?.profile?.firstName?.[0]}{employeeData?.user?.profile?.lastName?.[0]}
+                          </span>
+                        </div>
+                        <div className="ml-6">
+                          <h3 className="text-lg font-medium text-gray-900">
+                            {employeeData?.user?.profile?.firstName} {employeeData?.user?.profile?.lastName}
+                          </h3>
+                          <p className="text-sm text-gray-500">
+                            {employeeData?.user?.employmentDetails?.position || 'Employee'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="border-t border-gray-200 px-4 py-5 sm:px-6">
+                      <dl className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Employee Number</dt>
+                          <dd className="mt-1 text-sm text-gray-900">{employeeData?.user?.employeeNumber || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Email</dt>
+                          <dd className="mt-1 text-sm text-gray-900">{employeeData?.user?.email}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Department</dt>
+                          <dd className="mt-1 text-sm text-gray-900">{employeeData?.user?.employmentDetails?.department || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Join Date</dt>
+                          <dd className="mt-1 text-sm text-gray-900">
+                            {employeeData?.user?.employmentDetails?.startDate ? 
+                              new Date(employeeData.user.employmentDetails.startDate).toLocaleDateString() : 
+                              'N/A'
+                            }
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

@@ -1,7 +1,8 @@
 const Transaction = require('../models/Transaction');
 const User = require('../models/user');
+const geoip = require('geoip-lite');
 
-module.exports = async (req, res, next) => {
+const fraudCheck = async (req, res, next) => {
   const { userId, amount } = req.body;
   try {
     const user = await User.findById(userId);
@@ -9,7 +10,7 @@ module.exports = async (req, res, next) => {
       userId, timestamp: { $gte: new Date(Date.now() - 24*60*60*1000) } // Last 24h
     });
     const velocity = recentTxns / 24; // Txns per hour
-    const geo = require('geoip-lite').lookup(req.ip) || { country: 'unknown' };
+    const geo = geoip.lookup(req.ip) || { country: 'unknown' };
     const riskScore = (amount / 1000) * velocity + (geo.country !== user.country ? 0.3 : 0); // Simple formula
 
     user.riskScore = (user.riskScore + riskScore) / 2; // Update baseline
@@ -24,3 +25,5 @@ module.exports = async (req, res, next) => {
     next(err);
   }
 };
+
+module.exports = { fraudCheck };

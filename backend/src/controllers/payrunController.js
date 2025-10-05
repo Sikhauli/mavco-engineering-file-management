@@ -3,17 +3,11 @@ const Employee = require("../models/user");
 const Payslip = require("../models/Payslip");
 const Wallet = require("../models/Wallet");
 const AuditLog = require("../models/AuditLog");
-const { PayrollCalculator } = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
 const nodemailer = require('nodemailer'); // npm i nodemailer
 const Bull = require('bull'); // npm i bull (Redis needed)
-const { fraudCheck } = require('../middleware/fraudCheck'); // See below
+const { fraudCheck } = require('../Middleware/fraudCheck'); // See below
 const recurringQueue = new Bull('recurringPayruns', { redis: { host: 'localhost', port: 6379 } });
-
-
-const Payrun = require("../models/Payrun");
-const Employee = require("../models/user"); 
-const Payslip = require("../models/Payslip");
 
 // services
 const { PayrollCalculator } = require("../services/PayrollCalculator");

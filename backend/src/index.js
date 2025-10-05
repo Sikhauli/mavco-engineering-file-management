@@ -31,6 +31,7 @@ const companyRoutes = require('./routes/companies');
 const filingRoutes = require('./routes/filing');
 const reportsRoutes = require('./routes/reports');
 const settingsRoutes = require('./routes/settings');
+const webhooksRoute = require('./routes/webhooks');
 
 
 dotenv.config();
@@ -95,27 +96,19 @@ app.use("/api/companies", companyRoutes);
 app.use("/api/filing", filingRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/webhooks", webhooksRoute);
 
-//this middleware should be after all other middlewares ALWAYS!!!
-app.use((error, req, res, next) => {
-  if (error instanceof multer.MulterError) {
-    console.log(error?.message);
-    switch (error.code) {
-      case "LIMIT_FILE_SIZE":
-        return res.status(400).send("File size is too large.");
-      case "LIMIT_FILE_COUNT":
-        return res.status(400).send("File limit reached.");
-      case "LIMIT_UNEXPECTED_FILE":
-        return res.status(400).send("Invalid file format.");
-      default: {
-        return res.status(400).send("internal error occured!");
-      }
-    }
-  }
+// Enhanced error handlers (should be after all other middlewares ALWAYS!!!)
+const { handleMulterError, errorHandler, notFoundHandler } = require('./Middleware/errorHandler');
 
-  console.error("general error caughting: ", error);
-  return res.status(400).send(error.message);
-});
+// Handle Multer errors first
+app.use(handleMulterError);
+
+// Handle 404 - Not Found
+app.use(notFoundHandler);
+
+// Global error handler
+app.use(errorHandler);
 
 app.get("/", (req, res) => {
   res.send("<h3>Oops!!! You took a wrong turn...</h3>");

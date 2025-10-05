@@ -1,0 +1,266 @@
+const Payrun = require("../models/Payrun");
+const Employee = require("../models/user"); 
+const Payslip = require("../models/Payslip");
+const Wallet = require("../models/Wallet");
+const AuditLog = require("../models/AuditLog");
+const { PayrollCalculator } = require("../services/PayrollCalculator");
+const PaymentService = require("../services/PaymentService");
+const nodemailer = require('nodemailer'); // npm i nodemailer
+const Bull = require('bull'); // npm i bull (Redis needed)
+const { fraudCheck } = require('../middleware/fraudCheck'); // See below
+const recurringQueue = new Bull('recurringPayruns', { redis: { host: 'localhost', port: 6379 } });
+
+
+const Payrun = require("../models/Payrun");
+const Employee = require("../models/user"); 
+const Payslip = require("../models/Payslip");
+
+// services
+const { PayrollCalculator } = require("../services/PayrollCalculator");
+
+const getPayruns = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, status, year, month } = req.query;
+    
+    const query = { company: req.user.company };
+    
+    if (status) {
+      query.status = status;
+    }
+    
+    if (year) {
+      query['payPeriod.startDate'] = {
+        $gte: new Date(`${year}-01-01`),
+        $lte: new Date(`${year}-12-31`)
+      };
+    }
+    
+    if (month) {
+      const startDate = new Date(month);
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + 1);
+      
+      query['payPeriod.startDate'] = {
+        $gte: startDate,
+        $lt: endDate
+      };
+    }
+
+    const payruns = await Payrun.find(query)
+      .populate('processedBy', 'profile firstName lastName')
+      .populate('approvedBy', 'profile firstName lastName')
+      .populate('employees.employee', 'personalDetails firstName lastName employeeId')
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const total = await Payrun.countDocuments(query);
+
+    res.json({
+      payruns,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
+      total
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const getPayrun = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('processedBy', 'profile firstName lastName')
+      .populate('approvedBy', 'profile firstName lastName')
+      .populate('employees.employee');
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    // Check permission
+    if (payrun.company._id.toString() !== req.user.company.toString()) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    res.json({ payrun });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const createPayrun = async (req, res) => {
+  try {
+    const { name, payPeriod, employeeIds } = req.body;
+
+    // Get active employees
+    const employees = await Employee.find({
+      _id: { $in: employeeIds },
+      company: req.user.company,
+      isActive: true
+    });
+
+    if (employees.length === 0) {
+      return res.status(400).json({ message: 'No valid employees selected' });
+    }
+
+    const payrun = new Payrun({
+      name,
+      payPeriod,
+      company: req.user.company,
+      employees: employees.map(emp => ({
+        employee: emp._id,
+        earnings: [],
+        deductions: [],
+        totals: { gross: 0, deductions: 0, net: 0, employerContributions: 0 }
+      })),
+      createdBy: req.user._id
+    });
+
+    await payrun.save();
+    
+    const populatedPayrun = await Payrun.findById(payrun._id)
+      .populate('employees.employee', 'personalDetails firstName lastName employeeId employmentDetails');
+
+    res.status(201).json({ 
+      message: 'Payrun created successfully', 
+      payrun: populatedPayrun 
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const calculatePayrun = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('employees.employee');
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    // Check permission
+    if (payrun.company._id.toString() !== req.user.company.toString()) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const calculator = new PayrollCalculator();
+    const calculatedPayrun = await calculator.calculatePayrun(payrun);
+
+    await calculatedPayrun.save();
+
+    const populatedPayrun = await Payrun.findById(calculatedPayrun._id)
+      .populate('employees.employee', 'personalDetails firstName lastName employeeId');
+
+    res.json({ 
+      message: 'Payrun calculated successfully', 
+      payrun: populatedPayrun 
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const submitForApproval = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id);
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    if (payrun.status !== 'draft') {
+      return res.status(400).json({ message: 'Payrun can only be submitted from draft status' });
+    }
+
+    payrun.status = 'pending_approval';
+    await payrun.save();
+
+    res.json({ message: 'Payrun submitted for approval successfully', payrun });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const approvePayrun = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id);
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    if (payrun.status !== 'pending_approval') {
+      return res.status(400).json({ message: 'Payrun is not pending approval' });
+    }
+
+    payrun.status = 'approved';
+    payrun.approvedBy = req.user._id;
+    payrun.approvedAt = new Date();
+    await payrun.save();
+
+    res.json({ message: 'Payrun approved successfully', payrun });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const processPayrun = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('employees.employee');
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    if (payrun.status !== 'approved') {
+      return res.status(400).json({ message: 'Payrun must be approved before processing' });
+    }
+
+    // Generate payslips
+    for (const empPayroll of payrun.employees) {
+      const payslip = new Payslip({
+        payrun: payrun._id,
+        employee: empPayroll.employee._id,
+        company: payrun.company._id,
+        period: payrun.payPeriod,
+        earnings: empPayroll.earnings,
+        deductions: empPayroll.deductions,
+        totals: empPayroll.totals,
+        // Note: YTD calculations would be implemented here
+        ytdTotals: {
+          gross: empPayroll.totals.gross, // This would be cumulative
+          deductions: empPayroll.totals.deductions,
+          net: empPayroll.totals.net
+        }
+      });
+
+      await payslip.save();
+    }
+
+    payrun.status = 'processed';
+    payrun.processedBy = req.user._id;
+    payrun.processedAt = new Date();
+    await payrun.save();
+
+    res.json({ message: 'Payrun processed successfully', payrun });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = {
+  getPayruns,
+  getPayrun,
+  createPayrun,
+  calculatePayrun,
+  submitForApproval,
+  approvePayrun,
+  processPayrun
+};
+

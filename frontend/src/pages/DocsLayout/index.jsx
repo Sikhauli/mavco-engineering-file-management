@@ -1,0 +1,311 @@
+import React, { useEffect } from 'react';
+import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import { useDispatch, useSelector } from 'react-redux';
+import { motion, AnimatePresence } from 'framer-motion';
+
+import { 
+  API,
+  AUTH_ENDPOINTS,
+  getAxiosError,
+  isLearner
+} from "../../helpers/constants";
+
+import { setCurrentPage } from '../../redux/slices/currentPageSlice';
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { setUser } from "../../redux/slices/userSlice";
+import { useSnackbar } from "notistack";
+import { confirmAlert } from "react-confirm-alert";
+import "react-confirm-alert/src/react-confirm-alert.css";
+import menuItemsByRole from "../../routes"
+import { menuFeatures } from "../../routes";
+
+// Icons
+import {
+  FiBell,
+  FiMail,
+  FiChevronDown, 
+  FiLogOut, 
+  FiChevronRight,
+  FiShield,
+  FiUsers,
+  FiDollarSign,
+  FiBriefcase,
+  FiTrendingUp
+} from "react-icons/fi";
+import {
+  PiGraduationCapLight
+} from "react-icons/pi"
+import { FaUser, FaMoneyCheck } from "react-icons/fa";
+
+import Icon from "../../assets/mavco_new_dark.png";
+// import Icon from "../../assets/bizpilot_logo.png";
+
+import DropdownMenu from '../../components/dropdown';
+
+export default function Dashboard() {
+  
+  const dispatch = useDispatch();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentUser = useSelector((state) => state.user.value);
+  const { enqueueSnackbar } = useSnackbar();
+
+  const rawRole = currentUser?.type?.toLowerCase();
+  const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
+  const menuItems = menuItemsByRole[normalizedRole] || [];
+
+  // Find active menu item with sub-items support
+  const findActiveItem = (path) => {
+    for (const item of menuItems) {
+      if (path.includes(item.path.split('/')[1])) {
+        return item;
+      }
+      // Check sub-items if they exist
+      if (item.subItems) {
+        const subItem = item.subItems.find(sub => path.includes(sub.path.split('/')[1]));
+        if (subItem) return { ...item, label: `${item.label} › ${subItem.label}` };
+      }
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    // Set current page based on route
+    const activeItem = findActiveItem(location.pathname);
+    if (activeItem) {
+      dispatch(setCurrentPage(activeItem.label));
+    }
+  }, [location, dispatch]);
+
+
+  useEffect(() => {
+    if (!currentUser) {
+      dispatch(showLoading());
+      API.get(AUTH_ENDPOINTS.authenticate)
+        .then((response) => {
+          const { password, ...userData } = response.data;
+          dispatch(setUser(userData));
+        })
+        .catch((error) => {
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
+          if (
+            error?.response?.status === 401 ||
+            error?.response?.status === 402 ||
+            error?.response?.status === 403
+          ) {
+            navigate("/auth/signin");
+          }
+        })
+        .finally(() => dispatch(hideLoading()));
+    }
+  }, [currentUser]);
+
+  const handleLogout = () => {
+    confirmAlert({
+      title: "Confirm Logout",
+      message: "Are you sure you want to log out?",
+      buttons: [
+        {
+          label: "Logout",
+          className: "bg-red-500 hover:bg-red-600",
+          onClick: () => performLogout()
+        },
+        {
+          label: "Cancel",
+          className: "bg-gray-500 hover:bg-gray-600"
+        }
+      ],
+      closeOnEscape: true,
+      closeOnClickOutside: true,
+    });
+  };
+
+  const performLogout = () => {
+    dispatch(showLoading());
+    API.get(AUTH_ENDPOINTS.logout)
+      .then(() => {
+        enqueueSnackbar("Successfully logged out!", { variant: "success" });
+        dispatch(setUser(null));
+        navigate("/auth/signin");
+      })
+      .catch((error) => {
+        enqueueSnackbar(getAxiosError(error), { variant: "error" });
+      })
+      .finally(() => {
+        dispatch(hideLoading());
+      });
+  };
+
+  return (
+    <div className="flex h-screen w-screen bg-gradient-to-br from-green-50 to-gray-100 overflow-hidden">
+      {/* Magic Sidebar */}
+      <motion.aside 
+        initial={{ x: -300 }}
+        animate={{ x: 0 }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
+      >
+        <div className="h-full flex flex-col p-4">
+          {/* Logo */}
+          <div className="flex items-center justify-center mb-4">
+            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
+          </div>
+
+           {/* Navigation */}
+           <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
+            {menuItems.map((item, index) => {
+              const isActive = location.pathname.includes(item.path.split('/')[1]);
+              const hasSubItems = item.subItems && item.subItems.length > 0;
+              
+              return (
+                <motion.div
+                  key={index}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div
+                    onClick={() => navigate(item.path)}
+                    className={`flex items-center p-3 rounded-lg transition-all ${
+                      isActive
+                        ? 'bg-white/10 text-white shadow-lg'
+                        : 'text-white/70 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <div className="text-lg mr-3">
+                      {item.icon}
+                    </div>
+                    <div className="flex-1 flex items-center">
+                      <span className="text-sm font-medium cursor-pointer">{item.label}</span>
+                      {/* Badge */}
+                      {item.badge && (
+                        <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
+                          menuFeatures.badges[item.badge]?.color || 'bg-gray-500'
+                        } ${
+                          menuFeatures.badges[item.badge]?.text || 'text-white'
+                        }`}>
+                          {item.badge}
+                        </span>
+                      )}
+                      {/* Notification count */}
+                      {item.count && (
+                        <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-red-500 text-white">
+                          {item.count}
+                        </span>
+                      )}
+                    </div>
+                    {isActive && (
+                      <FiChevronRight className="ml-2 text-white/50" />
+                    )}
+                  </div>
+
+                  {/* Render submenus if they exist and parent is active */}
+                  {hasSubItems && isActive && (
+                    <div className="ml-8 mt-2 space-y-1">
+                      {item.subItems.map((subItem, i) => (
+                        <div
+                          key={i}
+                          onClick={() => navigate(subItem.path)}
+                          className={`flex items-center text-sm cursor-pointer p-2 rounded-md transition-all ${
+                            location.pathname === subItem.path
+                              ? 'bg-white/10 text-white'
+                              : 'text-white/60 hover:bg-white/5 hover:text-white'
+                          }`}
+                        >
+                          <span className="flex items-center justify-between gap-2 text-sm text-white cursor-pointer capitalize font-medium">
+                          {subItem?.icon}{subItem.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </nav>
+
+          {/* User & Logout */}
+          <div className="mt-auto border border-gray-500 p-2 rounded-4xl bg-green-500">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize">
+                 {isLearner(currentUser) ? ( 
+                  `${currentUser?.learnerName?.charAt(0)} ${currentUser?.surname?.charAt(0)}`
+                 ) : (
+                  `${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />
+                 )}
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm font-medium text-gray-800 capitalize">
+                    {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
+                  </p>
+                  <p className="text-xs text-gray-800 capitalize">
+                    {currentUser?.type?.toLowerCase()}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="p-2 rounded-full bg-transparent text-gray-800  hover:text-white hover:bg-white/10 transition-colors"
+                title="Logout"
+              >
+                <FiLogOut size={22} className='text-red-500'/>
+              </button>
+            </div>
+          </div>
+        </div>
+      </motion.aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col ml-64 overflow-hidden">
+        {/* Header */}
+        <header className="bg-white shadow-sm z-10 border-b border-gray-100">
+          <div className="flex justify-between items-center px-6 py-3">
+            {/* Breadcrumbs and Title */}
+            <div className="flex items-center space-x-4">
+              <div>
+                <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
+                  <span className='mt-2'> {findActiveItem(location.pathname)?.label || ''} </span>
+                </h1>
+                <p className="text-sm text-gray-500 mt-1 capitalize">Welcome back, {` `} 
+                  {isLearner(currentUser) ? ( 
+                    `${currentUser?.learnerName} ${currentUser?.surname}`
+                  ) : (
+                    `${currentUser?.firstName} ${currentUser?.lastName}` || <FaUser />
+                  )}
+                </p>
+              </div> 
+            </div>
+            <div className="flex items-center space-x-3 mt-3 sm:mt-0">
+              <div className="hidden md:block text-right">
+                <p className="text-[11px] text-gray-500">Today is</p>
+                <p className="text-xs font-medium text-gray-800">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+              </div>
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                <FiBell size={14} className="text-gray-600" />
+              </button>
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                <FiMail size={14} className="text-gray-600" />
+              </button>
+            </div>
+          </div>
+
+    
+        </header>
+        {/* Content */}
+        <main className="flex-1 overflow-y-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}

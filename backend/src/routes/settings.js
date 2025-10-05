@@ -9,6 +9,11 @@ const {
 } = require('../controllers/settingsController.js');
 const { userAuthentication, adminAuthentication } = require('../Middleware/authVerification');
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const router = express.Router();
 
 // Require auth for all settings endpoints

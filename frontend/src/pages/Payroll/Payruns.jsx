@@ -6,48 +6,173 @@ import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
 
 const statusColors = {
-  draft: 'bg-gray-100 text-gray-800',
-  pending_approval: 'bg-yellow-100 text-yellow-800',
-  approved: 'bg-blue-100 text-blue-800',
-  processed: 'bg-green-100 text-green-800',
-  paid: 'bg-purple-100 text-purple-800',
-  cancelled: 'bg-red-100 text-red-800'
+  draft: 'bg-gray-100 text-gray-800 border-gray-300',
+  pending_approval: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  approved: 'bg-blue-100 text-blue-800 border-blue-300',
+  processed: 'bg-green-100 text-green-800 border-green-300',
+  paid: 'bg-purple-100 text-purple-800 border-purple-300',
+  cancelled: 'bg-red-100 text-red-800 border-red-300'
+};
+
+const statusIcons = {
+  draft: ClockIcon,
+  pending_approval: ClockIcon,
+  approved: CheckCircleIcon,
+  processed: CheckCircleIcon,
+  paid: CheckCircleIcon,
+  cancelled: XCircleIcon
 };
 
 const Payruns = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [notification, setNotification] = useState(null);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const { data, isLoading, error } = useQuery(
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 5000);
+  };
+
+  const { data, isLoading, error, refetch } = useQuery(
     ['payruns', { status: statusFilter, page }],
-    () => PAYRUN_ENDPOINTS.getPayruns({ status: statusFilter, page, limit: 10 })
+    async () => {
+      try {
+        const response = await API.get('/payruns', {
+          params: { status: statusFilter, page, limit: 10 }
+        });
+        return response.data;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+    {
+      keepPreviousData: true,
+      onError: (err) => {
+        showNotification(err.message, 'error');
+      }
+    }
   );
+
+  const calculateMutation = useMutation(
+    (payrunId) => API.post(`/payruns/${payrunId}/calculate`),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('payruns');
+        showNotification('Payrun calculated successfully!');
+      },
+      onError: (err) => {
+        showNotification(getAxiosError(err), 'error');
+      }
+    }
+  );
+
+  const submitMutation = useMutation(
+    (payrunId) => API.post(`/payruns/${payrunId}/submit`),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('payruns');
+        showNotification('Payrun submitted for approval!');
+      },
+      onError: (err) => {
+        showNotification(getAxiosError(err), 'error');
+      }
+    }
+  );
+
+  const approveMutation = useMutation(
+    (payrunId) => API.post(`/payruns/${payrunId}/approve`),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('payruns');
+        showNotification('Payrun approved successfully!');
+      },
+      onError: (err) => {
+        showNotification(getAxiosError(err), 'error');
+      }
+    }
+  );
+
+  const processMutation = useMutation(
+    (payrunId) => API.post(`/payruns/${payrunId}/process`),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('payruns');
+        showNotification('Payrun processed successfully!');
+      },
+      onError: (err) => {
+        showNotification(getAxiosError(err), 'error');
+      }
+    }
+  );
+
+  const handleAction = (payrun, action) => {
+    const actions = {
+      calculate: () => calculateMutation.mutate(payrun._id),
+      submit: () => {
+        if (window.confirm('Submit this payrun for approval?')) {
+          submitMutation.mutate(payrun._id);
+        }
+      },
+      approve: () => {
+        if (window.confirm('Approve this payrun? This action cannot be undone.')) {
+          approveMutation.mutate(payrun._id);
+        }
+      },
+      process: () => {
+        if (window.confirm('Process this payrun? Payslips will be generated.')) {
+          processMutation.mutate(payrun._id);
+        }
+      }
+    };
+    
+    actions[action]?.();
+  };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+      <div className="flex flex-col justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mb-4"></div>
+        <p className="text-gray-600">Loading payruns...</p>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="rounded-md bg-red-50 p-4">
-        <div className="flex">
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-red-800">
-              Error loading payruns
-            </h3>
-            <div className="mt-2 text-sm text-red-700">
-              {error.response?.data?.message || error.message}
+  return (
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 max-w-sm sm:max-w-md p-3 sm:p-4 rounded-lg shadow-lg ${
+          notification.type === 'error' 
+            ? 'bg-red-50 border-l-4 border-red-500' 
+            : 'bg-green-50 border-l-4 border-green-500'
+        }`}>
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              {notification.type === 'error' ? (
+                <XCircleIcon className="h-5 w-5 text-red-400" />
+              ) : (
+                <CheckCircleIcon className="h-5 w-5 text-green-400" />
+              )}
             </div>
+            <div className="ml-3 flex-1">
+              <p className={`text-xs sm:text-sm font-medium ${
+                notification.type === 'error' ? 'text-red-800' : 'text-green-800'
+              }`}>
+                {notification.message}
+              </p>
+            </div>
+            <button
+              onClick={() => setNotification(null)}
+              className="ml-auto flex-shrink-0 rounded-lg p-1.5 inline-flex h-8 w-8 hover:bg-gray-100"
+            >
+              <XCircleIcon className="h-5 w-5" />
+            </button>
           </div>
         </div>
-      </div>
-    );
-  }
+      )}
 
   return (
     <div className="space-y-4 text-xs">
@@ -56,6 +181,9 @@ const Payruns = () => {
           <h2 className="text-base font-semibold leading-6 text-green-800">
             Payruns
           </h2>
+          <p className="mt-1 text-xs sm:text-sm text-gray-500">
+            Manage and process your payroll runs
+          </p>
         </div>
         <div className="mt-2 flex md:mt-0 md:ml-4">
           <button
@@ -94,6 +222,12 @@ const Payruns = () => {
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
+            <button
+              onClick={() => refetch()}
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            >
+              Refresh
+            </button>
           </div>
         </div>
       </div>
@@ -121,6 +255,9 @@ const Payruns = () => {
                         <div className="text-[10px] text-gray-500">
                           {format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy')} - {format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy')}
                         </div>
+                        <div className="text-xs text-gray-400 mt-1">
+                          {payrun.totals.employeeCount || 0} employees
+                        </div>
                       </div>
                     </div>
                     <div className="flex items-center space-x-3">
@@ -138,9 +275,9 @@ const Payruns = () => {
                     </div>
                   </div>
                 </div>
-              </Link>
-            </li>
-          ))}
+              </li>
+            );
+          })}
           {(!data?.payruns || data.payruns.length === 0) && (
             <li>
               <div className="px-4 py-10 text-center sm:px-6">

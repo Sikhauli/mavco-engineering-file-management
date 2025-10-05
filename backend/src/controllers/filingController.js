@@ -1,6 +1,7 @@
 // controllers/filingController.js
 const Company = require("../models/Company");
 const Payrun = require("../models/Payrun");
+const Payslip = require("../models/Payslip");
 const Employee = require("../models/user"); 
 const Payslip = require("../models/Payslip");
 

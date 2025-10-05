@@ -7,6 +7,11 @@ const {
 
 const { userAuthentication } = require('../Middleware/authVerification');
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const router = express.Router();
 
 // Payroll analytics

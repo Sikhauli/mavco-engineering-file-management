@@ -7,6 +7,11 @@ const {
 } = require('../controllers/filingController.js')
 const { userAuthentication, adminAuthentication } = require('../Middleware/authVerification');
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const router = express.Router();
 
 router.get('/periods', userAuthentication, getFilingPeriods);

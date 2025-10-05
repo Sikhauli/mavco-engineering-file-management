@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,15 +34,9 @@ import {
   FiBriefcase,
   FiTrendingUp
 } from "react-icons/fi";
-import {
-  PiGraduationCapLight
-} from "react-icons/pi"
-import { FaUser, FaMoneyCheck } from "react-icons/fa";
+import { FaUser } from "react-icons/fa";
 
 import Icon from "../../assets/mavco_new_dark.png";
-// import Icon from "../../assets/bizpilot_logo.png";
-
-import DropdownMenu from '../../components/dropdown';
 
 export default function Dashboard() {
   
@@ -51,6 +45,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
   const rawRole = currentUser?.type?.toLowerCase();
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
@@ -94,7 +90,6 @@ export default function Dashboard() {
     }
   }, [location, dispatch]);
 
-
   useEffect(() => {
     if (!currentUser) {
       dispatch(showLoading());
@@ -116,6 +111,13 @@ export default function Dashboard() {
         .finally(() => dispatch(hideLoading()));
     }
   }, [currentUser]);
+
+  // Close sidebar on route change (mobile only)
+  useEffect(() => {
+    if (isMobile) {
+      setIsSidebarOpen(false);
+    }
+  }, [location.pathname, isMobile]);
 
   const handleLogout = () => {
     confirmAlert({
@@ -154,11 +156,24 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-green-50 to-gray-100 overflow-hidden">
-      {/* Magic Sidebar */}
+    <div className="flex h-screen w-full bg-gradient-to-br from-green-50 to-gray-100 overflow-hidden">
+      {/* Mobile Overlay */}
+      {isSidebarOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+        />
+      )}
+
+      {/* Sidebar - Responsive Design */}
       <motion.aside 
-        initial={{ x: -300 }}
-        animate={{ x: 0 }}
+        initial={false}
+        animate={{ 
+          x: isMobile ? (isSidebarOpen ? 0 : -300) : 0
+        }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
         className={`fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl ${isCollapsed ? 'w-20' : 'w-64'}`}
       >
@@ -177,8 +192,8 @@ export default function Dashboard() {
             </button>
           </div>
 
-           {/* Navigation */}
-           <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
+          {/* Navigation */}
+          <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
             {menuItems.map((item, index) => {
               const isActive = location.pathname.startsWith(item.path);
               const hasSubItems = item.subItems && item.subItems.length > 0;
@@ -191,14 +206,14 @@ export default function Dashboard() {
                 >
                   <div
                     onClick={() => navigate(item.path)}
-                    className={`flex items-center p-3 rounded-lg transition-all ${
+                    className={`flex items-center p-3 rounded-lg transition-all cursor-pointer ${
                       isActive
                         ? 'bg-white/10 text-white shadow-lg'
                         : 'text-white/70 hover:bg-white/5 hover:text-white'
                     }`}
                     title={isCollapsed ? item.label : undefined}
                   >
-                    <div className="text-lg mr-3">
+                    <div className="text-lg mr-3 flex-shrink-0">
                       {item.icon}
                     </div>
                     <div className="flex-1 flex items-center">
@@ -223,7 +238,7 @@ export default function Dashboard() {
                       )}
                     </div>
                     {isActive && (
-                      <FiChevronRight className="ml-2 text-white/50" />
+                      <FiChevronRight className="ml-2 text-white/50 flex-shrink-0" />
                     )}
                   </div>
 
@@ -233,15 +248,18 @@ export default function Dashboard() {
                       {item.subItems.map((subItem, i) => (
                         <div
                           key={i}
-                          onClick={() => navigate(subItem.path)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(subItem.path);
+                          }}
                           className={`flex items-center text-sm cursor-pointer p-2 rounded-md transition-all ${
                             location.pathname.startsWith(subItem.path)
                               ? 'bg-white/10 text-white'
                               : 'text-white/60 hover:bg-white/5 hover:text-white'
                           }`}
                         >
-                          <span className="flex items-center justify-between gap-2 text-sm text-white cursor-pointer capitalize font-medium">
-                          {subItem?.icon}{subItem.label}
+                          <span className="flex items-center gap-2 text-sm text-white cursor-pointer capitalize font-medium">
+                            {subItem?.icon}{subItem.label}
                           </span>
                         </div>
                       ))}
@@ -253,15 +271,15 @@ export default function Dashboard() {
           </nav>
 
           {/* User & Logout */}
-          <div className="mt-auto border border-gray-500 p-2 rounded-4xl bg-green-500">
+          <div className="mt-auto border border-gray-500 p-2 rounded-lg bg-green-500">
             <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize">
-                 {isLearner(currentUser) ? ( 
-                  `${currentUser?.learnerName?.charAt(0)} ${currentUser?.surname?.charAt(0)}`
-                 ) : (
-                  `${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />
-                 )}
+              <div className="flex items-center min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize flex-shrink-0">
+                  {isLearner(currentUser) ? ( 
+                    `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
+                  ) : (
+                    `${currentUser?.firstName?.charAt(0)}${currentUser?.lastName?.charAt(0)}` || <FaUser />
+                  )}
                 </div>
                 {!isCollapsed && (
                   <div className="ml-3">
@@ -276,10 +294,10 @@ export default function Dashboard() {
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-full bg-transparent text-gray-800  hover:text-white hover:bg-white/10 transition-colors"
+                className="p-2 rounded-full bg-transparent text-gray-800 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
                 title="Logout"
               >
-                <FiLogOut size={22} className='text-red-500'/>
+                <FiLogOut size={20} className='text-red-500'/>
               </button>
             </div>
           </div>
@@ -304,7 +322,8 @@ export default function Dashboard() {
                 <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
                   <span className='mt-2'> {findActiveItem(location.pathname)?.label || ''} </span>
                 </h1>
-                <p className="text-sm text-gray-500 mt-1 capitalize">Welcome back, {` `} 
+                <p className="text-xs sm:text-sm text-gray-500 mt-1 truncate hidden sm:block">
+                  Welcome back, {` `} 
                   {isLearner(currentUser) ? ( 
                     `${currentUser?.learnerName} ${currentUser?.surname}`
                   ) : (
@@ -313,22 +332,29 @@ export default function Dashboard() {
                 </p>
               </div> 
             </div>
-            <div className="flex items-center space-x-3 mt-3 sm:mt-0">
+
+            {/* Header Actions */}
+            <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
               <div className="hidden md:block text-right">
-                <p className="text-[11px] text-gray-500">Today is</p>
-                <p className="text-xs font-medium text-gray-800">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+                <p className="text-[10px] sm:text-[11px] text-gray-500">Today is</p>
+                <p className="text-xs font-medium text-gray-800">
+                  {new Date().toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    month: 'short', 
+                    day: 'numeric' 
+                  })}
+                </p>
               </div>
               <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
-                <FiBell size={14} className="text-gray-600" />
+                <FiBell size={16} sm:size={18} className="text-gray-600" />
               </button>
-              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
-                <FiMail size={14} className="text-gray-600" />
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors hidden sm:block">
+                <FiMail size={16} className="text-gray-600" />
               </button>
             </div>
           </div>
-
-    
         </header>
+
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
           <AnimatePresence mode="wait">
@@ -338,6 +364,7 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
+              className="h-full"
             >
               <Outlet />
             </motion.div>

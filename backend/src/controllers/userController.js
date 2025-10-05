@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const Payslip = require("../models/Payslip");
 const Company = require('../models/Company');
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");

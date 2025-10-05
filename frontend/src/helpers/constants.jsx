@@ -14,6 +14,12 @@ export const API = axios.create({
   withCredentials: true,
 });
 
+// Always return response.data from axios calls
+API.interceptors.response.use(
+  (response) => response.data,
+  (error) => Promise.reject(error)
+);
+
 export const AUTH_ENDPOINTS = {
   login: "auth/login",
   emailVerification: "auth/email-verification",
@@ -145,11 +151,18 @@ export const PAYRUN_ENDPOINTS = {
   submitForApproval: (id) => API.post(`/payruns/${id}/submit`),
   approvePayrun: (id) => API.post(`/payruns/${id}/approve`),
   processPayrun: (id) => API.post(`/payruns/${id}/process`),
+  exportEFT: (id) => API.get(`/payruns/${id}/export/eft`, { responseType: 'blob' }),
+  exportCSV: (id) => API.get(`/payruns/${id}/export/csv`, { responseType: 'blob' }),
+  disburseWallets: (id) => API.post(`/payruns/${id}/disburse/wallets`),
+  markPaid: (id) => API.post(`/payruns/${id}/mark-paid`),
 };
 
 // Reports API
 export const REPORTS_ENDPOINTS = {
   getPayrollSummary: (params) => API.get('/reports/payroll-summary', { params }),
+  getEmployeeEarnings: (params) => API.get('/reports/employee-earnings', { params }),
+  getTaxLiability: (params) => API.get('/reports/tax-liability', { params }),
+  // Backward-compatible alias
   getTaxSummary: (params) => API.get('/reports/tax-summary', { params }),
 };
 
@@ -177,11 +190,20 @@ export const LEAVE_ENDPOINTS = {
 // In your constants file, update the EMPLOYEE_ENDPOINTS to use existing user endpoints
 export const EMPLOYEE_ENDPOINTS = {
   // Use existing user endpoints for employee management
-  getEmployees: (params) => USER_ENDPOINTS.get(params), // GET /api/users/
-  getEmployee: (id) => USER_ENDPOINTS.get + id, // GET /api/users/:id
-  createEmployee: (data) => USER_ENDPOINTS.invite, // POST /api/users/invite
-  updateEmployee: (id, data) => USER_ENDPOINTS.update + id, // PUT /api/users/:id
-  deleteEmployee: (id) => USER_ENDPOINTS.delete + id, // DELETE /api/users/:id
+  getEmployees: (params = {}) => {
+    const mapped = {
+      keyword: params.search || '',
+      page: params.page || 1,
+      dataPerPage: params.limit || 10,
+      type: params.type || '',
+      status: params.status || '',
+    };
+    return API.get('/users', { params: mapped });
+  },
+  getEmployee: (id) => API.get(`/users/${id}`),
+  createEmployee: (data) => API.post('/users/invite', data),
+  updateEmployee: (id, data) => API.patch(`/users/${id}`, data),
+  deleteEmployee: (id) => API.delete(`/users/${id}`),
   
   // Employee self-service
   getEmployeeProfile: () => USER_ENDPOINTS.get + 'profile', // GET /api/users/profile
@@ -193,8 +215,8 @@ export const EMPLOYEE_ENDPOINTS = {
   getEmployeeProgress: (id) => LEARNER_ENDPOINTS.get + `${id}/progress`, // GET /api/learner/:id/progress
   
   // Payroll specific for employees
-  getEmployeePayslips: (id, params) => PAYROLL_ENDPOINTS.getPayslip + id, // GET /api/payroll/payslips/:id
-  getMyPayslips: () => PAYROLL_ENDPOINTS.getPayslip + 'my-payslips', // GET /api/payroll/payslips/my-payslips
+  getEmployeePayslips: (id, params) => API.get(`/users/${id}/payslips`, { params }),
+  getMyPayslips: () => API.get('/payroll/payslips/my-payslips'),
 };
 
 // Update PAYROLL_ENDPOINTS to work with existing user system

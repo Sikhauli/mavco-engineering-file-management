@@ -102,47 +102,12 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-      {/* Notification */}
-      {notification && (
-        <div className={`fixed top-4 right-4 z-50 max-w-sm sm:max-w-md p-3 sm:p-4 rounded-lg shadow-lg ${
-          notification.type === 'error' 
-            ? 'bg-red-50 border-l-4 border-red-500' 
-            : 'bg-green-50 border-l-4 border-green-500'
-        }`}>
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              {notification.type === 'error' ? (
-                <XCircleIcon className="h-5 w-5 text-red-400" />
-              ) : (
-                <CheckCircleIcon className="h-5 w-5 text-green-400" />
-              )}
-            </div>
-            <div className="ml-3">
-              <p className={`text-xs sm:text-sm font-medium ${
-                notification.type === 'error' ? 'text-red-800' : 'text-green-800'
-              }`}>
-                {notification.message}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <h2 className="text-xl sm:text-2xl font-bold leading-7 text-gray-900 truncate">
-            Payroll Dashboard
-          </h2>
-          <p className="mt-1 text-xs sm:text-sm text-gray-500">
-            Overview of your payroll system
-          </p>
-        </div>
-        <div className="flex-shrink-0">
-          <Link
-            to="/payroll/payruns"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+    <div className="space-y-6 p-6">
+      <div className="md:flex md:items-center md:justify-between">
+        <div className="mt-4 flex md:mt-0 md:ml-4">
+            <Link
+            to="/payroll/payruns/create"
+            className="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
           >
             View All Payruns
           </Link>
@@ -163,21 +128,18 @@ const Dashboard = () => {
           value={stats?.payrunCount || recentPayruns?.payruns?.filter(p => p.status === 'processed').length || 0}
           icon={CurrencyDollarIcon}
           to="/payroll/payruns"
-          gradient="bg-gradient-to-br from-green-500 to-green-600"
         />
         <StatCard
-          title="Pending"
-          value={recentPayruns?.payruns?.filter(p => p.status === 'pending_approval').length || 0}
-          icon={ClockIcon}
+          title="Recent Payrun"
+          value={stats?.recentPayrun ? 'Processed' : 'None'}
+          icon={ChartBarIcon}
           to="/payroll/payruns"
-          gradient="bg-gradient-to-br from-yellow-500 to-yellow-600"
         />
         <StatCard
           title="This Month"
           value={`R${(recentPayruns?.payruns?.[0]?.totals?.totalNet / 1000 || 0).toFixed(0)}k`}
           icon={ArrowTrendingUpIcon}
           to="/payroll/reports"
-          gradient="bg-gradient-to-br from-purple-500 to-purple-600"
         />
       </div>
 
@@ -310,8 +272,8 @@ const Dashboard = () => {
                 </p>
                 <div className="mt-4 sm:mt-6">
                   <Link
-                    to="/payroll/payruns"
-                    className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-xs sm:text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700"
+                    to="/payroll/payruns/create"
+                    className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                   >
                     Create Payrun
                   </Link>

@@ -50,6 +50,7 @@ import TaskManagement from './pages/EmployeeManagement/TaskManagement.jsx'
 // Payroll routes
 import Index from './pages/Payroll'
 import PayrollEmployees from './pages/Payroll/PayrollEmployees.jsx'
+import EmployeeDetail from './pages/Payroll/EmployeeDetail.jsx'
 import Payruns from './pages/Payroll/Payruns.jsx'
 import PayrunDetail from './pages/Payroll/PayrunDetail.jsx'
 import PayrunCreate from './pages/Payroll/PayrunCreate.jsx'
@@ -131,7 +132,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Index /> },
           { path: "employees", element: <PayrollEmployees /> },
-          // { path: "employees/:id", element: <PayrollEmployee /> },
+          { path: "employees/:id", element: <EmployeeDetail /> },
           { path: "payruns", element: <Payruns /> },
           { path: "payruns/create", element: <PayrunCreate /> },
           { path: "payruns/:id", element: <PayrunDetail /> },

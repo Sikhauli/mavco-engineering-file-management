@@ -35,22 +35,21 @@ const Reports = () => {
     endDate: new Date().toISOString().split('T')[0]
   });
 
-  const { data: summaryData, isLoading: summaryLoading } = useQuery(
+  const { data: summaryData } = useQuery(
     ['payrollSummary', dateRange],
     () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
   );
 
-  const { data: employeeEarnings, isLoading: earningsLoading } = useQuery(
+  const { data: employeeEarnings } = useQuery(
     ['employeeEarnings'],
     () => REPORTS_ENDPOINTS.getEmployeeEarnings()
   );
 
-  const { data: taxLiability, isLoading: taxLoading } = useQuery(
+  const { data: taxLiability } = useQuery(
     ['taxLiability'],
     () => REPORTS_ENDPOINTS.getTaxLiability()
   );
 
-  // Chart data for payroll summary
   const payrollChartData = {
     labels: summaryData?.summary.monthlyBreakdown.map(m => 
       new Date(m.month + '-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
@@ -73,7 +72,6 @@ const Reports = () => {
     ]
   };
 
-  // Department breakdown chart
   const departmentChartData = {
     labels: summaryData ? Object.keys(summaryData.summary.byDepartment) : [],
     datasets: [
@@ -128,7 +126,6 @@ const Reports = () => {
               { id: 'summary', name: 'Payroll Summary' },
               { id: 'earnings', name: 'Employee Earnings' },
               { id: 'tax', name: 'Tax Liability' },
-              { id: 'filing', name: 'Filing Status' }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -146,10 +143,8 @@ const Reports = () => {
         </div>
       </div>
 
-      {/* Payroll Summary Report */}
       {activeReport === 'summary' && (
         <div className="space-y-6">
-          {/* Summary Cards */}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="bg-white overflow-hidden shadow rounded-lg">
               <div className="p-5">
@@ -170,108 +165,22 @@ const Reports = () => {
                 </div>
               </div>
             </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">R</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Total Deductions</dt>
-                      <dd className="text-lg font-medium text-gray-900">
-                        R{summaryData?.summary.total.deductions?.toLocaleString() || 0}
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">R</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Total Net</dt>
-                      <dd className="text-lg font-medium text-gray-900">
-                        R{summaryData?.summary.total.net?.toLocaleString() || 0}
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">👥</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Employees</dt>
-                      <dd className="text-lg font-medium text-gray-900">
-                        {summaryData?.summary.total.employeeCount || 0}
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Charts */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="bg-white shadow rounded-lg p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">Payroll Trend</h3>
-              <Line 
-                data={payrollChartData}
-                options={{
-                  responsive: true,
-                  plugins: {
-                    legend: {
-                      position: 'top',
-                    },
-                    title: {
-                      display: true,
-                      text: 'Monthly Payroll Overview'
-                    }
-                  }
-                }}
-              />
+              <Line data={payrollChartData} />
             </div>
 
             <div className="bg-white shadow rounded-lg p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">Department Breakdown</h3>
-              <Doughnut 
-                data={departmentChartData}
-                options={{
-                  responsive: true,
-                  plugins: {
-                    legend: {
-                      position: 'bottom',
-                    }
-                  }
-                }}
-              />
+              <Doughnut data={departmentChartData} />
             </div>
           </div>
         </div>
       )}
 
-      {/* Tax Liability Report */}
       {activeReport === 'tax' && taxLiability && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -280,33 +189,6 @@ const Reports = () => {
                 <div className="text-sm font-medium text-gray-500 truncate">Total PAYE</div>
                 <div className="mt-1 text-3xl font-semibold text-gray-900">
                   R{taxLiability.taxLiability.totalPAYE?.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="text-sm font-medium text-gray-500 truncate">Employee UIF</div>
-                <div className="mt-1 text-3xl font-semibold text-gray-900">
-                  R{taxLiability.taxLiability.totalUIF?.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="text-sm font-medium text-gray-500 truncate">Employer UIF</div>
-                <div className="mt-1 text-3xl font-semibold text-gray-900">
-                  R{taxLiability.taxLiability.totalEmployerUIF?.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg">
-              <div className="p-5">
-                <div className="text-sm font-medium text-gray-500 truncate">Outstanding</div>
-                <div className="mt-1 text-3xl font-semibold text-red-600">
-                  R{taxLiability.taxLiability.outstanding?.toLocaleString()}
                 </div>
               </div>
             </div>

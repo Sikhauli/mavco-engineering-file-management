@@ -8,12 +8,17 @@ const {
   changePassword
 } = require('../controllers/settingsController.js');
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const router = express.Router();
 
-router.get('/company', getCompanySettings);
-router.put('/company', updateCompanySettings);
-router.get('/user', getUserSettings);
-router.put('/user', updateUserSettings);
-router.post('/change-password', changePassword);
+router.get('/company', userAuthentication, getCompanySettings);
+router.put('/company', adminAuthentication, updateCompanySettings);
+router.get('/user', userAuthentication, getUserSettings);
+router.put('/user', userAuthentication, updateUserSettings);
+router.post('/change-password', userAuthentication, changePassword);
 
 module.exports = router;

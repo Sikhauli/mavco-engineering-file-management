@@ -6,10 +6,15 @@ const {
   generateIRP5
 } = require('../controllers/filingController.js')
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const router = express.Router();
 
-router.get('/periods', getFilingPeriods);
-router.post('/emp201', generateEMP201);
-router.post('/irp5', generateIRP5);
+router.get('/periods', userAuthentication, getFilingPeriods);
+router.post('/emp201', adminAuthentication, generateEMP201);
+router.post('/irp5', adminAuthentication, generateIRP5);
 
 module.exports = router;

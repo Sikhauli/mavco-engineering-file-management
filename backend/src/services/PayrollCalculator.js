@@ -1,7 +1,7 @@
 const Leave = require('../models/leave'); 
 const Payslip = require('../models/Payslip');
 
-export class PayrollCalculator {
+class PayrollCalculator {
     constructor() {
       this.taxBrackets = [
         { threshold: 226000, rate: 0.18 },
@@ -109,3 +109,5 @@ export class PayrollCalculator {
       return payrun;
     }
   }
+
+  module.exports = PayrollCalculator;

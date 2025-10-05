@@ -11,6 +11,12 @@ const {
   exportBatchCSV,
   disburseWallets,
   markPaid,
+  addEmployeeEarning,
+  updateEmployeeEarning,
+  deleteEmployeeEarning,
+  addEmployeeDeduction,
+  updateEmployeeDeduction,
+  deleteEmployeeDeduction,
 } = require('../controllers/payrunController.js')
 
 const {
@@ -31,5 +37,13 @@ router.get('/:id/export/eft', adminAuthentication, exportEFT);
 router.get('/:id/export/csv', adminAuthentication, exportBatchCSV);
 router.post('/:id/disburse/wallets', adminAuthentication, disburseWallets);
 router.post('/:id/mark-paid', adminAuthentication, markPaid);
+
+// Line-item management
+router.post('/:id/employees/:empId/earnings', adminAuthentication, addEmployeeEarning);
+router.put('/:id/employees/:empId/earnings/:earningId', adminAuthentication, updateEmployeeEarning);
+router.delete('/:id/employees/:empId/earnings/:earningId', adminAuthentication, deleteEmployeeEarning);
+router.post('/:id/employees/:empId/deductions', adminAuthentication, addEmployeeDeduction);
+router.put('/:id/employees/:empId/deductions/:deductionId', adminAuthentication, updateEmployeeDeduction);
+router.delete('/:id/employees/:empId/deductions/:deductionId', adminAuthentication, deleteEmployeeDeduction);
 
 module.exports = router;

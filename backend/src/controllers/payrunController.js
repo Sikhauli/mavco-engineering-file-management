@@ -240,6 +240,173 @@ const processPayrun = async (req, res) => {
   }
 };
 
+// Helpers
+function computeEarningAmount(earning) {
+  const amount = Number(earning.amount || 0);
+  const hours = Number(earning.hours || 0);
+  const rate = Number(earning.rate || 0);
+  return amount > 0 ? amount : (hours > 0 && rate > 0 ? hours * rate : 0);
+}
+
+function recalcEmployeeTotals(emp) {
+  const gross = (emp.earnings || []).reduce((sum, e) => sum + computeEarningAmount(e), 0);
+  const deductions = (emp.deductions || []).reduce((sum, d) => sum + Number(d.amount || 0), 0);
+  emp.totals = emp.totals || { gross: 0, deductions: 0, net: 0, employerContributions: 0 };
+  emp.totals.gross = Number(gross.toFixed(2));
+  emp.totals.deductions = Number(deductions.toFixed(2));
+  emp.totals.net = Number((emp.totals.gross - emp.totals.deductions).toFixed(2));
+}
+
+// Add earning to an employee in a payrun
+const addEmployeeEarning = async (req, res) => {
+  try {
+    const { id, empId } = { id: req.params.id, empId: req.params.empId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
+    }
+
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+
+    emp.earnings.push({
+      type: req.body.type || 'other',
+      amount: req.body.amount,
+      description: req.body.description,
+      rate: req.body.rate,
+      hours: req.body.hours,
+    });
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Earning added', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Update earning
+const updateEmployeeEarning = async (req, res) => {
+  try {
+    const { id, empId, earningId } = { id: req.params.id, empId: req.params.empId, earningId: req.params.earningId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
+    }
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+    const earning = emp.earnings.id(earningId);
+    if (!earning) return res.status(404).json({ message: 'Earning not found' });
+    Object.assign(earning, {
+      type: req.body.type ?? earning.type,
+      amount: req.body.amount ?? earning.amount,
+      description: req.body.description ?? earning.description,
+      rate: req.body.rate ?? earning.rate,
+      hours: req.body.hours ?? earning.hours,
+    });
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Earning updated', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Delete earning
+const deleteEmployeeEarning = async (req, res) => {
+  try {
+    const { id, empId, earningId } = { id: req.params.id, empId: req.params.empId, earningId: req.params.earningId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
+    }
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+    const earning = emp.earnings.id(earningId);
+    if (!earning) return res.status(404).json({ message: 'Earning not found' });
+    earning.deleteOne();
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Earning deleted', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Add deduction
+const addEmployeeDeduction = async (req, res) => {
+  try {
+    const { id, empId } = { id: req.params.id, empId: req.params.empId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
+    }
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+    emp.deductions.push({
+      type: req.body.type || 'other',
+      amount: req.body.amount,
+      description: req.body.description,
+    });
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Deduction added', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Update deduction
+const updateEmployeeDeduction = async (req, res) => {
+  try {
+    const { id, empId, deductionId } = { id: req.params.id, empId: req.params.empId, deductionId: req.params.deductionId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
+    }
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+    const deduction = emp.deductions.id(deductionId);
+    if (!deduction) return res.status(404).json({ message: 'Deduction not found' });
+    Object.assign(deduction, {
+      type: req.body.type ?? deduction.type,
+      amount: req.body.amount ?? deduction.amount,
+      description: req.body.description ?? deduction.description,
+    });
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Deduction updated', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Delete deduction
+const deleteEmployeeDeduction = async (req, res) => {
+  try {
+    const { id, empId, deductionId } = { id: req.params.id, empId: req.params.empId, deductionId: req.params.deductionId };
+    const payrun = await Payrun.findById(id).populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['draft', 'pending_approval'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
+    }
+    const emp = payrun.employees.find(e => e.employee._id.toString() === empId);
+    if (!emp) return res.status(404).json({ message: 'Employee not in payrun' });
+    const deduction = emp.deductions.id(deductionId);
+    if (!deduction) return res.status(404).json({ message: 'Deduction not found' });
+    deduction.deleteOne();
+    recalcEmployeeTotals(emp);
+    await payrun.save();
+    return res.json({ message: 'Deduction deleted', employee: emp });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 // Generate Bank EFT file for bank payments
 const exportEFT = async (req, res) => {
   try {
@@ -331,5 +498,11 @@ module.exports = {
   exportBatchCSV,
   disburseWallets,
   markPaid,
+  addEmployeeEarning,
+  updateEmployeeEarning,
+  deleteEmployeeEarning,
+  addEmployeeDeduction,
+  updateEmployeeDeduction,
+  deleteEmployeeDeduction,
 };
 

@@ -41,45 +41,21 @@ const Reports = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data: summaryData, isLoading: summaryLoading } = useQuery(
+  const { data: summaryData } = useQuery(
     ['payrollSummary', dateRange],
-    async () => {
-      try {
-        const response = await API.get('/reports/payroll-summary', {
-          params: dateRange
-        });
-        return response.data;
-      } catch (err) {
-        throw new Error(getAxiosError(err));
-      }
-    },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
-    }
+    () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
   );
 
-  const { data: taxData, isLoading: taxLoading } = useQuery(
-    ['taxLiability', dateRange],
-    async () => {
-      try {
-        const response = await API.get('/reports/tax-summary', {
-          params: { year: new Date(dateRange.endDate).getFullYear() }
-        });
-        return response.data;
-      } catch (err) {
-        throw new Error(getAxiosError(err));
-      }
-    },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
-    }
+  const { data: employeeEarnings } = useQuery(
+    ['employeeEarnings'],
+    () => REPORTS_ENDPOINTS.getEmployeeEarnings()
   );
 
-  // Chart data for payroll summary
+  const { data: taxLiability } = useQuery(
+    ['taxLiability'],
+    () => REPORTS_ENDPOINTS.getTaxLiability()
+  );
+
   const payrollChartData = {
     labels: summaryData?.summary?.monthlyBreakdown?.map(m => 
       new Date(m.month + '-01').toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
@@ -104,7 +80,6 @@ const Reports = () => {
     ]
   };
 
-  // Department breakdown chart
   const departmentChartData = {
     labels: summaryData?.summary?.byDepartment ? Object.keys(summaryData.summary.byDepartment) : [],
     datasets: [
@@ -285,9 +260,9 @@ const Reports = () => {
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex">
             {[
-              { id: 'summary', name: 'Summary', icon: '📊' },
-              { id: 'tax', name: 'Tax', icon: '💰' },
-              { id: 'department', name: 'Dept', icon: '🏢' },
+              { id: 'summary', name: 'Payroll Summary' },
+              { id: 'earnings', name: 'Employee Earnings' },
+              { id: 'tax', name: 'Tax Liability' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -306,13 +281,11 @@ const Reports = () => {
         </div>
       </div>
 
-      {/* Payroll Summary Report */}
       {activeReport === 'summary' && (
-        <div className="space-y-4 sm:space-y-6">
-          {/* Summary Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            <div className="bg-gradient-to-br from-blue-500 to-blue-600 overflow-hidden shadow-lg rounded-lg">
-              <div className="p-3 sm:p-5">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-white overflow-hidden shadow rounded-lg">
+              <div className="p-5">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
                     <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white bg-opacity-30 rounded-lg flex items-center justify-center">
@@ -330,134 +303,30 @@ const Reports = () => {
                 </div>
               </div>
             </div>
-
-            <div className="bg-gradient-to-br from-red-500 to-red-600 overflow-hidden shadow-lg rounded-lg">
-              <div className="p-3 sm:p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white bg-opacity-30 rounded-lg flex items-center justify-center">
-                      <span className="text-white text-lg sm:text-2xl">📉</span>
-                    </div>
-                  </div>
-                  <div className="ml-3 sm:ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-xs sm:text-sm font-medium text-red-100 truncate">Deduct</dt>
-                      <dd className="text-base sm:text-2xl font-bold text-white">
-                        R{(summaryData?.summary?.total?.deductions / 1000).toFixed(0)}k
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-br from-green-500 to-green-600 overflow-hidden shadow-lg rounded-lg">
-              <div className="p-3 sm:p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white bg-opacity-30 rounded-lg flex items-center justify-center">
-                      <span className="text-white text-lg sm:text-2xl">✅</span>
-                    </div>
-                  </div>
-                  <div className="ml-3 sm:ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-xs sm:text-sm font-medium text-green-100 truncate">Net</dt>
-                      <dd className="text-base sm:text-2xl font-bold text-white">
-                        R{(summaryData?.summary?.total?.net / 1000).toFixed(0)}k
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-br from-purple-500 to-purple-600 overflow-hidden shadow-lg rounded-lg col-span-2 lg:col-span-1">
-              <div className="p-3 sm:p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white bg-opacity-30 rounded-lg flex items-center justify-center">
-                      <span className="text-white text-lg sm:text-2xl">👥</span>
-                    </div>
-                  </div>
-                  <div className="ml-3 sm:ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-xs sm:text-sm font-medium text-purple-100 truncate">Employees</dt>
-                      <dd className="text-base sm:text-2xl font-bold text-white">
-                        {summaryData?.summary?.total?.employeeCount || 0}
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Charts */}
-          <div className="grid grid-cols-1 gap-4 sm:gap-6">
-            <div className="bg-white shadow-sm rounded-lg p-4 sm:p-6 border border-gray-200">
-              <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-4 flex items-center">
-                <span className="text-xl sm:text-2xl mr-2">📈</span>
-                <span className="truncate">Payroll Trend</span>
-              </h3>
-              <div className="h-64 sm:h-80">
-                <Line 
-                  data={payrollChartData}
-                  options={chartOptions}
-                />
-              </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="bg-white shadow rounded-lg p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Payroll Trend</h3>
+              <Line data={payrollChartData} />
+            </div>
+
+            <div className="bg-white shadow rounded-lg p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Department Breakdown</h3>
+              <Doughnut data={departmentChartData} />
             </div>
           </div>
         </div>
       )}
 
-      {/* Tax Liability Report */}
-      {activeReport === 'tax' && taxData && (
-        <div className="space-y-4 sm:space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            <div className="bg-white overflow-hidden shadow-lg rounded-lg border-l-4 border-blue-500">
-              <div className="p-3 sm:p-5">
-                <div className="text-xs sm:text-sm font-medium text-gray-500 truncate">PAYE</div>
-                <div className="mt-1 text-lg sm:text-3xl font-semibold text-gray-900">
-                  R{(taxData.taxLiability?.totalPAYE / 1000).toFixed(0)}k
-                </div>
-                <div className="mt-1 sm:mt-2 text-xs text-gray-500">
-                  Tax deducted
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow-lg rounded-lg border-l-4 border-green-500">
-              <div className="p-3 sm:p-5">
-                <div className="text-xs sm:text-sm font-medium text-gray-500 truncate">Emp UIF</div>
-                <div className="mt-1 text-lg sm:text-3xl font-semibold text-gray-900">
-                  R{(taxData.taxLiability?.totalUIF / 1000).toFixed(0)}k
-                </div>
-                <div className="mt-1 sm:mt-2 text-xs text-gray-500">
-                  1% of gross
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow-lg rounded-lg border-l-4 border-purple-500">
-              <div className="p-3 sm:p-5">
-                <div className="text-xs sm:text-sm font-medium text-gray-500 truncate">Empr UIF</div>
-                <div className="mt-1 text-lg sm:text-3xl font-semibold text-gray-900">
-                  R{(taxData.taxLiability?.totalEmployerUIF / 1000).toFixed(0)}k
-                </div>
-                <div className="mt-1 sm:mt-2 text-xs text-gray-500">
-                  Employer contrib
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow-lg rounded-lg border-l-4 border-red-500 col-span-2 lg:col-span-1">
-              <div className="p-3 sm:p-5">
-                <div className="text-xs sm:text-sm font-medium text-gray-500 truncate">Outstanding</div>
-                <div className="mt-1 text-lg sm:text-3xl font-semibold text-red-600">
-                  R{taxData.taxLiability?.outstanding?.toLocaleString() || 0}
-                </div>
-                <div className="mt-1 sm:mt-2 text-xs text-gray-500">
-                  Due to SARS
+      {activeReport === 'tax' && taxLiability && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-white overflow-hidden shadow rounded-lg">
+              <div className="p-5">
+                <div className="text-sm font-medium text-gray-500 truncate">Total PAYE</div>
+                <div className="mt-1 text-3xl font-semibold text-gray-900">
+                  R{taxLiability.taxLiability.totalPAYE?.toLocaleString()}
                 </div>
               </div>
             </div>

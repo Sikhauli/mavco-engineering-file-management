@@ -264,18 +264,21 @@ const PayrollEmployees = () => {
       {/* Employee List */}
       <div className="bg-white shadow-sm overflow-hidden sm:rounded-lg border border-gray-200">
         <ul className="divide-y divide-gray-200">
-          {data?.users?.map((employee) => (
-            <li key={employee._id} className="hover:bg-gray-50 transition-colors">
-              <Link to={`/users/${employee._id}`} className="block">
-                <div className="px-4 py-3 sm:py-4 sm:px-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div className="flex items-center flex-1 min-w-0">
-                      <div className="flex-shrink-0">
-                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center shadow-sm">
-                          <span className="text-xs sm:text-sm font-bold text-white">
-                            {employee.profile?.firstName?.[0]}{employee.profile?.lastName?.[0]}
-                          </span>
-                        </div>
+          {data?.employees?.map((employee) => (
+            <li key={employee._id}>
+              <Link to={`/payroll/employees/${employee._id}`} className="block hover:bg-gray-50">
+                <div className="px-4 py-4 flex items-center justify-between sm:px-6">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0">
+                      <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                        <span className="text-sm font-medium text-gray-700">
+                          {employee.profile?.firstName?.[0]}{employee.profile?.lastName?.[0]}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="ml-4">
+                      <div className="text-sm font-medium text-gray-900">
+                        {employee.profile?.firstName} {employee.profile?.lastName}
                       </div>
                       <div className="ml-3 sm:ml-4 flex-1 min-w-0">
                         <div className="text-xs sm:text-sm font-medium text-gray-900 truncate">

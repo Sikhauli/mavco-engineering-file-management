@@ -32,6 +32,7 @@ const filingRoutes = require('./routes/filing');
 const reportsRoutes = require('./routes/reports');
 const settingsRoutes = require('./routes/settings');
 const webhooksRoute = require('./routes/webhooks');
+const payrollRoutes = require('./routes/payroll');
 
 
 dotenv.config();
@@ -97,6 +98,7 @@ app.use("/api/filing", filingRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/webhooks", webhooksRoute);
+app.use("/api/payroll", payrollRoutes);
 
 // Enhanced error handlers (should be after all other middlewares ALWAYS!!!)
 const { handleMulterError, errorHandler, notFoundHandler } = require('./Middleware/errorHandler');

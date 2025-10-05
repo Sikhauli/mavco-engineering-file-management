@@ -26,6 +26,8 @@ import {
   FiChevronDown, 
   FiLogOut, 
   FiChevronRight,
+  FiChevronLeft,
+  FiMenu,
   FiShield,
   FiUsers,
   FiDollarSign,
@@ -54,15 +56,30 @@ export default function Dashboard() {
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
   const menuItems = menuItemsByRole[normalizedRole] || [];
 
+  // Sidebar UI state
+  const [isCollapsed, setIsCollapsed] = React.useState(() => {
+    try {
+      return localStorage.getItem('sidebarCollapsed') === '1';
+    } catch (_) {
+      return false;
+    }
+  });
+  const [isMobileOpen, setIsMobileOpen] = React.useState(false);
+  const toggleCollapse = () => {
+    const next = !isCollapsed;
+    setIsCollapsed(next);
+    try { localStorage.setItem('sidebarCollapsed', next ? '1' : '0'); } catch (_) {}
+  };
+
   // Find active menu item with sub-items support
   const findActiveItem = (path) => {
     for (const item of menuItems) {
-      if (path.includes(item.path.split('/')[1])) {
+      if (path.startsWith(item.path)) {
         return item;
       }
       // Check sub-items if they exist
       if (item.subItems) {
-        const subItem = item.subItems.find(sub => path.includes(sub.path.split('/')[1]));
+        const subItem = item.subItems.find(sub => path.startsWith(sub.path));
         if (subItem) return { ...item, label: `${item.label} › ${subItem.label}` };
       }
     }
@@ -143,18 +160,27 @@ export default function Dashboard() {
         initial={{ x: -300 }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
+        className={`fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl ${isCollapsed ? 'w-20' : 'w-64'}`}
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo */}
-          <div className="flex items-center justify-center mb-4">
-            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-center">
+              <img src={Icon} className={`w-auto ${isCollapsed ? 'h-10' : 'h-20'}`} alt="Company Logo" />
+            </div>
+            <button
+              onClick={toggleCollapse}
+              className="p-2 rounded-md text-white/80 hover:bg-white/10"
+              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {isCollapsed ? <FiChevronRight /> : <FiChevronLeft />}
+            </button>
           </div>
 
            {/* Navigation */}
            <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
             {menuItems.map((item, index) => {
-              const isActive = location.pathname.includes(item.path.split('/')[1]);
+              const isActive = location.pathname.startsWith(item.path);
               const hasSubItems = item.subItems && item.subItems.length > 0;
               
               return (
@@ -170,14 +196,17 @@ export default function Dashboard() {
                         ? 'bg-white/10 text-white shadow-lg'
                         : 'text-white/70 hover:bg-white/5 hover:text-white'
                     }`}
+                    title={isCollapsed ? item.label : undefined}
                   >
                     <div className="text-lg mr-3">
                       {item.icon}
                     </div>
                     <div className="flex-1 flex items-center">
-                      <span className="text-sm font-medium cursor-pointer">{item.label}</span>
+                      {!isCollapsed && (
+                        <span className="text-sm font-medium cursor-pointer">{item.label}</span>
+                      )}
                       {/* Badge */}
-                      {item.badge && (
+                      {!isCollapsed && item.badge && (
                         <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
                           menuFeatures.badges[item.badge]?.color || 'bg-gray-500'
                         } ${
@@ -187,7 +216,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       {/* Notification count */}
-                      {item.count && (
+                      {!isCollapsed && item.count && (
                         <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-red-500 text-white">
                           {item.count}
                         </span>
@@ -199,14 +228,14 @@ export default function Dashboard() {
                   </div>
 
                   {/* Render submenus if they exist and parent is active */}
-                  {hasSubItems && isActive && (
+                  {hasSubItems && isActive && !isCollapsed && (
                     <div className="ml-8 mt-2 space-y-1">
                       {item.subItems.map((subItem, i) => (
                         <div
                           key={i}
                           onClick={() => navigate(subItem.path)}
                           className={`flex items-center text-sm cursor-pointer p-2 rounded-md transition-all ${
-                            location.pathname === subItem.path
+                            location.pathname.startsWith(subItem.path)
                               ? 'bg-white/10 text-white'
                               : 'text-white/60 hover:bg-white/5 hover:text-white'
                           }`}
@@ -234,14 +263,16 @@ export default function Dashboard() {
                   `${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />
                  )}
                 </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-800 capitalize">
-                    {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
-                  </p>
-                  <p className="text-xs text-gray-800 capitalize">
-                    {currentUser?.type?.toLowerCase()}
-                  </p>
-                </div>
+                {!isCollapsed && (
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-800 capitalize">
+                      {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
+                    </p>
+                    <p className="text-xs text-gray-800 capitalize">
+                      {currentUser?.type?.toLowerCase()}
+                    </p>
+                  </div>
+                )}
               </div>
               <button
                 onClick={handleLogout}
@@ -256,12 +287,19 @@ export default function Dashboard() {
       </motion.aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col ml-64 overflow-hidden">
+      <div className={`flex-1 flex flex-col ${isCollapsed ? 'ml-20' : 'ml-64'} overflow-hidden`}>
         {/* Header */}
         <header className="bg-white shadow-sm z-10 border-b border-gray-100">
           <div className="flex justify-between items-center px-6 py-3">
             {/* Breadcrumbs and Title */}
             <div className="flex items-center space-x-4">
+              <button
+                className="md:hidden p-2 rounded-md bg-gray-100 hover:bg-gray-200"
+                onClick={() => setIsMobileOpen(v => !v)}
+                aria-label="Toggle sidebar"
+              >
+                <FiMenu />
+              </button>
               <div>
                 <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
                   <span className='mt-2'> {findActiveItem(location.pathname)?.label || ''} </span>

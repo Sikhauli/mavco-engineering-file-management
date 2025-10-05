@@ -2,6 +2,7 @@ const Payrun = require("../models/Payrun");
 const Employee = require("../models/user");
 const Payslip = require("../models/Payslip");
 const { PayrollCalculator } = require("../services/PayrollCalculator");
+const PaymentService = require("../services/PaymentService");
 
 const getPayruns = async (req, res) => {
   try {
@@ -239,6 +240,85 @@ const processPayrun = async (req, res) => {
   }
 };
 
+// Generate Bank EFT file for bank payments
+const exportEFT = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('employees.employee');
+
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['processed', 'paid', 'approved'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Payrun must be approved or processed' });
+    }
+
+    const svc = new PaymentService();
+    const eft = svc.generateBankEFT(payrun, 'standard');
+
+    res.setHeader('Content-Disposition', `attachment; filename=${eft.filename}`);
+    res.setHeader('Content-Type', 'text/plain');
+    return res.send(eft.content);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Generate batch CSV for bank uploads
+const exportBatchCSV = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('employees.employee');
+
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (!['processed', 'paid', 'approved'].includes(payrun.status)) {
+      return res.status(400).json({ message: 'Payrun must be approved or processed' });
+    }
+
+    const svc = new PaymentService();
+    const csv = svc.generateBatchPaymentCSV(payrun);
+
+    res.setHeader('Content-Disposition', `attachment; filename=${csv.filename}`);
+    res.setHeader('Content-Type', 'text/csv');
+    return res.send(csv.content);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Disburse wallet payments for wallet method employees
+const disburseWallets = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate('employees.employee');
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (payrun.status !== 'processed') return res.status(400).json({ message: 'Payrun must be processed' });
+
+    const svc = new PaymentService();
+    const result = await svc.disburseToWallet(payrun);
+
+    return res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Mark payrun as paid (after bank confirmation)
+const markPaid = async (req, res) => {
+  try {
+    const payrun = await Payrun.findById(req.params.id);
+    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
+    if (payrun.status !== 'processed') return res.status(400).json({ message: 'Payrun must be processed' });
+
+    payrun.status = 'paid';
+    await payrun.save();
+    return res.json({ message: 'Payrun marked as paid', payrun });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
   getPayruns,
   getPayrun,
@@ -246,6 +326,10 @@ module.exports = {
   calculatePayrun,
   submitForApproval,
   approvePayrun,
-  processPayrun
+  processPayrun,
+  exportEFT,
+  exportBatchCSV,
+  disburseWallets,
+  markPaid,
 };
 

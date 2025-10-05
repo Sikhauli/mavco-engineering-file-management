@@ -69,8 +69,8 @@ const Dashboard = () => {
     <div className="space-y-6 p-6">
       <div className="md:flex md:items-center md:justify-between">
         <div className="mt-4 flex md:mt-0 md:ml-4">
-          <Link
-            to="/payruns/create"
+            <Link
+            to="/payroll/payruns/create"
             className="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
           >
             New Payrun
@@ -90,19 +90,19 @@ const Dashboard = () => {
           title="Processed Payruns"
           value={stats?.payrunCount || 0}
           icon={CurrencyDollarIcon}
-          to="/payruns"
+          to="/payroll/payruns"
         />
         <StatCard
           title="Recent Payrun"
           value={stats?.recentPayrun ? 'Processed' : 'None'}
           icon={ChartBarIcon}
-          to="/payruns"
+          to="/payroll/payruns"
         />
         <StatCard
           title="This Month"
           value={`R${stats?.recentPayrun?.totals?.totalNet?.toLocaleString() || 0}`}
           icon={ArrowTrendingUpIcon}
-          to="/reports"
+          to="/payroll/reports"
         />
       </div>
 
@@ -154,7 +154,7 @@ const Dashboard = () => {
                 </p>
                 <div className="mt-6">
                   <Link
-                    to="/payruns/create"
+                    to="/payroll/payruns/create"
                     className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                   >
                     New Payrun

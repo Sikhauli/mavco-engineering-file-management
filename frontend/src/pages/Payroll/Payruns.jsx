@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from 'react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
@@ -15,6 +15,7 @@ const statusColors = {
 };
 
 const Payruns = () => {
+  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
 
@@ -57,13 +58,13 @@ const Payruns = () => {
           </h2>
         </div>
         <div className="mt-4 flex md:mt-0 md:ml-4">
-          <Link
-            to="/payruns/create"
+          <button
+            onClick={() => navigate('/payroll/payruns/create')}
             className="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
           >
             <PlusIcon className="h-4 w-4 mr-2" />
             New Payrun
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -102,7 +103,7 @@ const Payruns = () => {
         <ul className="divide-y divide-gray-200">
           {data?.payruns?.map((payrun) => (
             <li key={payrun._id}>
-              <Link to={`/payruns/${payrun._id}`} className="block hover:bg-gray-50">
+              <Link to={`/payroll/payruns/${payrun._id}`} className="block hover:bg-gray-50">
                 <div className="px-4 py-4 sm:px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
@@ -149,13 +150,13 @@ const Payruns = () => {
                   Get started by creating your first payrun.
                 </p>
                 <div className="mt-6">
-                  <Link
-                    to="/payruns/create"
+                  <button
+                    onClick={() => navigate('/payroll/payruns/create')}
                     className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                   >
                     <PlusIcon className="h-4 w-4 mr-2" />
                     New Payrun
-                  </Link>
+                  </button>
                 </div>
               </div>
             </li>

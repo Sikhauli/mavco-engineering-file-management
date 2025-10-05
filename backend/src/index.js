@@ -31,6 +31,7 @@ const companyRoutes = require('./routes/companies');
 const filingRoutes = require('./routes/filing');
 const reportsRoutes = require('./routes/reports');
 const settingsRoutes = require('./routes/settings');
+const payrollRoutes = require('./routes/payroll');
 
 
 dotenv.config();
@@ -95,6 +96,7 @@ app.use("/api/companies", companyRoutes);
 app.use("/api/filing", filingRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/payroll", payrollRoutes);
 
 //this middleware should be after all other middlewares ALWAYS!!!
 app.use((error, req, res, next) => {

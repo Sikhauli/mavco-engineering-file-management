@@ -151,6 +151,10 @@ export const PAYRUN_ENDPOINTS = {
   submitForApproval: (id) => API.post(`/payruns/${id}/submit`),
   approvePayrun: (id) => API.post(`/payruns/${id}/approve`),
   processPayrun: (id) => API.post(`/payruns/${id}/process`),
+  exportEFT: (id) => API.get(`/payruns/${id}/export/eft`, { responseType: 'blob' }),
+  exportCSV: (id) => API.get(`/payruns/${id}/export/csv`, { responseType: 'blob' }),
+  disburseWallets: (id) => API.post(`/payruns/${id}/disburse/wallets`),
+  markPaid: (id) => API.post(`/payruns/${id}/mark-paid`),
 };
 
 // Reports API

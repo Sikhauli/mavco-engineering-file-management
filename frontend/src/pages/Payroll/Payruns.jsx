@@ -50,17 +50,17 @@ const Payruns = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 text-xs">
       <div className="md:flex md:items-center md:justify-between">
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+          <h2 className="text-base font-semibold leading-6 text-green-800">
             Payruns
           </h2>
         </div>
-        <div className="mt-4 flex md:mt-0 md:ml-4">
+        <div className="mt-2 flex md:mt-0 md:ml-4">
           <button
             onClick={() => navigate('/payroll/payruns/create')}
-            className="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            className="ml-2 inline-flex items-center px-3 py-1.5 border border-green-600 rounded-md shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
           >
             <PlusIcon className="h-4 w-4 mr-2" />
             New Payrun
@@ -69,11 +69,11 @@ const Payruns = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white shadow sm:rounded-lg">
-        <div className="px-4 py-5 sm:p-6">
-          <div className="flex space-x-4">
+      <div className="bg-white shadow-sm sm:rounded-lg border border-green-100">
+        <div className="px-3 py-3">
+          <div className="flex space-x-3 items-end">
             <div>
-              <label htmlFor="status" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="status" className="block text-[10px] font-medium text-green-800">
                 Status
               </label>
               <select
@@ -83,7 +83,7 @@ const Payruns = () => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm rounded-md"
+                className="mt-1 block w-full pl-2 pr-6 py-1.5 text-xs border-green-300 focus:outline-none focus:ring-green-500 focus:border-green-500 rounded-md"
               >
                 <option value="">All Statuses</option>
                 <option value="draft">Draft</option>
@@ -99,40 +99,40 @@ const Payruns = () => {
       </div>
 
       {/* Payrun List */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+      <div className="bg-white shadow-sm overflow-hidden sm:rounded-md border border-green-100">
         <ul className="divide-y divide-gray-200">
           {data?.payruns?.map((payrun) => (
             <li key={payrun._id}>
-              <Link to={`/payroll/payruns/${payrun._id}`} className="block hover:bg-gray-50">
-                <div className="px-4 py-4 sm:px-6">
+              <Link to={`/payroll/payruns/${payrun._id}`} className="block hover:bg-green-50/50">
+                <div className="px-3 py-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                          <span className="text-sm font-medium text-blue-800">
+                        <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center">
+                          <span className="text-[10px] font-semibold text-green-800">
                             R
                           </span>
                         </div>
                       </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">
+                      <div className="ml-3">
+                        <div className="text-xs font-medium text-gray-900">
                           {payrun.name}
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-[10px] text-gray-500">
                           {format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy')} - {format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy')}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-3">
                       <div className="text-right">
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-xs font-medium text-gray-900">
                           R{payrun.totals.totalNet?.toLocaleString()}
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-[10px] text-gray-500">
                           {payrun.totals.employeeCount} employees
                         </div>
                       </div>
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[payrun.status]}`}>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColors[payrun.status]}`}>
                         {payrun.status.replace('_', ' ')}
                       </span>
                     </div>
@@ -143,16 +143,16 @@ const Payruns = () => {
           ))}
           {(!data?.payruns || data.payruns.length === 0) && (
             <li>
-              <div className="px-4 py-12 text-center sm:px-6">
-                <div className="mx-auto h-12 w-12 text-gray-400">💰</div>
-                <h3 className="mt-2 text-sm font-medium text-gray-900">No payruns</h3>
-                <p className="mt-1 text-sm text-gray-500">
+              <div className="px-4 py-10 text-center sm:px-6">
+                <div className="mx-auto h-10 w-10 text-green-400">💰</div>
+                <h3 className="mt-2 text-xs font-medium text-gray-900">No payruns</h3>
+                <p className="mt-1 text-[11px] text-gray-500">
                   Get started by creating your first payrun.
                 </p>
-                <div className="mt-6">
+                <div className="mt-4">
                   <button
                     onClick={() => navigate('/payroll/payruns/create')}
-                    className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                    className="inline-flex items-center px-3 py-1.5 border border-transparent shadow-sm text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
                   >
                     <PlusIcon className="h-4 w-4 mr-2" />
                     New Payrun
@@ -165,10 +165,10 @@ const Payruns = () => {
 
         {/* Pagination */}
         {data && data.totalPages > 1 && (
-          <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+          <div className="bg-white px-3 py-2 flex items-center justify-between border-t border-gray-200">
             <div className="flex-1 flex justify-between items-center">
               <div>
-                <p className="text-sm text-gray-700">
+                <p className="text-xs text-gray-700">
                   Showing <span className="font-medium">{(page - 1) * 10 + 1}</span> to{' '}
                   <span className="font-medium">
                     {Math.min(page * 10, data.total)}
@@ -180,14 +180,14 @@ const Payruns = () => {
                 <button
                   onClick={() => setPage(page - 1)}
                   disabled={page === 1}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
                 <button
                   onClick={() => setPage(page + 1)}
                   disabled={page === data.totalPages}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

@@ -41,10 +41,26 @@ export default function Dashboard() {
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
   const rawRole = currentUser?.type?.toLowerCase();
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
   const menuItems = menuItemsByRole[normalizedRole] || [];
+
+  // Track screen size changes
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      // Close sidebar when switching to desktop
+      if (!mobile) {
+        setIsSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Find active menu item with sub-items support
   const findActiveItem = (path) => {
@@ -91,10 +107,12 @@ export default function Dashboard() {
     }
   }, [currentUser]);
 
-  // Close sidebar on route change (mobile)
+  // Close sidebar on route change (mobile only)
   useEffect(() => {
-    setIsSidebarOpen(false);
-  }, [location.pathname]);
+    if (isMobile) {
+      setIsSidebarOpen(false);
+    }
+  }, [location.pathname, isMobile]);
 
   const handleLogout = () => {
     confirmAlert({
@@ -145,14 +163,14 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Sidebar - Mobile First Design */}
+      {/* Sidebar - Responsive Design */}
       <motion.aside 
-        initial={{ x: -300 }}
+        initial={false}
         animate={{ 
-          x: isSidebarOpen ? 0 : -300 
+          x: isMobile ? (isSidebarOpen ? 0 : -300) : 0
         }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-50 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl lg:translate-x-0 lg:static"
+        className="fixed top-0 left-0 z-50 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl lg:static"
       >
         <div className="h-full flex flex-col p-4">
           {/* Logo and Close Button */}

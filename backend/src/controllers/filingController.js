@@ -2,6 +2,7 @@
 const Company = require("../models/Company");
 const Payrun = require("../models/Payrun");
 const Employee = require("../models/user"); 
+const Payslip = require("../models/Payslip");
 
 const getFilingPeriods = async (req, res) => {
   try {

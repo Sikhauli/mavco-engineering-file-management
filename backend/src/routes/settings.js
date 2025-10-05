@@ -7,13 +7,15 @@ const {
   updateUserSettings,
   changePassword
 } = require('../controllers/settingsController.js');
+const { userAuthentication, adminAuthentication } = require('../Middleware/authVerification');
 
 const router = express.Router();
 
-router.get('/company', getCompanySettings);
-router.put('/company', updateCompanySettings);
-router.get('/user', getUserSettings);
-router.put('/user', updateUserSettings);
-router.post('/change-password', changePassword);
+// Require auth for all settings endpoints
+router.get('/company', userAuthentication, getCompanySettings);
+router.put('/company', adminAuthentication, updateCompanySettings);
+router.get('/user', userAuthentication, getUserSettings);
+router.put('/user', userAuthentication, updateUserSettings);
+router.post('/change-password', userAuthentication, changePassword);
 
 module.exports = router;

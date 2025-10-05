@@ -1,12 +1,20 @@
 const express = require('express');
 const {
-    getPayrollSummary,
-    getTaxSummary
-} = require('../controllers/reportController');
+  getPayrollSummary,
+  getEmployeeEarnings,
+  getTaxLiability,
+} = require('../controllers/reportsController');
+
+const { userAuthentication } = require('../Middleware/authVerification');
 
 const router = express.Router();
 
-router.get('/payroll-summary', getPayrollSummary);
-router.get('/tax-summary', getTaxSummary);
+// Payroll analytics
+router.get('/payroll-summary', userAuthentication, getPayrollSummary);
+router.get('/employee-earnings', userAuthentication, getEmployeeEarnings);
+router.get('/tax-liability', userAuthentication, getTaxLiability);
+
+// Backward-compatible alias
+router.get('/tax-summary', userAuthentication, getTaxLiability);
 
 module.exports = router;

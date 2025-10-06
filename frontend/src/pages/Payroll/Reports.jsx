@@ -41,17 +41,17 @@ const Reports = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data: summaryData } = useQuery(
+  const { data: summaryData, isLoading: summaryLoading } = useQuery(
     ['payrollSummary', dateRange],
     () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
   );
 
-  const { data: employeeEarnings } = useQuery(
+  const { data: employeeEarnings, isLoading: earningsLoading } = useQuery(
     ['employeeEarnings'],
     () => REPORTS_ENDPOINTS.getEmployeeEarnings()
   );
 
-  const { data: taxLiability } = useQuery(
+  const { data: taxLiability, isLoading: taxLoading } = useQuery(
     ['taxLiability'],
     () => REPORTS_ENDPOINTS.getTaxLiability()
   );

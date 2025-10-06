@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { useQuery } from 'react-query';
+import React, { useState,  } from 'react';
+import { useQuery, useMutation } from 'react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, getAxiosError } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
+import { AiOutlineClockCircle as Clock, AiFillCheckCircle as CheckCircle, AiOutlineCloseCircle as XCircle} from 'react-icons/ai';
 
 const statusColors = {
   draft: 'bg-gray-100 text-gray-800 border-gray-300',
@@ -15,21 +16,20 @@ const statusColors = {
 };
 
 const statusIcons = {
-  draft: ClockIcon,
-  pending_approval: ClockIcon,
-  approved: CheckCircleIcon,
-  processed: CheckCircleIcon,
-  paid: CheckCircleIcon,
-  cancelled: XCircleIcon
+  draft: Clock,
+  pending_approval: Clock,
+  approved: CheckCircle,
+  processed: CheckCircle,
+  paid: CheckCircle,
+  cancelled: XCircle
 };
 
 const Payruns = () => {
+  
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [notification, setNotification] = useState(null);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
@@ -152,9 +152,9 @@ const Payruns = () => {
           <div className="flex items-center">
             <div className="flex-shrink-0">
               {notification.type === 'error' ? (
-                <XCircleIcon className="h-5 w-5 text-red-400" />
+                <XCircle className="h-5 w-5 text-red-400" />
               ) : (
-                <CheckCircleIcon className="h-5 w-5 text-green-400" />
+                <CheckCircle className="h-5 w-5 text-green-400" />
               )}
             </div>
             <div className="ml-3 flex-1">
@@ -168,7 +168,7 @@ const Payruns = () => {
               onClick={() => setNotification(null)}
               className="ml-auto flex-shrink-0 rounded-lg p-1.5 inline-flex h-8 w-8 hover:bg-gray-100"
             >
-              <XCircleIcon className="h-5 w-5" />
+              <XCircle className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -200,7 +200,7 @@ const Payruns = () => {
       <div className="bg-white shadow-sm sm:rounded-lg border border-green-100">
         <div className="px-3 py-3">
           <div className="flex space-x-3 items-end">
-            <div>
+            <div className='text-gray-900'>
               <label htmlFor="status" className="block text-[10px] font-medium text-green-800">
                 Status
               </label>
@@ -275,9 +275,9 @@ const Payruns = () => {
                     </div>
                   </div>
                 </div>
-              </li>
-            );
-          })}
+              </Link>  
+            </li>
+          ))}
           {(!data?.payruns || data.payruns.length === 0) && (
             <li>
               <div className="px-4 py-10 text-center sm:px-6">
@@ -333,6 +333,7 @@ const Payruns = () => {
           </div>
         )}
       </div>
+     </div>
     </div>
   );
 };

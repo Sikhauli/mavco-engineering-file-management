@@ -10,7 +10,7 @@ import {
   CheckCircleIcon,
   XCircleIcon
 } from '@heroicons/react/24/outline';
-import { COMPANY_ENDPOINTS, PAYRUN_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { COMPANY_ENDPOINTS, PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 import { formatNextPayrollDate } from '../../utils';
 
 const StatCard = ({ title, value, icon: Icon, change, changeType, to, gradient }) => (
@@ -46,12 +46,15 @@ const StatCard = ({ title, value, icon: Icon, change, changeType, to, gradient }
 );
 
 const Dashboard = () => {
+
   const [notification, setNotification] = React.useState(null);
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 5000);
   };
+
+
 
   const { data: stats, isLoading: statsLoading } = useQuery(
     ['companyStats'],
@@ -92,6 +95,27 @@ const Dashboard = () => {
     }
   );
 
+  const { data: employees, isLoading: employeesLoading } = useQuery(
+    ['recentEmployees'],
+    async () => {
+      try {
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({
+          // limit: ,
+          // page: 
+        });
+        return response;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+    {
+      onError: (err) => {
+        showNotification(err.message, 'error');
+      }
+    }
+  );
+  
+  
   if (statsLoading || payrunsLoading) {
     return (
       <div className="flex flex-col justify-center items-center h-64">
@@ -103,25 +127,14 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <div className="md:flex md:items-center md:justify-between">
-        <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Link
-            to="/payroll/payruns/create"
-            className="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-          >
-            View All Payruns
-          </Link>
-        </div>
-      </div>
-
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         <StatCard
           title="Employees"
-          value={stats?.employeeCount || 0}
+          value={employees?.length || 0}
           icon={UsersIcon}
           to="/payroll/employees"
-          gradient="bg-gradient-to-br from-blue-500 to-blue-600"
+          gradient="bg-gradient-to-br from-green-500 to-green-600"
         />
         <StatCard
           title="Processed"

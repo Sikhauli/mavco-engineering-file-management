@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'react-query';
-import { PAYRUN_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';
 import { useNavigate } from 'react-router-dom';
 import AddPayrollData from './AddPayrollData';
 
@@ -13,21 +13,31 @@ export default function PayrunCreate() {
   });
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
+  const [notification, setNotification] = useState(null);
 
-  const { data: employeesData } = useQuery(
-    ['employees-for-payrun'],
+  const showNotification = (message, type = 'error') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 4000);
+  };
+
+  const { data: employees, isLoading: employeesLoading } = useQuery(
+    ['recentEmployees'],
     async () => {
       try {
-        // Pull first page of employees; could extend with pagination/search
-        const response = await API.get('/users', { params: { page: 1, dataPerPage: 50, type: 'EMPLOYEE' } });
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({ limit: 50, page: 1 });
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
+    },
+    {
+      onError: (err) => {
+        showNotification(err.message, 'error');
+      }
     }
   );
 
-  const allEmployees = useMemo(() => employeesData?.users || [], [employeesData]);
+  const allEmployees = useMemo(() => employees?.users || [], [employees]);
 
   const create = useMutation(() => PAYRUN_ENDPOINTS.createPayrun(form), {
     onSuccess: (res) => {

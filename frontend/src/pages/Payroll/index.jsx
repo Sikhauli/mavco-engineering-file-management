@@ -83,7 +83,7 @@ const Dashboard = () => {
         const response = await API.get('/payruns', {
           params: { limit: 5, page: 1 }
         });
-        return response.data;
+        return response; // axios interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }

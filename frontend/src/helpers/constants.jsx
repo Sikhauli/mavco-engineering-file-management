@@ -157,6 +157,7 @@ export const PAYRUN_ENDPOINTS = {
   exportCSV: (id) => API.get(`/payruns/${id}/export/csv`, { responseType: 'blob' }),
   disburseWallets: (id) => API.post(`/payruns/${id}/disburse/wallets`),
   markPaid: (id) => API.post(`/payruns/${id}/mark-paid`),
+  checkAvailability: (startDate, endDate, employeeIds) => API.get('/payruns/availability/check', { params: { startDate, endDate, employeeIds: employeeIds.join(',') } }),
 };
 
 // Reports API

@@ -524,6 +524,50 @@ const markPaid = async (req, res) => {
   }
 };
 
+// Check availability of employees for a proposed pay period
+const checkAvailability = async (req, res) => {
+  try {
+    const { startDate, endDate, employeeIds } = req.query;
+    if (!startDate || !endDate || !employeeIds) {
+      return res.status(400).json({ message: 'startDate, endDate and employeeIds are required' });
+    }
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      return res.status(400).json({ message: 'Invalid dates' });
+    }
+
+    const ids = employeeIds.split(',').map(s => s.trim()).filter(Boolean);
+    if (ids.length === 0) {
+      return res.json({ unavailable: [] });
+    }
+
+    const conflicting = await Payrun.find({
+      company: req.user.company,
+      status: { $in: ['draft', 'pending_approval', 'approved', 'processed', 'paid'] },
+      'employees.employee': { $in: ids },
+      'payPeriod.startDate': { $lte: end },
+      'payPeriod.endDate': { $gte: start },
+    })
+      .select('employees')
+      .lean();
+
+    const unavailableSet = new Set();
+    conflicting.forEach(pr => {
+      pr.employees.forEach(emp => {
+        if (ids.includes(emp.employee?.toString())) {
+          unavailableSet.add(emp.employee?.toString());
+        }
+      });
+    });
+
+    return res.json({ unavailable: Array.from(unavailableSet) });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
   getPayruns,
   getPayrun,
@@ -542,5 +586,6 @@ module.exports = {
   addEmployeeDeduction,
   updateEmployeeDeduction,
   deleteEmployeeDeduction,
+  checkAvailability,
 };
 

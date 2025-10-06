@@ -14,6 +14,7 @@ export default function PayrunCreate() {
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
   const [notification, setNotification] = useState(null);
+  const [unavailableIds, setUnavailableIds] = useState(new Set());
 
   const showNotification = (message, type = 'error') => {
     setNotification({ message, type });
@@ -38,6 +39,22 @@ export default function PayrunCreate() {
   );
 
   const allEmployees = useMemo(() => employees?.users || [], [employees]);
+
+  // Availability check whenever dates or selection change
+  React.useEffect(() => {
+    const { startDate, endDate } = form.payPeriod || {};
+    if (!startDate || !endDate || selectedEmployees.length === 0) {
+      setUnavailableIds(new Set());
+      return;
+    }
+    const ids = selectedEmployees.map(e => e._id);
+    PAYRUN_ENDPOINTS.checkAvailability(startDate, endDate, ids)
+      .then(res => {
+        const set = new Set(res?.unavailable || []);
+        setUnavailableIds(set);
+      })
+      .catch(() => setUnavailableIds(new Set()));
+  }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
 
   const create = useMutation(() => PAYRUN_ENDPOINTS.createPayrun({
     name: form.name,
@@ -99,6 +116,7 @@ export default function PayrunCreate() {
             <div className="mt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
               {allEmployees.map(emp => {
                 const checked = selectedEmployees.some(se => se._id === emp._id);
+                const isUnavailable = unavailableIds.has(emp._id);
                 return (
                   <label key={emp._id} className={`flex items-center justify-between border rounded px-2 py-1.5 text-xs cursor-pointer ${checked ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
                     <div className="flex items-center gap-2">
@@ -112,7 +130,10 @@ export default function PayrunCreate() {
                       />
                       <span className="font-medium text-gray-900">{emp.firstName} {emp.lastName}</span>
                     </div>
-                    <button type="button" onClick={() => setActiveEmployeeForPayroll(emp)} className="text-green-700 hover:underline">Add payroll data</button>
+                    <div className="flex items-center gap-2">
+                      {isUnavailable && <span className="text-[10px] text-red-600">Unavailable</span>}
+                      <button type="button" onClick={() => setActiveEmployeeForPayroll(emp)} className="text-green-700 hover:underline">Add payroll data</button>
+                    </div>
                   </label>
                 );
               })}

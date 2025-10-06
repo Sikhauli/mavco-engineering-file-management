@@ -1,8 +1,8 @@
 import React, { useState,  } from 'react';
-import { useQuery, useMutation } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { PAYRUN_ENDPOINTS, getAxiosError } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
 import { AiOutlineClockCircle as Clock, AiFillCheckCircle as CheckCircle, AiOutlineCloseCircle as XCircle} from 'react-icons/ai';
 
@@ -145,7 +145,7 @@ const Payruns = () => {
     return (
       <div className="m-4 rounded-md bg-red-50 p-3 border border-red-200 text-xs">
         <div className="flex items-start gap-2">
-          <XCircleIcon className="h-4 w-4 text-red-400 flex-shrink-0" />
+          <XCircle className="h-4 w-4 text-red-400 flex-shrink-0" />
           <div className="text-red-800">{error.message}</div>
         </div>
       </div>
@@ -323,7 +323,6 @@ const Payruns = () => {
         )}
       </div>
      </div>
-    </div>
   );
 };
 

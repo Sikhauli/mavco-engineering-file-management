@@ -28,7 +28,6 @@ const PayrollEmployees = () => {
           type: typeFilter, 
           
         });
-        console.log("Employees data:", JSON.stringify(response));
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));

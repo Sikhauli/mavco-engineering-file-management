@@ -18,7 +18,7 @@ const EmployeePortal = () => {
     async () => {
       try {
         const response = await API.get('/users/profile');
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -46,7 +46,7 @@ const EmployeePortal = () => {
     async () => {
       try {
         const response = await API.get('/leaves/balance/me');
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         return null;
       }
@@ -58,7 +58,7 @@ const EmployeePortal = () => {
     async () => {
       try {
         const response = await API.get('/leaves/my-leaves');
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -69,7 +69,7 @@ const EmployeePortal = () => {
     async (leaveData) => {
       try {
         const response = await API.post('/leaves/add', leaveData);
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }

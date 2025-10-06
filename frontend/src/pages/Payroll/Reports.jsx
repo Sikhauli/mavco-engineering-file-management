@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from 'react-query';
-import { REPORTS_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { REPORTS_ENDPOINTS } from '../../helpers/constants';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -41,7 +41,7 @@ const Reports = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data: summaryData } = useQuery(
+  const { data: summaryData, isLoading: summaryLoading } = useQuery(
     ['payrollSummary', dateRange],
     () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
   );
@@ -51,7 +51,7 @@ const Reports = () => {
     () => REPORTS_ENDPOINTS.getEmployeeEarnings()
   );
 
-  const { data: taxLiability } = useQuery(
+  const { data: taxLiability, isLoading: taxLoading } = useQuery(
     ['taxLiability'],
     () => REPORTS_ENDPOINTS.getTaxLiability()
   );
@@ -185,7 +185,7 @@ const Reports = () => {
   if (summaryLoading || taxLoading) {
     return (
       <div className="flex flex-col justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mb-4"></div>
         <p className="text-sm sm:text-base text-gray-600">Loading reports...</p>
       </div>
     );

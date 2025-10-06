@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from 'react-query';
 import { Link } from 'react-router-dom';
 import { PlusIcon, MagnifyingGlassIcon, UsersIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
-import { USER_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { API, getAxiosError } from '../../helpers/constants';
 
 const PayrollEmployees = () => {
   const [search, setSearch] = useState('');
@@ -20,9 +20,9 @@ const PayrollEmployees = () => {
     async () => {
       try {
         const response = await API.get('/users', {
-          params: { search, page, limit: 10, type: typeFilter }
+          params: { keyword: search, page, dataPerPage: 10, type: typeFilter }
         });
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -264,33 +264,33 @@ const PayrollEmployees = () => {
       {/* Employee List */}
       <div className="bg-white shadow-sm overflow-hidden sm:rounded-lg border border-gray-200">
         <ul className="divide-y divide-gray-200">
-          {data?.employees?.map((employee) => (
+          {data?.users?.map((employee) => (
             <li key={employee._id}>
               <Link to={`/payroll/employees/${employee._id}`} className="block hover:bg-gray-50">
                 <div className="px-4 py-4 flex items-center justify-between sm:px-6">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
-                      <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-                        <span className="text-sm font-medium text-gray-700">
-                          {employee.profile?.firstName?.[0]}{employee.profile?.lastName?.[0]}
+                      <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                        <span className="text-sm font-medium text-green-700">
+                          {employee.firstName?.[0]}{employee.lastName?.[0]}
                         </span>
                       </div>
                     </div>
                     <div className="ml-4">
                       <div className="text-sm font-medium text-gray-900">
-                        {employee.profile?.firstName} {employee.profile?.lastName}
+                        {employee.firstName} {employee.lastName}
                       </div>
                       <div className="ml-3 sm:ml-4 flex-1 min-w-0">
                         <div className="text-xs sm:text-sm font-medium text-gray-900 truncate">
-                          {employee.profile?.firstName} {employee.profile?.lastName}
+                          {employee.firstName} {employee.lastName}
                         </div>
                         <div className="text-xs text-gray-500 truncate">
                           <span className="hidden sm:inline">{employee.employeeNumber || 'No ID'}</span>
                           <span className="sm:hidden">{employee.email}</span>
                         </div>
                         <div className="text-xs text-gray-400 truncate hidden sm:block">
-                          {employee.employmentDetails?.position || 'No position'} 
-                          {employee.employmentDetails?.department && ` • ${employee.employmentDetails.department}`}
+                          {employee.position || 'No position'} 
+                          {employee.department && ` • ${employee.department}`}
                         </div>
                       </div>
                     </div>

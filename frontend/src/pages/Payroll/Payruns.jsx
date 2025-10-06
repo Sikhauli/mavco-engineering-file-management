@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusIcon } from '@heroicons/react/24/outline';
-import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
+import { PlusIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { API, getAxiosError } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
 
 const statusColors = {
@@ -14,22 +14,12 @@ const statusColors = {
   cancelled: 'bg-red-100 text-red-800 border-red-300'
 };
 
-const statusIcons = {
-  draft: ClockIcon,
-  pending_approval: ClockIcon,
-  approved: CheckCircleIcon,
-  processed: CheckCircleIcon,
-  paid: CheckCircleIcon,
-  cancelled: XCircleIcon
-};
-
 const Payruns = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [notification, setNotification] = useState(null);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
@@ -43,7 +33,7 @@ const Payruns = () => {
         const response = await API.get('/payruns', {
           params: { status: statusFilter, page, limit: 10 }
         });
-        return response.data;
+        return response; // axios interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -127,27 +117,35 @@ const Payruns = () => {
         }
       }
     };
-    
+
     actions[action]?.();
   };
 
   if (isLoading) {
     return (
       <div className="flex flex-col justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mb-4"></div>
-        <p className="text-gray-600">Loading payruns...</p>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mb-4"></div>
+        <p className="text-gray-600 text-sm">Loading payruns...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="m-4 rounded-md bg-red-50 p-3 border border-red-200 text-xs">
+        <div className="flex items-start gap-2">
+          <XCircleIcon className="h-4 w-4 text-red-400 flex-shrink-0" />
+          <div className="text-red-800">{error.message}</div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-      {/* Notification */}
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 text-xs">
       {notification && (
         <div className={`fixed top-4 right-4 z-50 max-w-sm sm:max-w-md p-3 sm:p-4 rounded-lg shadow-lg ${
-          notification.type === 'error' 
-            ? 'bg-red-50 border-l-4 border-red-500' 
-            : 'bg-green-50 border-l-4 border-green-500'
+          notification.type === 'error' ? 'bg-red-50 border-l-4 border-red-500' : 'bg-green-50 border-l-4 border-green-500'
         }`}>
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -174,16 +172,10 @@ const Payruns = () => {
         </div>
       )}
 
-  return (
-    <div className="space-y-4 text-xs">
       <div className="md:flex md:items-center md:justify-between">
         <div className="flex-1 min-w-0">
-          <h2 className="text-base font-semibold leading-6 text-green-800">
-            Payruns
-          </h2>
-          <p className="mt-1 text-xs sm:text-sm text-gray-500">
-            Manage and process your payroll runs
-          </p>
+          <h2 className="text-base font-semibold leading-6 text-green-800">Payruns</h2>
+          <p className="mt-1 text-[11px] sm:text-xs text-gray-500">Manage and process your payroll runs</p>
         </div>
         <div className="mt-2 flex md:mt-0 md:ml-4">
           <button
@@ -201,9 +193,7 @@ const Payruns = () => {
         <div className="px-3 py-3">
           <div className="flex space-x-3 items-end">
             <div>
-              <label htmlFor="status" className="block text-[10px] font-medium text-green-800">
-                Status
-              </label>
+              <label htmlFor="status" className="block text-[10px] font-medium text-green-800">Status</label>
               <select
                 id="status"
                 value={statusFilter}
@@ -224,7 +214,7 @@ const Payruns = () => {
             </div>
             <button
               onClick={() => refetch()}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
               Refresh
             </button>
@@ -243,31 +233,21 @@ const Payruns = () => {
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
                         <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center">
-                          <span className="text-[10px] font-semibold text-green-800">
-                            R
-                          </span>
+                          <span className="text-[10px] font-semibold text-green-800">R</span>
                         </div>
                       </div>
                       <div className="ml-3">
-                        <div className="text-xs font-medium text-gray-900">
-                          {payrun.name}
-                        </div>
+                        <div className="text-xs font-medium text-gray-900">{payrun.name}</div>
                         <div className="text-[10px] text-gray-500">
                           {format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy')} - {format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy')}
                         </div>
-                        <div className="text-xs text-gray-400 mt-1">
-                          {payrun.totals.employeeCount || 0} employees
-                        </div>
+                        <div className="text-xs text-gray-400 mt-1">{payrun.totals.employeeCount || 0} employees</div>
                       </div>
                     </div>
                     <div className="flex items-center space-x-3">
                       <div className="text-right">
-                        <div className="text-xs font-medium text-gray-900">
-                          R{payrun.totals.totalNet?.toLocaleString()}
-                        </div>
-                        <div className="text-[10px] text-gray-500">
-                          {payrun.totals.employeeCount} employees
-                        </div>
+                        <div className="text-xs font-medium text-gray-900">R{payrun.totals.totalNet?.toLocaleString()}</div>
+                        <div className="text-[10px] text-gray-500">{payrun.totals.employeeCount} employees</div>
                       </div>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColors[payrun.status]}`}>
                         {payrun.status.replace('_', ' ')}
@@ -275,17 +255,16 @@ const Payruns = () => {
                     </div>
                   </div>
                 </div>
-              </li>
-            );
-          })}
+              </Link>
+            </li>
+          ))}
+
           {(!data?.payruns || data.payruns.length === 0) && (
             <li>
               <div className="px-4 py-10 text-center sm:px-6">
                 <div className="mx-auto h-10 w-10 text-green-400">💰</div>
                 <h3 className="mt-2 text-xs font-medium text-gray-900">No payruns</h3>
-                <p className="mt-1 text-[11px] text-gray-500">
-                  Get started by creating your first payrun.
-                </p>
+                <p className="mt-1 text-[11px] text-gray-500">Get started by creating your first payrun.</p>
                 <div className="mt-4">
                   <button
                     onClick={() => navigate('/payroll/payruns/create')}
@@ -307,9 +286,7 @@ const Payruns = () => {
               <div>
                 <p className="text-xs text-gray-700">
                   Showing <span className="font-medium">{(page - 1) * 10 + 1}</span> to{' '}
-                  <span className="font-medium">
-                    {Math.min(page * 10, data.total)}
-                  </span>{' '}
+                  <span className="font-medium">{Math.min(page * 10, data.total)}</span>{' '}
                   of <span className="font-medium">{data.total}</span> results
                 </p>
               </div>

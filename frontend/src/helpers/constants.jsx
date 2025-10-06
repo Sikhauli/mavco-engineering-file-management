@@ -1,8 +1,9 @@
 import axios from "axios";
 
-// export const API_URL = import.meta.env.VITE_API_URL 
-// export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
-export const API_URL = "http://localhost:5000/api/";
+// Prefer env, fall back to local dev; remove trailing slashes
+export const API_URL = (
+  (import.meta.env?.VITE_API_URL || "http://localhost:5000/api").toString()
+).replace(/\/+$/, "");
 
 
 export const COMPANY_NAME = "Mavco Engineering";

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { FILING_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { API, getAxiosError } from '../../helpers/constants';
 import { CalendarIcon, DocumentArrowDownIcon, CheckCircleIcon, XCircleIcon, ClockIcon } from '@heroicons/react/24/outline';
 
 const Filing = () => {
@@ -21,7 +21,7 @@ const Filing = () => {
         const response = await API.get('/filing/periods', {
           params: { year: selectedYear }
         });
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -38,7 +38,7 @@ const Filing = () => {
       setGenerating(true);
       try {
         const response = await API.post('/filing/emp201', { period });
-        return response.data;
+        return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       } finally {

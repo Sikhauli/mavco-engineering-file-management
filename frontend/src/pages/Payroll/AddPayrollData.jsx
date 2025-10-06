@@ -4,9 +4,9 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
   const [formData, setFormData] = useState({
     // Basic salary info
-    basicSalary: employee.type === 'LEARNER' ? employee.stipendAmount || '' : employee.employmentDetails?.salary || '',
-    salaryType: employee.employmentDetails?.salaryType || 'monthly',
-    paymentMethod: employee.employmentDetails?.paymentMethod || 'bank',
+    basicSalary: employee?.type === 'LEARNER' ? employee?.stipendAmount || '' : employee?.salary?.basesalary || '',
+    salaryType: employee?.employmentDetails?.salaryType || 'monthly',
+    paymentMethod: employee?.employmentDetails?.paymentMethod || 'bank',
     
     // Allowances
     housingAllowance: '',
@@ -22,16 +22,16 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     otherDeduction: '',
     
     // Bank details
-    bankName: employee.employmentDetails?.bankDetails?.bankName || '',
-    accountNumber: employee.employmentDetails?.bankDetails?.accountNumber || '',
-    branchCode: employee.employmentDetails?.bankDetails?.branchCode || '',
-    accountType: employee.employmentDetails?.bankDetails?.accountType || 'savings',
+    bankName: employee?.employmentDetails?.bankDetails?.bankName || '',
+    accountNumber: employee?.employmentDetails?.bankDetails?.accountNumber || '',
+    branchCode: employee?.employmentDetails?.bankDetails?.branchCode || '',
+    accountType: employee?.employmentDetails?.bankDetails?.accountType || 'savings',
     
     // Tax details
-    taxNumber: employee.taxDetails?.taxNumber || '',
-    taxStatus: employee.taxDetails?.taxStatus || '',
-    uifExempt: employee.taxDetails?.uifExempt || false,
-    sdlExempt: employee.taxDetails?.sdlExempt || false,
+    taxNumber: employee?.taxDetails?.taxNumber || '',
+    taxStatus: employee?.taxDetails?.taxStatus || '',
+    uifExempt: employee?.taxDetails?.uifExempt || false,
+    sdlExempt: employee?.taxDetails?.sdlExempt || false,
   });
 
   const handleChange = (e) => {

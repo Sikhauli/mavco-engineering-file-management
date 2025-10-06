@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useMutation } from 'react-query';
-import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery } from 'react-query';
+import { PAYRUN_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 import { useNavigate } from 'react-router-dom';
+import AddPayrollData from './AddPayrollData';
 
 export default function PayrunCreate() {
   const navigate = useNavigate();
@@ -10,6 +11,23 @@ export default function PayrunCreate() {
     payPeriod: { startDate: '', endDate: '', payDate: '' },
     employeeIds: [],
   });
+  const [selectedEmployees, setSelectedEmployees] = useState([]);
+  const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
+
+  const { data: employeesData } = useQuery(
+    ['employees-for-payrun'],
+    async () => {
+      try {
+        // Pull first page of employees; could extend with pagination/search
+        const response = await API.get('/users', { params: { page: 1, dataPerPage: 50, type: 'EMPLOYEE' } });
+        return response;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    }
+  );
+
+  const allEmployees = useMemo(() => employeesData?.users || [], [employeesData]);
 
   const create = useMutation(() => PAYRUN_ENDPOINTS.createPayrun(form), {
     onSuccess: (res) => {
@@ -20,13 +38,15 @@ export default function PayrunCreate() {
 
   const onSubmit = (e) => {
     e.preventDefault();
+    const employeeIds = selectedEmployees.map(e => e._id);
+    setForm(prev => ({ ...prev, employeeIds }));
     create.mutate();
   };
 
   return (
     <div className="p-6 space-y-6 text-xs">
       <h1 className="text-base font-semibold text-green-800">Create Payrun</h1>
-      <form onSubmit={onSubmit} className="space-y-4 max-w-xl">
+      <form onSubmit={onSubmit} className="space-y-4 max-w-3xl">
         <div>
           <label className="block text-sm font-medium">Name</label>
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full border rounded px-3 py-2" />
@@ -46,11 +66,49 @@ export default function PayrunCreate() {
           </div>
         </div>
         {/* TODO: Add employee selector connected to users list */}
-        <div className="flex gap-2">
-          <button type="submit" className="px-3 py-1.5 bg-green-600 text-white rounded text-xs">Create</button>
-          <button type="button" onClick={() => navigate(-1)} className="px-3 py-1.5 border rounded text-xs">Cancel</button>
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-medium text-green-800">Select Employees</label>
+            <div className="mt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              {allEmployees.map(emp => {
+                const checked = selectedEmployees.some(se => se._id === emp._id);
+                return (
+                  <label key={emp._id} className={`flex items-center justify-between border rounded px-2 py-1.5 text-xs cursor-pointer ${checked ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        checked={checked}
+                        onChange={(e) => {
+                          setSelectedEmployees(prev => e.target.checked ? [...prev, emp] : prev.filter(p => p._id !== emp._id));
+                        }}
+                      />
+                      <span className="font-medium text-gray-900">{emp.firstName} {emp.lastName}</span>
+                    </div>
+                    <button type="button" onClick={() => setActiveEmployeeForPayroll(emp)} className="text-green-700 hover:underline">Add payroll data</button>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <button type="submit" className="px-3 py-1.5 bg-green-600 text-white rounded text-xs">Create</button>
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1.5 border rounded text-xs">Cancel</button>
+          </div>
         </div>
       </form>
+
+      {/* Modal for adding per-employee payroll data */}
+      <AddPayrollData
+        employee={activeEmployeeForPayroll}
+        isOpen={!!activeEmployeeForPayroll}
+        onClose={() => setActiveEmployeeForPayroll(null)}
+        onSave={(payload) => {
+          // For now we just close; future: persist via endpoint or stash to include in creation flow
+          setActiveEmployeeForPayroll(null);
+        }}
+      />
     </div>
   );
 }

@@ -195,10 +195,10 @@ export const EMPLOYEE_ENDPOINTS = {
     const mapped = {
       keyword: params.search || '',
       page: params.page || 1,
-      dataPerPage: params.limit || 10,
       type: params.type || '',
       status: params.status || '',
     };
+    if (params.limit) mapped.dataPerPage = params.limit;
     return API.get('/users', { params: mapped });
   },
   getEmployee: (id) => API.get(`/users/${id}`),

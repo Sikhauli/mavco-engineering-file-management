@@ -13,14 +13,56 @@ const jwt = require('jsonwebtoken');
 
 require("dotenv").config();
 
-async function getLearners(req, res) {
-    try {
-        const learners = await Learner.find().populate("editor");
-        res.status(200).json(learners);
-    } catch (error) {
-        routeErrors(res, error);
-    }
-}
+// async function getLearners(req, res) {
+//     try {
+//         const learners = await Learner.find().populate("editor");
+//         res.status(200).json(learners);
+//     } catch (error) {
+//         routeErrors(res, error);
+//     }
+// }
+
+
+const getLearners = async (req, res) => {
+  const page = req.query.page ? Number(req.query.page) - 1 : 0;
+  const keyword = req.query.keyword || "";
+  const type = req.query?.type || "";
+  const status = req.query?.status || "";
+  const dataPerPage = req.query.dataPerPage
+    ? Number(req.query.dataPerPage)
+    : 10;
+
+  try {
+    const filters = {
+      $and: [
+        { type: { $regex: type, $options: "i" } },
+        // Add any exclusions if needed here
+      ],
+      status: { $regex: status, $options: "i" },
+      $or: [
+        { firstName: { $regex: keyword, $options: "i" } },
+        { lastName: { $regex: keyword, $options: "i" } },
+        { learnerId: { $regex: keyword, $options: "i" } },  // adjust field names accordingly
+        { status: { $regex: keyword, $options: "i" } },
+        { email: { $regex: keyword, $options: "i" } },
+      ],
+    };
+
+    const numLearners = await Learner.countDocuments(filters);
+
+    const learners = await Learner.find(filters)
+      .populate("editor")
+      .skip(page * dataPerPage)
+      .limit(dataPerPage)
+      .sort({ createdAt: -1 });
+
+    res.send({ learners, numLearners });
+  } catch (error) {
+    routeErrors(res, error, "Unable to get learners!");
+  }
+};
+
+
 
 async function uploadLearners(req, res) {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });

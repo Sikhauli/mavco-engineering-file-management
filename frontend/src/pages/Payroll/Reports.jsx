@@ -46,7 +46,7 @@ const Reports = () => {
     () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
   );
 
-  const { data: employeeEarnings } = useQuery(
+  const { data: employeeEarnings, isLoading: earningsLoading } = useQuery(
     ['employeeEarnings'],
     () => REPORTS_ENDPOINTS.getEmployeeEarnings()
   );

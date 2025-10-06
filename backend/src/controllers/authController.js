@@ -313,7 +313,6 @@ const login = async (req, res) => {
 
     //dont send password
     const { password, ...others } = user._doc;
-
     res.send({ ...others });
   } catch (err) {
     res.status(400).send(err.message);

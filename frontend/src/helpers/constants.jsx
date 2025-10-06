@@ -191,15 +191,24 @@ export const LEAVE_ENDPOINTS = {
 // In your constants file, update the EMPLOYEE_ENDPOINTS to use existing user endpoints
 export const EMPLOYEE_ENDPOINTS = {
   // Use existing user endpoints for employee management
-  getEmployees: (params = {}) => {
+  getEmployees: async (params = {}) => {
     const mapped = {
       keyword: params.search || '',
       page: params.page || 1,
+      dataPerPage: params.limit,
       type: params.type || '',
-      status: params.status || '',
+      // status: params.status || '',
+      status: 'ACTIVE'
     };
-    if (params.limit) mapped.dataPerPage = params.limit;
-    return API.get('/users', { params: mapped });
+    
+    const [usersRes, learnersRes] = await Promise.all([
+      API.get(USER_ENDPOINTS.get, { params: mapped }),
+      API.get(LEARNER_ENDPOINTS.get, { params: mapped }),
+    ]);
+  
+    const combinedData = [...usersRes.users, ...learnersRes.learners];
+        
+    return combinedData;
   },
   getEmployee: (id) => API.get(`/users/${id}`),
   createEmployee: (data) => API.post('/users/invite', data),

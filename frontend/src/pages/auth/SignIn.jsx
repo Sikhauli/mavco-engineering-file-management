@@ -124,7 +124,7 @@ export default function SignIn() {
           dispatch(setUser(temp));
           handleRoutes(temp);
         })
-        // .finally(() => dispatch(hideLoading()));
+        .finally(() => dispatch(hideLoading()));
     }
   }, [currentUser, dispatch]);
 
@@ -141,8 +141,9 @@ export default function SignIn() {
     dispatch(showLoading());
     API.post(AUTH_ENDPOINTS.login, userData)
       .then((response) => {
-        dispatch(setUser(response.data));
-        handleRoutes(response.data)
+        console.log("response :", response)
+        dispatch(setUser(response));
+        handleRoutes(response)
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });

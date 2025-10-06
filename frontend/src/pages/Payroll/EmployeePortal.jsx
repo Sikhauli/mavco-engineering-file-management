@@ -13,6 +13,7 @@ const EmployeePortal = () => {
     setTimeout(() => setNotification(null), 5000);
   };
   
+  
   const { data: employeeData } = useQuery(
     'employeeProfile',
     async () => {

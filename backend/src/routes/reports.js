@@ -5,8 +5,6 @@ const {
   getTaxLiability,
 } = require('../controllers/reportsController');
 
-const { userAuthentication } = require('../Middleware/authVerification');
-
 const {
   adminAuthentication,
   userAuthentication,

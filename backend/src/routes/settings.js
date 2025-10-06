@@ -7,7 +7,6 @@ const {
   updateUserSettings,
   changePassword
 } = require('../controllers/settingsController.js');
-const { userAuthentication, adminAuthentication } = require('../Middleware/authVerification');
 
 const {
   adminAuthentication,

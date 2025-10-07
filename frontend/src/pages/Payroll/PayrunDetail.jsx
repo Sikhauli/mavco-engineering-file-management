@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, API } from '../../helpers/constants';
 
 export default function PayrunDetail() {
   const { id } = useParams();
@@ -16,44 +16,36 @@ export default function PayrunDetail() {
   const disburse = useMutation(() => PAYRUN_ENDPOINTS.disburseWallets(id), { onSuccess: () => refetch() });
   const markPaid = useMutation(() => PAYRUN_ENDPOINTS.markPaid(id), { onSuccess: () => refetch() });
 
-  // Line-item mutations
-  const earningAdd = useMutation(({ empId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  // Line-item mutations using API instance
+  const earningAdd = useMutation(
+    ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/earnings`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const earningUpdate = useMutation(({ empId, earningId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings/${earningId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const earningUpdate = useMutation(
+    ({ empId, earningId, payload }) => API.put(`/payruns/${id}/employees/${empId}/earnings/${earningId}`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const earningDelete = useMutation(({ empId, earningId }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings/${earningId}`, {
-    method: 'DELETE',
-    credentials: 'include'
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const earningDelete = useMutation(
+    ({ empId, earningId }) => API.delete(`/payruns/${id}/employees/${empId}/earnings/${earningId}`),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionAdd = useMutation(({ empId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionAdd = useMutation(
+    ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/deductions`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionUpdate = useMutation(({ empId, deductionId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions/${deductionId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionUpdate = useMutation(
+    ({ empId, deductionId, payload }) => API.put(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionDelete = useMutation(({ empId, deductionId }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions/${deductionId}`, {
-    method: 'DELETE',
-    credentials: 'include'
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionDelete = useMutation(
+    ({ empId, deductionId }) => API.delete(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`),
+    { onSuccess: () => refetch() }
+  );
 
   const download = async (type) => {
     const api = type === 'eft' ? PAYRUN_ENDPOINTS.exportEFT : PAYRUN_ENDPOINTS.exportCSV;
@@ -97,8 +89,12 @@ export default function PayrunDetail() {
             <div key={emp._id} className="px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-medium text-gray-900">{emp.employee?.personalDetails?.firstName} {emp.employee?.personalDetails?.lastName}</div>
-                  <div className="text-[11px] text-gray-500">Gross R{emp.totals?.gross?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}</div>
+                  <div className="text-xs font-medium text-gray-900">
+                    {emp.employee?.firstName || emp.employee?.learnerName} {emp.employee?.lastName || emp.employee?.surname}
+                  </div>
+                  <div className="text-[11px] text-gray-500">
+                    Gross R{emp.totals?.gross?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}
+                  </div>
                 </div>
               </div>
 
@@ -106,15 +102,55 @@ export default function PayrunDetail() {
               <div className="bg-gray-50 rounded p-3">
                 <div className="flex items-center justify-between">
                   <div className="text-[11px] font-medium text-gray-700">Earnings</div>
-                  <AddLineItemButton label="Add earning" onClick={() => earningAdd.mutate({ empId: emp.employee._id, payload: { type: 'other', amount: 0 } })} />
+                  <AddLineItemButton 
+                    label="Add earning" 
+                    onClick={() =>
+                     earningAdd.mutate({ 
+                      empId: emp._id, 
+                      payload: { 
+                        type: 'basic', 
+                        amount: 0,
+                        description: 'Basic salary'
+                      } 
+                    })} 
+                  />
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.earnings || []).map(ear => (
                     <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5">
-                      <div className="text-[11px] text-gray-700">{ear.type} • R{ear.amount?.toLocaleString()}</div>
+                      <div className="text-[11px] text-gray-700">
+                        {ear.type} • R{ear.amount?.toLocaleString()}
+                        {ear.description && ` • ${ear.description}`}
+                      </div>
                       <div className="flex gap-1">
-                        <button className="px-2 py-1 text-[11px] border rounded" onClick={() => earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { amount: ear.amount } })}>Edit</button>
-                        <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: emp.employee._id, earningId: ear._id })}>Delete</button>
+                        <button 
+                          className="px-2 py-1 text-[11px] border rounded" 
+                          onClick={() => {
+                            const newAmount = prompt('Enter new amount:', ear.amount);
+                            if (newAmount && !isNaN(newAmount)) {
+                              earningUpdate.mutate({ 
+                                empId: emp._id, 
+                                earningId: ear._id, 
+                                payload: { amount: parseFloat(newAmount) } 
+                              });
+                            }
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button 
+                          className="px-2 py-1 text-[11px] border rounded text-red-700" 
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to delete this earning?')) {
+                              earningDelete.mutate({ 
+                                empId: emp.employee._id, 
+                                earningId: ear._id 
+                              });
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -125,15 +161,54 @@ export default function PayrunDetail() {
               <div className="bg-gray-50 rounded p-3">
                 <div className="flex items-center justify-between">
                   <div className="text-[11px] font-medium text-gray-700">Deductions</div>
-                  <AddLineItemButton label="Add deduction" onClick={() => deductionAdd.mutate({ empId: emp.employee._id, payload: { type: 'other', amount: 0 } })} />
+                  <AddLineItemButton 
+                    label="Add deduction" 
+                    onClick={() => deductionAdd.mutate({ 
+                      empId: emp._id, 
+                      payload: { 
+                        type: 'tax', 
+                        amount: 0,
+                        description: 'Income tax'
+                      } 
+                    })} 
+                  />
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.deductions || []).map(d => (
                     <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5">
-                      <div className="text-[11px] text-gray-700">{d.type} • R{d.amount?.toLocaleString()}</div>
+                      <div className="text-[11px] text-gray-700">
+                        {d.type} • R{d.amount?.toLocaleString()}
+                        {d.description && ` • ${d.description}`}
+                      </div>
                       <div className="flex gap-1">
-                        <button className="px-2 py-1 text-[11px] border rounded" onClick={() => deductionUpdate.mutate({ empId: emp.employee._id, deductionId: d._id, payload: { amount: d.amount } })}>Edit</button>
-                        <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: emp.employee._id, deductionId: d._id })}>Delete</button>
+                        <button 
+                          className="px-2 py-1 text-[11px] border rounded" 
+                          onClick={() => {
+                            const newAmount = prompt('Enter new amount:', d.amount);
+                            if (newAmount && !isNaN(newAmount)) {
+                              deductionUpdate.mutate({ 
+                                empId: emp.employee._id, 
+                                deductionId: d._id, 
+                                payload: { amount: parseFloat(newAmount) } 
+                              });
+                            }
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button 
+                          className="px-2 py-1 text-[11px] border rounded text-red-700" 
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to delete this deduction?')) {
+                              deductionDelete.mutate({ 
+                                empId: emp.employee._id, 
+                                deductionId: d._id 
+                              });
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
                       </div>
                     </div>
                   ))}

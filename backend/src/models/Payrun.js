@@ -36,7 +36,7 @@ const employeePayrollSchema = new mongoose.Schema({
    role: {
     type: String,
     required: true,
-    enum: ["Employee", "Learner"], // model names you want to allow
+    enum: ["User", "Learner"], // model names you want to allow
    },
     employee: {
     type: mongoose.Schema.Types.ObjectId,
@@ -69,7 +69,7 @@ const payrunSchema = new mongoose.Schema({
   company: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Company',
-    required: true
+    // required: true
   },
   name: {
     type: String,

@@ -211,7 +211,7 @@ const userSchema = new mongoose.Schema(
     department: {
       type: String, // Optional: Department the employee works in
     },
-    status: {
+    SalaryStatus: {
       type: String,
       default: 'Pending',
       enum: {

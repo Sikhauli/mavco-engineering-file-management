@@ -1,5 +1,6 @@
 const Payrun = require("../models/Payrun");
-const Employee = require("../models/user");
+const User = require("../models/user");
+const Learner = require("../models/learner");
 const Payslip = require("../models/Payslip");
 const { PayrollCalculator } = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
@@ -65,11 +66,6 @@ const getPayrun = async (req, res) => {
       return res.status(404).json({ message: 'Payrun not found' });
     }
 
-    // Check permission
-    if (payrun.company._id.toString() !== req.user.company.toString()) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-
     res.json({ payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -80,40 +76,86 @@ const createPayrun = async (req, res) => {
   try {
     const { name, payPeriod, employeeIds } = req.body;
 
-    // Get active employees
-    const employees = await Employee.find({
-      _id: { $in: employeeIds },
-      company: req.user.company,
-      isActive: true
-    });
+    // if (!employeeIds) {
+    //   return res.status(400).json({ message: 'No employee IDs provided.' });
+    // }
 
-    if (employees.length === 0) {
-      return res.status(400).json({ message: 'No valid employees selected' });
+    // Load active Users and Learners
+    const [activeUsers, activeLearners] = await Promise.all([
+      User.find({ 
+        _id: { $in: employeeIds }, 
+        status: 'ACTIVE' 
+      }),
+      Learner.find({ 
+        _id: { $in: employeeIds }, 
+        status: 'ACTIVE' 
+      })
+    ]);
+
+    const matchedEmployees = [];
+
+    const userMap = new Map(activeUsers.map(user => [user._id.toString(), user]));
+    const learnerMap = new Map(activeLearners.map(learner => [learner._id.toString(), learner]));
+
+    for (const id of employeeIds) {
+      const idStr = id.toString();
+      if (userMap.has(idStr)) {
+        matchedEmployees.push({
+          role: 'User',
+          employee: userMap.get(idStr)._id,
+          earnings: [],
+          deductions: [],
+          totals: {
+            gross: 0,
+            deductions: 0,
+            net: 0,
+            employerContributions: 0
+          }
+        });
+      } else if (learnerMap.has(idStr)) {
+        matchedEmployees.push({
+          role: 'Learner',
+          employee: learnerMap.get(idStr)._id,
+          earnings: [],
+          deductions: [],
+          totals: {
+            gross: 0,
+            deductions: 0,
+            net: 0,
+            employerContributions: 0
+          }
+        });
+      }
     }
 
+    if (matchedEmployees.length === 0) {
+      return res.status(400).json({ message: 'No valid active employees found.' });
+    }
+
+    // Create and save Payrun
     const payrun = new Payrun({
       name,
       payPeriod,
-      company: req.user.company,
-      employees: employees.map(emp => ({
-        employee: emp._id,
-        earnings: [],
-        deductions: [],
-        totals: { gross: 0, deductions: 0, net: 0, employerContributions: 0 }
-      })),
+      employees: matchedEmployees,
       createdBy: req.user._id
     });
 
     await payrun.save();
-    
-    const populatedPayrun = await Payrun.findById(payrun._id)
-      .populate('employees.employee', 'personalDetails firstName lastName employeeId employmentDetails');
 
-    res.status(201).json({ 
-      message: 'Payrun created successfully', 
-      payrun: populatedPayrun 
+    // Populate using dynamic model via refPath
+    const populatedPayrun = await Payrun.findById(payrun._id).populate({
+      path: 'employees.employee',
+      select: 'firstName lastName learnerName surname employeeNumber employmentDetails department',
+      // model not required if refPath is set correctly
     });
+
+    res.status(201).json({
+      message: 'Payrun created successfully',
+      payrun: populatedPayrun
+    });
+
   } catch (error) {
+    console.error("Payrun creation error:", error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -126,11 +168,6 @@ const calculatePayrun = async (req, res) => {
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
-    }
-
-    // Check permission
-    if (payrun.company._id.toString() !== req.user.company.toString()) {
-      return res.status(403).json({ message: 'Access denied' });
     }
 
     const calculator = new PayrollCalculator();
@@ -213,7 +250,6 @@ const processPayrun = async (req, res) => {
       const payslip = new Payslip({
         payrun: payrun._id,
         employee: empPayroll.employee._id,
-        company: payrun.company._id,
         period: payrun.payPeriod,
         earnings: empPayroll.earnings,
         deductions: empPayroll.deductions,

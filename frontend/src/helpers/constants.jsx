@@ -135,15 +135,6 @@ export const COMPANY_ENDPOINTS = {
   updateCompany: (id, data) => API.put(`/companies/${id}`, data),
 };
 
-// Employees API
-// export const EMPLOYEE_ENDPOINTS = {
-//   getEmployees: (params) => API.get('/employees', { params }),
-//   getEmployee: (id) => API.get(`/employees/${id}`),
-//   createEmployee: (data) => API.post('/employees', data),
-//   updateEmployee: (id, data) => API.put(`/employees/${id}`, data),
-//   getEmployeePayslips: (id, params) => API.get(`/employees/${id}/payslips`, { params }),
-// };
-
 // Payruns API
 export const PAYRUN_ENDPOINTS = {
   getPayruns: (params) => API.get('/payruns', { params }),

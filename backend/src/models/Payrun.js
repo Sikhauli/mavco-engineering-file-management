@@ -33,11 +33,11 @@ const deductionSchema = new mongoose.Schema({
 });
 
 const employeePayrollSchema = new mongoose.Schema({
-   role: {
-    type: String,
-    required: true,
-    enum: ["User", "Learner"], // model names you want to allow
-   },
+  role: {
+   type: String,
+   required: true,
+   enum: ["User", "Learner"], // must match Mongoose model names
+  },
     employee: {
     type: mongoose.Schema.Types.ObjectId,
     required: true,

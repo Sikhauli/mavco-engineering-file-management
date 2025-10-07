@@ -13,10 +13,11 @@ export default function PayrunCreate() {
   });
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
+  const [groups, setGroups] = useState([
+    { id: crypto.randomUUID(), name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }
+  ]);
   const [notification, setNotification] = useState(null);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [typeFilter, setTypeFilter] = useState('');
+  const [unavailableIds, setUnavailableIds] = useState(new Set());
 
   const showNotification = (message, type = 'error') => {
     // Ensure message is a string
@@ -26,17 +27,11 @@ export default function PayrunCreate() {
     setTimeout(() => setNotification(null), 4000);
   };
 
-  // Get all employees with search and pagination
-  const { data: employeesResponse, isLoading, error } = useQuery(
-    ['employees', { search, page, type: typeFilter }],
+  const { data: employees, isLoading: employeesLoading } = useQuery(
+    ['recentEmployees'],
     async () => {
       try {
-        const response = await EMPLOYEE_ENDPOINTS.getEmployees({
-          search, 
-          page, 
-          limit: 20,
-          type: typeFilter,
-        });
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({ limit: 50, page: 1 });
         return response;
       } catch (err) {
         const errorMessage = getAxiosError(err);
@@ -50,436 +45,161 @@ export default function PayrunCreate() {
     }
   );
 
-  // Get existing payruns to filter out employees already in payruns
-  const { data: existingPayruns } = useQuery(
-    'existingPayruns',
-    () => PAYRUN_ENDPOINTS.getPayruns({ limit: 100 }),
-    {
-      onError: (err) => {
-        console.error('Failed to fetch payruns:', err);
-      }
+  const allEmployees = useMemo(() => employees?.users || [], [employees]);
+
+  // Availability check whenever dates or selection change
+  React.useEffect(() => {
+    const { startDate, endDate } = form.payPeriod || {};
+    if (!startDate || !endDate || selectedEmployees.length === 0) {
+      setUnavailableIds(new Set());
+      return;
     }
-  );
+    const ids = selectedEmployees.map(e => e._id);
+    PAYRUN_ENDPOINTS.checkAvailability(startDate, endDate, ids)
+      .then(res => {
+        const set = new Set(res?.unavailable || []);
+        setUnavailableIds(set);
+      })
+      .catch(() => setUnavailableIds(new Set()));
+  }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
 
-  // Filter employees - only show those not in existing payruns
-  const availableEmployees = useMemo(() => {
-    const employeesList = employeesResponse?.users || employeesResponse?.data || employeesResponse || [];
-    
-    if (!employeesList || employeesList.length === 0) return [];
-    
-    const employeesInPayruns = new Set();
-    existingPayruns?.payruns?.forEach(payrun => {
-      payrun.employeeIds?.forEach(empId => {
-        employeesInPayruns.add(empId);
-      });
-    });
-
-    return employeesList.filter(emp => !employeesInPayruns.has(emp._id));
-  }, [employeesResponse, existingPayruns]);
-
-  const create = useMutation(
-    async (submitData) => {
-      
-      try {
-        const response = await PAYRUN_ENDPOINTS.createPayrun(submitData);
-        return response;
-      } catch (err) {
-        console.error('API Error:', err);
-        
-        // Try alternative payload structure if first attempt fails
-        const alternativePayload = {
-          name: submitData.name,
-          payPeriod: submitData.payPeriod,
-          employees: submitData.employeeIds
-        };        
-        const alternativeResponse = await PAYRUN_ENDPOINTS.createPayrun(alternativePayload);
-        return alternativeResponse;
-      }
+  const create = useMutation(async () => {
+    // Multi-payrun grouping: create one payrun per group
+    const payloads = groups
+      .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.payPeriod.payDate && g.selected.length)
+      .map(g => ({ name: g.name, payPeriod: g.payPeriod, employeeIds: g.selected.map(e => e._id) }));
+    if (payloads.length === 0) {
+      // fallback to single form
+      payloads.push({ name: form.name, payPeriod: form.payPeriod, employeeIds: selectedEmployees.map(e => e._id) });
+    }
+    const results = [];
+    for (const p of payloads) {
+      // eslint-disable-next-line no-await-in-loop
+      const created = await PAYRUN_ENDPOINTS.createPayrun(p);
+      results.push(created);
+    }
+    return results;
+  }, {
+    onSuccess: (res) => {
+      const first = Array.isArray(res) ? res[0] : res;
+      const payrun = first?.payrun || first;
+      navigate(`/payroll/payruns/${payrun._id}`);
     },
-    {
-      onSuccess: (res) => {
-        const payrun = res?.payrun || res;
-        navigate(`/payroll/payruns/${payrun._id}`);
-      },
-      onError: (err) => {
-        
-        // Safely extract error message
-        let errorMessage = 'Failed to create payrun';
-        try {
-          const axiosError = getAxiosError(err);
-          errorMessage = typeof axiosError === 'string' ? axiosError : 
-                        axiosError?.message || err?.message || 'Failed to create payrun';
-        } catch (e) {
-          console.error('Error parsing error message:', e);
-        }
-        
-        showNotification(errorMessage, 'error');
+    onError: (err) => {
+      const data = err?.response?.data || err?.message || {};
+      const conflict = data?.conflictingEmployees;
+      if (Array.isArray(conflict) && conflict.length) {
+        const names = conflict.map(e => `${e.firstName || ''} ${e.lastName || ''}`.trim()).join(', ');
+        showNotification(`Unavailable in period: ${names}`, 'error');
+      } else {
+        showNotification(typeof data === 'string' ? data : 'Failed to create payrun', 'error');
       }
     }
-  );
+  });
 
-  const onSubmit = async (e) => {
+  const onSubmit = (e) => {
     e.preventDefault();
-    
-    if (selectedEmployees.length === 0) {
-      showNotification('Please select at least one employee', 'error');
-      return;
-    }
-    
-    // Validate that selected employees have valid _id fields
-    const validEmployees = selectedEmployees.filter(emp => {
-      if (!emp._id) {
-        return false;
-      }
-      return true;
-    });
-
-    if (validEmployees.length === 0) {
-      showNotification('No valid employees selected (missing IDs)', 'error');
-      return;
-    }
-    
-    const employeeIds = validEmployees.map(e => e._id);
-    
-    // Create the complete form data with updated employeeIds
-    const submitData = {
-      ...form,
-      employeeIds: employeeIds
-    };
-        
-    // Update local state
-    setForm(submitData);
-    
-    // Submit with the complete, updated data
-    create.mutate(submitData);
+    create.mutate();
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3 sm:p-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6">
-          <button 
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-1 text-gray-500 mb-3 text-xs hover:text-gray-700 transition-colors"
-          >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            Back
-          </button>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-lg sm:text-xl font-semibold text-gray-900">Create Payrun</h1>
-              <p className="mt-1 text-xs text-gray-500 max-w-2xl">
-                Set up pay period and select available employees for payroll processing
-              </p>
+    <div className="p-6 space-y-6 text-xs">
+      {notification && (
+        <div className={`rounded border px-3 py-2 ${notification.type === 'error' ? 'border-red-300 bg-red-50 text-red-700' : 'border-green-300 bg-green-50 text-green-700'}`}>
+          {notification.message}
+        </div>
+      )}
+      <h1 className="text-base font-semibold text-green-800">Create Payrun</h1>
+      <form onSubmit={onSubmit} className="space-y-4 max-w-3xl">
+        <div>
+          <label className="block text-sm font-medium">Name</label>
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full border rounded px-3 py-2" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[11px] font-medium text-green-800">Start</label>
+            <input type="date" value={form.payPeriod.startDate} onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, startDate: e.target.value } })} className="mt-1 w-full border rounded px-3 py-2" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-green-800">End</label>
+            <input type="date" value={form.payPeriod.endDate} onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, endDate: e.target.value } })} className="mt-1 w-full border rounded px-3 py-2" />
+          </div>
+          <div>
+            <label className="block text[11px] font-medium text-green-800">Pay Date</label>
+            <input type="date" value={form.payPeriod.payDate} onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, payDate: e.target.value } })} className="mt-1 w-full border rounded px-3 py-2" />
+          </div>
+        </div>
+        {/* Single payrun quick form */}
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-medium text-green-800">Select Employees</label>
+            <div className="mt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              {allEmployees.map(emp => {
+                const checked = selectedEmployees.some(se => se._id === emp._id);
+                const isUnavailable = unavailableIds.has(emp._id);
+                return (
+                  <label key={emp._id} className={`flex items-center justify-between border rounded px-2 py-1.5 text-xs cursor-pointer ${checked ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        checked={checked}
+                        onChange={(e) => {
+                          setSelectedEmployees(prev => e.target.checked ? [...prev, emp] : prev.filter(p => p._id !== emp._id));
+                        }}
+                      />
+                      <span className="font-medium text-gray-900">{emp.firstName} {emp.lastName}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isUnavailable && <span className="text-[10px] text-red-600">Unavailable</span>}
+                      <button type="button" onClick={() => setActiveEmployeeForPayroll(emp)} className="text-green-700 hover:underline">Add payroll data</button>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
-            {selectedEmployees.length > 0 && (
-              <div className="mt-2 sm:mt-0 px-3 py-1 bg-green-50 border border-green-200 rounded-lg">
-                <span className="text-xs font-medium text-green-700">
-                  {selectedEmployees.length} selected
-                </span>
-              </div>
-            )}
+          </div>
+
+          <div className="flex gap-2">
+            <button type="submit" className="px-3 py-1.5 bg-green-600 text-white rounded text-xs">Create</button>
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1.5 border rounded text-xs">Cancel</button>
           </div>
         </div>
 
-        {/* Notification */}
-        {notification && (
-          <div className={`mb-4 p-3 rounded-lg text-xs ${
-            notification.type === 'error' 
-              ? 'bg-red-50 border border-red-200 text-red-700' 
-              : 'bg-green-50 border border-green-200 text-green-700'
-          }`}>
-            {notification.message}
+        {/* Multi-payrun groups */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold text-green-800">Groups</h2>
+            <button type="button" className="px-2 py-1 border rounded" onClick={() => setGroups(prev => [...prev, { id: crypto.randomUUID(), name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}>Add group</button>
           </div>
-        )}
-
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <form onSubmit={onSubmit} className="p-4 sm:p-6 space-y-6">
-            {/* Payrun Details */}
-            <div className="space-y-4">
-              <h2 className="text-sm font-medium text-gray-900 border-b border-gray-200 pb-2">
-                Payrun Details
-              </h2>
-              
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Payrun Name */}
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-2">
-                    Payrun Name
-                  </label>
-                  <input 
-                    value={form.name} 
-                    onChange={(e) => setForm({ ...form, name: e.target.value })} 
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                    placeholder="Enter payrun name"
-                    required
-                  />
+          <div className="space-y-3">
+            {groups.map((g, idx) => (
+              <div key={g.id} className="border rounded p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <input className="border rounded px-2 py-1" placeholder={`Group ${idx + 1} name`} value={g.name} onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, name: e.target.value } : x))} />
+                  <button type="button" className="px-2 py-1 border rounded text-red-700" onClick={() => setGroups(prev => prev.filter(x => x.id !== g.id))}>Remove</button>
                 </div>
-
-                {/* Pay Period */}
-                <div className="lg:col-span-2">
-                  <label className="block text-xs font-medium text-gray-600 mb-3">
-                    Pay Period
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs text-gray-500 mb-1">Start Date</label>
-                      <input 
-                        type="date" 
-                        value={form.payPeriod.startDate} 
-                        onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, startDate: e.target.value } })} 
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-gray-500 mb-1">End Date</label>
-                      <input 
-                        type="date" 
-                        value={form.payPeriod.endDate} 
-                        onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, endDate: e.target.value } })} 
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-gray-500 mb-1">Pay Date</label>
-                      <input 
-                        type="date" 
-                        value={form.payPeriod.payDate} 
-                        onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, payDate: e.target.value } })} 
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                        required
-                      />
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <input type="date" className="border rounded px-2 py-1" value={g.payPeriod.startDate} onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, startDate: e.target.value } } : x))} />
+                  <input type="date" className="border rounded px-2 py-1" value={g.payPeriod.endDate} onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, endDate: e.target.value } } : x))} />
+                  <input type="date" className="border rounded px-2 py-1" value={g.payPeriod.payDate} onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, payDate: e.target.value } } : x))} />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {allEmployees.map(emp => {
+                    const checked = g.selected.some(se => se._id === emp._id);
+                    return (
+                      <label key={emp._id} className={`flex items-center gap-2 border rounded px-2 py-1 ${checked ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+                        <input type="checkbox" className="rounded border-gray-300 text-green-600 focus:ring-green-500" checked={checked} onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, selected: e.target.checked ? [...x.selected, emp] : x.selected.filter(s => s._id !== emp._id) } : x))} />
+                        <span className="font-medium text-gray-900">{emp.firstName} {emp.lastName}</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
-
-            {/* Employee Selection */}
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-sm font-medium text-gray-900 border-b border-gray-200 pb-2">
-                  Employee Selection
-                </h2>
-                <div className="mt-2 sm:mt-0 flex items-center gap-3 text-xs text-gray-500">
-                  {availableEmployees.length > 0 && (
-                    <span>
-                      {availableEmployees.length} available
-                    </span>
-                  )}
-                  {selectedEmployees.length > 0 && (
-                    <span className="text-green-600 font-medium">
-                      {selectedEmployees.length} selected
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Search and Filters */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-2">
-                    Search Employees
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Search by name or employee ID..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-2">
-                    Filter by Type
-                  </label>
-                  <select
-                    value={typeFilter}
-                    onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500 text-gray-700"
-                  >
-                    <option value="">All Types</option>
-                    <option value="full-time">Full Time</option>
-                    <option value="part-time">Part Time</option>
-                    <option value="contractor">Contractor</option>
-                  </select>
-                </div>
-              </div>
-
-              {isLoading ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600 mx-auto"></div>
-                  <p className="mt-2 text-xs text-gray-500">Loading employees...</p>
-                </div>
-              ) : error ? (
-                <div className="text-center py-8 text-red-600 text-xs">
-                  <svg className="w-8 h-8 mx-auto mb-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                  </svg>
-                  Failed to load employees
-                </div>
-              ) : availableEmployees.length === 0 ? (
-                <div className="text-center py-8 border border-dashed border-gray-300 rounded">
-                  <svg className="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                  </svg>
-                  <p className="text-gray-500 text-xs">
-                    {search || typeFilter ? 'No employees found' : 'No available employees'}
-                  </p>
-                  {(search || typeFilter) && (
-                    <button
-                      type="button"
-                      onClick={() => { setSearch(''); setTypeFilter(''); }}
-                      className="mt-2 text-green-600 hover:text-green-700 text-xs font-medium"
-                    >
-                      Clear filters
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-80 overflow-y-auto p-1">
-                    {availableEmployees.map(emp => {
-                      const checked = selectedEmployees.some(se => se._id === emp._id);
-                      return (
-                        <div
-                          key={emp._id}
-                          className={`p-3 border rounded-lg transition-all duration-200 ${
-                            checked 
-                              ? 'border-green-500 bg-green-50' 
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <label className="flex flex-col gap-2 cursor-pointer">
-                            <div className="flex items-start gap-2">
-                              <input
-                                type="checkbox"
-                                className="h-3 w-3 text-green-600 focus:ring-green-500 border-gray-300 rounded mt-0.5"
-                                checked={checked}
-                                onChange={(e) => {
-                                  setSelectedEmployees(prev => 
-                                    e.target.checked 
-                                      ? [...prev, emp] 
-                                      : prev.filter(p => p._id !== emp._id)
-                                  );
-                                }}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <span className="block font-medium text-gray-900 text-xs">
-                                  {emp.firstName && emp.lastName
-                                    ? `${emp.firstName} ${emp.lastName}`
-                                    : `${emp.learnerName} ${emp.surname}`}
-                                </span>
-                                {emp.employeeId && (
-                                  <span className="block text-gray-500 text-[10px] mt-0.5">
-                                    ID: {emp.employeeId}
-                                  </span>
-                                )}
-                                {(emp.department || emp.type) && (
-                                  <span className="block text-gray-500 text-[10px]">
-                                    {emp.department || emp.type}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded ${
-                                emp.type === 'full-time' 
-                                  ? 'bg-blue-100 text-blue-700'
-                                  : emp.type === 'part-time'
-                                  ? 'bg-purple-100 text-purple-700'
-                                  : 'bg-orange-100 text-orange-700'
-                              }`}>
-                                {emp.type || 'Employee'}
-                              </span>
-                              <button 
-                                type="button" 
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveEmployeeForPayroll(emp);
-                                }}
-                                className="px-2 py-1 bg-white border border-green-600 text-green-700 text-[10px] font-medium rounded hover:bg-green-50 transition-colors"
-                              >
-                                Pay Data
-                              </button>
-                            </div>
-                          </label>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Pagination */}
-                  {employeesResponse?.pagination && employeesResponse.pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-gray-200 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setPage(p => Math.max(1, p - 1))}
-                        disabled={page === 1}
-                        className="flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                        </svg>
-                        Prev
-                      </button>
-                      <span className="text-xs text-gray-500">
-                        Page {page} of {employeesResponse.pagination.totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setPage(p => Math.min(employeesResponse.pagination.totalPages, p + 1))}
-                        disabled={page === employeesResponse.pagination.totalPages}
-                        className="flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Next
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-gray-200">
-              <button 
-                type="submit" 
-                disabled={create.isLoading || selectedEmployees.length === 0}
-                className="flex-1 px-4 py-2.5 bg-green-600 text-white text-xs font-medium rounded hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
-              >
-                {create.isLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Create Payrun
-                  </>
-                )}
-              </button>
-              <button 
-                type="button" 
-                onClick={() => navigate(-1)}
-                className="flex-1 px-4 py-2.5 bg-white border border-gray-300 text-gray-600 text-xs font-medium rounded hover:bg-gray-50 focus:outline-none focus:ring-1 focus:ring-gray-400"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+            ))}
+          </div>
         </div>
-      </div>
+      </form>
 
       {/* Modal for adding per-employee payroll data */}
       <AddPayrollData
@@ -487,6 +207,7 @@ export default function PayrunCreate() {
         isOpen={!!activeEmployeeForPayroll}
         onClose={() => setActiveEmployeeForPayroll(null)}
         onSave={(payload) => {
+          // For now we just close; future: persist via endpoint or stash to include in creation flow
           setActiveEmployeeForPayroll(null);
         }}
       />

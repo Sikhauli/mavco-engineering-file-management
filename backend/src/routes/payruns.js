@@ -17,6 +17,7 @@ const {
   addEmployeeDeduction,
   updateEmployeeDeduction,
   deleteEmployeeDeduction,
+  checkAvailability,
 } = require('../controllers/payrunController.js')
 
 const {
@@ -37,6 +38,9 @@ router.get('/:id/export/eft', adminAuthentication, exportEFT);
 router.get('/:id/export/csv', adminAuthentication, exportBatchCSV);
 router.post('/:id/disburse/wallets', adminAuthentication, disburseWallets);
 router.post('/:id/mark-paid', adminAuthentication, markPaid);
+
+// Availability check
+router.get('/availability/check', userAuthentication, checkAvailability);
 
 // Line-item management
 router.post('/:id/employees/:empId/earnings', adminAuthentication, addEmployeeEarning);

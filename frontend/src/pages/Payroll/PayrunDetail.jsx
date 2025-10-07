@@ -16,7 +16,7 @@ export default function PayrunDetail() {
   const disburse = useMutation(() => PAYRUN_ENDPOINTS.disburseWallets(id), { onSuccess: () => refetch() });
   const markPaid = useMutation(() => PAYRUN_ENDPOINTS.markPaid(id), { onSuccess: () => refetch() });
 
-  // Line-item mutations using API instance
+  // Line-item mutations via configured API (baseURL includes /api)
   const earningAdd = useMutation(
     ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/earnings`, payload),
     { onSuccess: () => refetch() }
@@ -89,12 +89,8 @@ export default function PayrunDetail() {
             <div key={emp._id} className="px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-medium text-gray-900">
-                    {emp.employee?.firstName || emp.employee?.learnerName} {emp.employee?.lastName || emp.employee?.surname}
-                  </div>
-                  <div className="text-[11px] text-gray-500">
-                    Gross R{emp.totals?.gross?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}
-                  </div>
+                  <div className="text-xs font-medium text-gray-900">{emp.employee?.personalDetails?.firstName} {emp.employee?.personalDetails?.lastName}</div>
+                  <div className="text-[11px] text-gray-500">Gross R{emp.totals?.gross?.toLocaleString()} • Deductions R{emp.totals?.deductions?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}</div>
                 </div>
               </div>
 
@@ -117,41 +113,14 @@ export default function PayrunDetail() {
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.earnings || []).map(ear => (
-                    <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5">
-                      <div className="text-[11px] text-gray-700">
-                        {ear.type} • R{ear.amount?.toLocaleString()}
-                        {ear.description && ` • ${ear.description}`}
-                      </div>
-                      <div className="flex gap-1">
-                        <button 
-                          className="px-2 py-1 text-[11px] border rounded" 
-                          onClick={() => {
-                            const newAmount = prompt('Enter new amount:', ear.amount);
-                            if (newAmount && !isNaN(newAmount)) {
-                              earningUpdate.mutate({ 
-                                empId: emp._id, 
-                                earningId: ear._id, 
-                                payload: { amount: parseFloat(newAmount) } 
-                              });
-                            }
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button 
-                          className="px-2 py-1 text-[11px] border rounded text-red-700" 
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this earning?')) {
-                              earningDelete.mutate({ 
-                                empId: emp.employee._id, 
-                                earningId: ear._id 
-                              });
-                            }
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
+                    <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
+                      <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { type: e.target.value } })}>
+                        {['basic','overtime','bonus','allowance','commission','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                      <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
+                      <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
+                      <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
+                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: emp.employee._id, earningId: ear._id })}>Delete</button>
                     </div>
                   ))}
                 </div>
@@ -175,41 +144,12 @@ export default function PayrunDetail() {
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.deductions || []).map(d => (
-                    <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5">
-                      <div className="text-[11px] text-gray-700">
-                        {d.type} • R{d.amount?.toLocaleString()}
-                        {d.description && ` • ${d.description}`}
-                      </div>
-                      <div className="flex gap-1">
-                        <button 
-                          className="px-2 py-1 text-[11px] border rounded" 
-                          onClick={() => {
-                            const newAmount = prompt('Enter new amount:', d.amount);
-                            if (newAmount && !isNaN(newAmount)) {
-                              deductionUpdate.mutate({ 
-                                empId: emp.employee._id, 
-                                deductionId: d._id, 
-                                payload: { amount: parseFloat(newAmount) } 
-                              });
-                            }
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button 
-                          className="px-2 py-1 text-[11px] border rounded text-red-700" 
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this deduction?')) {
-                              deductionDelete.mutate({ 
-                                empId: emp.employee._id, 
-                                deductionId: d._id 
-                              });
-                            }
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
+                    <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
+                      <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: emp.employee._id, deductionId: d._id, payload: { type: e.target.value } })}>
+                        {['tax','uif','sdl','pension','medical','loan','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                      <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: emp.employee._id, deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
+                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: emp.employee._id, deductionId: d._id })}>Delete</button>
                     </div>
                   ))}
                 </div>

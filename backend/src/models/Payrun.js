@@ -69,7 +69,7 @@ const payrunSchema = new mongoose.Schema({
   company: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Company',
-    required: true
+    // required: true
   },
   name: {
     type: String,

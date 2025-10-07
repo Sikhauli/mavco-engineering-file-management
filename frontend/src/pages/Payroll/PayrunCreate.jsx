@@ -20,7 +20,10 @@ export default function PayrunCreate() {
   const [unavailableIds, setUnavailableIds] = useState(new Set());
 
   const showNotification = (message, type = 'error') => {
-    setNotification({ message, type });
+    // Ensure message is a string
+    const messageText = typeof message === 'string' ? message : 
+                       message?.message || 'An unexpected error occurred';
+    setNotification({ message: messageText, type });
     setTimeout(() => setNotification(null), 4000);
   };
 
@@ -31,7 +34,8 @@ export default function PayrunCreate() {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({ limit: 50, page: 1 });
         return response;
       } catch (err) {
-        throw new Error(getAxiosError(err));
+        const errorMessage = getAxiosError(err);
+        throw new Error(typeof errorMessage === 'string' ? errorMessage : errorMessage?.message || 'Failed to load employees');
       }
     },
     {

@@ -98,7 +98,18 @@ export default function PayrunDetail() {
               <div className="bg-gray-50 rounded p-3">
                 <div className="flex items-center justify-between">
                   <div className="text-[11px] font-medium text-gray-700">Earnings</div>
-                  <AddLineItemButton label="Add earning" onClick={() => earningAdd.mutate({ empId: emp.employee._id, payload: { type: 'other', amount: 0 } })} />
+                  <AddLineItemButton 
+                    label="Add earning" 
+                    onClick={() =>
+                     earningAdd.mutate({ 
+                      empId: emp._id, 
+                      payload: { 
+                        type: 'basic', 
+                        amount: 0,
+                        description: 'Basic salary'
+                      } 
+                    })} 
+                  />
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.earnings || []).map(ear => (
@@ -119,7 +130,17 @@ export default function PayrunDetail() {
               <div className="bg-gray-50 rounded p-3">
                 <div className="flex items-center justify-between">
                   <div className="text-[11px] font-medium text-gray-700">Deductions</div>
-                  <AddLineItemButton label="Add deduction" onClick={() => deductionAdd.mutate({ empId: emp.employee._id, payload: { type: 'other', amount: 0 } })} />
+                  <AddLineItemButton 
+                    label="Add deduction" 
+                    onClick={() => deductionAdd.mutate({ 
+                      empId: emp._id, 
+                      payload: { 
+                        type: 'tax', 
+                        amount: 0,
+                        description: 'Income tax'
+                      } 
+                    })} 
+                  />
                 </div>
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.deductions || []).map(d => (

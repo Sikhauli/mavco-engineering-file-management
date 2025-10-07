@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { PAYRUN_ENDPOINTS } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, API } from '../../helpers/constants';
 
 export default function PayrunDetail() {
   const { id } = useParams();
@@ -16,44 +16,36 @@ export default function PayrunDetail() {
   const disburse = useMutation(() => PAYRUN_ENDPOINTS.disburseWallets(id), { onSuccess: () => refetch() });
   const markPaid = useMutation(() => PAYRUN_ENDPOINTS.markPaid(id), { onSuccess: () => refetch() });
 
-  // Line-item mutations
-  const earningAdd = useMutation(({ empId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  // Line-item mutations via configured API (baseURL includes /api)
+  const earningAdd = useMutation(
+    ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/earnings`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const earningUpdate = useMutation(({ empId, earningId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings/${earningId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const earningUpdate = useMutation(
+    ({ empId, earningId, payload }) => API.put(`/payruns/${id}/employees/${empId}/earnings/${earningId}`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const earningDelete = useMutation(({ empId, earningId }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/earnings/${earningId}`, {
-    method: 'DELETE',
-    credentials: 'include'
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const earningDelete = useMutation(
+    ({ empId, earningId }) => API.delete(`/payruns/${id}/employees/${empId}/earnings/${earningId}`),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionAdd = useMutation(({ empId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionAdd = useMutation(
+    ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/deductions`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionUpdate = useMutation(({ empId, deductionId, payload }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions/${deductionId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionUpdate = useMutation(
+    ({ empId, deductionId, payload }) => API.put(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`, payload),
+    { onSuccess: () => refetch() }
+  );
 
-  const deductionDelete = useMutation(({ empId, deductionId }) => fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/payruns/${id}/employees/${empId}/deductions/${deductionId}`, {
-    method: 'DELETE',
-    credentials: 'include'
-  }).then(r => r.json()), { onSuccess: () => refetch() });
+  const deductionDelete = useMutation(
+    ({ empId, deductionId }) => API.delete(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`),
+    { onSuccess: () => refetch() }
+  );
 
   const download = async (type) => {
     const api = type === 'eft' ? PAYRUN_ENDPOINTS.exportEFT : PAYRUN_ENDPOINTS.exportCSV;
@@ -98,7 +90,7 @@ export default function PayrunDetail() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-xs font-medium text-gray-900">{emp.employee?.personalDetails?.firstName} {emp.employee?.personalDetails?.lastName}</div>
-                  <div className="text-[11px] text-gray-500">Gross R{emp.totals?.gross?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}</div>
+                  <div className="text-[11px] text-gray-500">Gross R{emp.totals?.gross?.toLocaleString()} • Deductions R{emp.totals?.deductions?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}</div>
                 </div>
               </div>
 
@@ -117,7 +109,7 @@ export default function PayrunDetail() {
                       <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
                       <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
                       <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
-                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: emp.employee._id, earningId: ear._id })}>Delete</button>
+                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: emp.employee._id, earningId: ear._id })}>Delete</button>
                     </div>
                   ))}
                 </div>

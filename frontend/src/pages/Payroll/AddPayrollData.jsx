@@ -2,13 +2,10 @@ import React, { useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
 const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
-  const [formData, setFormData] = useState({
-    // Basic salary info
-    basicSalary: employee?.type === 'LEARNER' ? employee?.stipendAmount || '' : employee?.salary?.basesalary || '',
-    salaryType: employee?.employmentDetails?.salaryType || 'monthly',
-    paymentMethod: employee?.employmentDetails?.paymentMethod || 'bank',
-    
-    // Allowances
+  const initialFromEmployee = (emp) => ({
+    basicSalary: (emp?.type === 'LEARNER' ? emp?.stipendAmount : emp?.employmentDetails?.salary) || '',
+    salaryType: emp?.employmentDetails?.salaryType || 'monthly',
+    paymentMethod: emp?.employmentDetails?.paymentMethod || 'bank',
     housingAllowance: '',
     transportAllowance: '',
     mealAllowance: '',
@@ -20,19 +17,21 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     sdlDeduction: '',
     pensionDeduction: '',
     otherDeduction: '',
-    
-    // Bank details
-    bankName: employee?.employmentDetails?.bankDetails?.bankName || '',
-    accountNumber: employee?.employmentDetails?.bankDetails?.accountNumber || '',
-    branchCode: employee?.employmentDetails?.bankDetails?.branchCode || '',
-    accountType: employee?.employmentDetails?.bankDetails?.accountType || 'savings',
-    
-    // Tax details
-    taxNumber: employee?.taxDetails?.taxNumber || '',
-    taxStatus: employee?.taxDetails?.taxStatus || '',
-    uifExempt: employee?.taxDetails?.uifExempt || false,
-    sdlExempt: employee?.taxDetails?.sdlExempt || false,
+    bankName: emp?.employmentDetails?.bankDetails?.bankName || '',
+    accountNumber: emp?.employmentDetails?.bankDetails?.accountNumber || '',
+    branchCode: emp?.employmentDetails?.bankDetails?.branchCode || '',
+    accountType: emp?.employmentDetails?.bankDetails?.accountType || 'savings',
+    taxNumber: emp?.taxDetails?.taxNumber || '',
+    taxStatus: emp?.taxDetails?.taxStatus || '',
+    uifExempt: emp?.taxDetails?.uifExempt || false,
+    sdlExempt: emp?.taxDetails?.sdlExempt || false,
   });
+
+  const [formData, setFormData] = useState(() => initialFromEmployee(employee));
+
+  React.useEffect(() => {
+    setFormData(initialFromEmployee(employee));
+  }, [employee]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -62,7 +61,7 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     return `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !employee) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">

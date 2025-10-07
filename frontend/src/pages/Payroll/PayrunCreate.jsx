@@ -39,7 +39,11 @@ export default function PayrunCreate() {
 
   const allEmployees = useMemo(() => employees?.users || [], [employees]);
 
-  const create = useMutation(() => PAYRUN_ENDPOINTS.createPayrun(form), {
+  const create = useMutation(() => PAYRUN_ENDPOINTS.createPayrun({
+    name: form.name,
+    payPeriod: form.payPeriod,
+    employeeIds: selectedEmployees.map(e => e._id),
+  }), {
     onSuccess: (res) => {
       const payrun = res?.payrun || res;
       navigate(`/payroll/payruns/${payrun._id}`);
@@ -58,8 +62,6 @@ export default function PayrunCreate() {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    const employeeIds = selectedEmployees.map(e => e._id);
-    setForm(prev => ({ ...prev, employeeIds }));
     create.mutate();
   };
 

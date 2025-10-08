@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { LEAVE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS } from '../../helpers/constants';
 import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 
 const EmployeePortal = () => {
@@ -31,16 +31,7 @@ const EmployeePortal = () => {
     }
   );
 
-  const { data: payslips } = useQuery(
-    'employeePayslips',
-    async () => {
-      try {
-        return { payslips: [] };
-      } catch (err) {
-        return { payslips: [] };
-      }
-    }
-  );
+  const { data: payslips } = useQuery(['employeePayslips'], () => PAYSLIP_ENDPOINTS.getMyPayslips({ page: 1, limit: 12 }));
 
   const { data: leaveBalance } = useQuery(
     'leaveBalance',
@@ -257,13 +248,13 @@ const EmployeePortal = () => {
                               </div>
                             </div>
                             <div className="flex gap-1 sm:gap-2 flex-shrink-0">
-                              <button className="inline-flex items-center px-2 sm:px-3 py-1 border border-transparent text-xs font-medium rounded text-primary-700 bg-primary-100 hover:bg-primary-200">
-                                View
+                              <button className="inline-flex items-center px-2 sm:px-3 py-1 border border-transparent text-xs font-medium rounded text-green-700 bg-green-100 hover:bg-green-200" onClick={() => PAYSLIP_ENDPOINTS.emailPayslip(payslip._id).then(()=>showNotification('Payslip emailed'))}>
+                                Email
                               </button>
-                              <button className="hidden sm:inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
+                              <a className="hidden sm:inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50" href="#" onClick={(e)=>{e.preventDefault(); /* TODO: implement client PDF */ showNotification('Download coming soon');}}>
                                 <DocumentArrowDownIcon className="h-3 w-3 mr-1" />
                                 Download
-                              </button>
+                              </a>
                             </div>
                           </div>
                         </li>

@@ -88,8 +88,10 @@ class PayrollCalculator {
     const unpaidLeaves = await Leave.find({
       employee: employeeId,
       status: 'approved',
-      startDate: { $gte: payPeriod.startDate, $lte: payPeriod.endDate },
-      leaveType: { $ne: 'paid' }
+      // overlap with period
+      startDate: { $lte: payPeriod.endDate },
+      endDate: { $gte: payPeriod.startDate },
+      leaveType: 'unpaid'
     });
     if (!unpaidLeaves || unpaidLeaves.length === 0) return 0;
     return unpaidLeaves.reduce((sum, leave) => sum + (leave.duration * dailyRate), 0);

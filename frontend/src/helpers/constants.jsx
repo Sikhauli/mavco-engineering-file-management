@@ -154,6 +154,7 @@ export const PAYRUN_ENDPOINTS = {
 export const PAYSLIP_ENDPOINTS = {
   getMyPayslips: (params) => API.get('/payroll/payslips/my-payslips', { params }),
   emailPayslip: (id) => API.post(`/payroll/payslips/${id}/email`),
+  getPayslip: (id) => API.get(`/payroll/payslips/${id}`),
 };
 
 // Reports API

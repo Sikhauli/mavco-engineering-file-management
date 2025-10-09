@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS } from '../../helpers/constants';
+import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS, USER_ENDPOINTS } from '../../helpers/constants';
 import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import Calendar from '../../components/calender';
 
@@ -19,7 +19,7 @@ const EmployeePortal = () => {
     'employeeProfile',
     async () => {
       try {
-        const response = await API.get('/users/profile');
+        const response = await API.get(USER_ENDPOINTS.get + 'profile');
         return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -38,7 +38,7 @@ const EmployeePortal = () => {
     'leaveBalance',
     async () => {
       try {
-        const response = await API.get('/leaves/balance/me');
+        const response = await LEAVE_ENDPOINTS.getLeaveBalance('me');
         return response; // interceptor already returns data
       } catch (err) {
         return null;
@@ -50,7 +50,7 @@ const EmployeePortal = () => {
     'myLeaves',
     async () => {
       try {
-        const response = await API.get('/leaves/my-leaves');
+        const response = await LEAVE_ENDPOINTS.getMyLeaves();
         return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -61,7 +61,7 @@ const EmployeePortal = () => {
   const applyForLeaveMutation = useMutation(
     async (leaveData) => {
       try {
-        const response = await API.post('/leaves/add', leaveData);
+        const response = await LEAVE_ENDPOINTS.applyForLeave(leaveData);
         return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));

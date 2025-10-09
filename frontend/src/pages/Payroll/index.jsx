@@ -81,7 +81,7 @@ const Dashboard = () => {
     ['recentPayruns'],
     async () => {
       try {
-        const response = await API.get('/payruns', {
+        const response = await PAYRUN_ENDPOINTS.getPayruns({
           params: { limit: 5, page: 1 }
         });
         return response; // axios interceptor already returns data
@@ -100,10 +100,7 @@ const Dashboard = () => {
     ['recentEmployees'],
     async () => {
       try {
-        const response = await EMPLOYEE_ENDPOINTS.getEmployees({
-          // limit: ,
-          // page: 
-        });
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));

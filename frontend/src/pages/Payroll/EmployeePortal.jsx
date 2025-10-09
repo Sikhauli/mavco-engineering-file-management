@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS, USER_ENDPOINTS } from '../../helpers/constants';
 import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import Calendar from '../../components/calender';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const EmployeePortal = () => {
   const [activeTab, setActiveTab] = useState('payslips');
@@ -33,6 +35,43 @@ const EmployeePortal = () => {
   );
 
   const { data: payslips } = useQuery(['employeePayslips'], () => PAYSLIP_ENDPOINTS.getMyPayslips({ page: 1, limit: 12 }));
+
+  const downloadPayslipPdf = async (payslipId) => {
+    try {
+      const res = await PAYSLIP_ENDPOINTS.getPayslip(payslipId);
+      const payslip = res?.payslip || res;
+      const doc = new jsPDF();
+      doc.setFontSize(12);
+      doc.text(`Payslip: ${new Date(payslip.period.startDate).toLocaleDateString()} - ${new Date(payslip.period.endDate).toLocaleDateString()}`, 14, 16);
+      doc.setFontSize(10);
+      doc.text(`${payslip.employee.firstName || payslip.employee?.personalDetails?.firstName} ${payslip.employee.lastName || payslip.employee?.personalDetails?.lastName}`, 14, 24);
+      doc.text(`Employee No: ${payslip.employee.employeeNumber || ''}`, 14, 30);
+
+      autoTable(doc, {
+        head: [['Earnings', 'Amount']],
+        body: (payslip.earnings || []).map(e => [e.type, `R${Number(e.amount || 0).toFixed(2)}`]),
+        startY: 38,
+        styles: { fontSize: 9 },
+      });
+
+      const afterEarningsY = doc.lastAutoTable.finalY + 6;
+      autoTable(doc, {
+        head: [['Deductions', 'Amount']],
+        body: (payslip.deductions || []).map(d => [d.type, `R${Number(d.amount || 0).toFixed(2)}`]),
+        startY: afterEarningsY,
+        styles: { fontSize: 9 },
+      });
+
+      const totalsY = doc.lastAutoTable.finalY + 8;
+      doc.text(`Gross: R${Number(payslip.totals?.gross || 0).toFixed(2)}`, 14, totalsY);
+      doc.text(`Deductions: R${Number(payslip.totals?.deductions || 0).toFixed(2)}`, 14, totalsY + 6);
+      doc.text(`Net: R${Number(payslip.totals?.net || 0).toFixed(2)}`, 14, totalsY + 12);
+
+      doc.save(`payslip_${payslip._id}.pdf`);
+    } catch (e) {
+      showNotification('Failed to download payslip', 'error');
+    }
+  };
 
   const { data: leaveBalance } = useQuery(
     'leaveBalance',
@@ -253,7 +292,7 @@ const EmployeePortal = () => {
                               <button className="inline-flex items-center px-2 sm:px-3 py-1 border border-transparent text-xs font-medium rounded text-green-700 bg-green-100 hover:bg-green-200" onClick={() => PAYSLIP_ENDPOINTS.emailPayslip(payslip._id).then(()=>showNotification('Payslip emailed'))}>
                                 Email
                               </button>
-                              <a className="hidden sm:inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50" href="#" onClick={(e)=>{e.preventDefault(); /* TODO: implement client PDF */ showNotification('Download coming soon');}}>
+                              <a className="hidden sm:inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50" href="#" onClick={(e)=>{e.preventDefault(); downloadPayslipPdf(payslip._id);}}>
                                 <DocumentArrowDownIcon className="h-3 w-3 mr-1" />
                                 Download
                               </a>

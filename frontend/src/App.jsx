@@ -57,6 +57,7 @@ import PayrunCreate from './pages/Payroll/PayrunCreate.jsx'
 import Filing from './pages/Payroll/Filing.jsx'
 import Reports from './pages/Payroll/Reports.jsx'
 import SettingsPage from './pages/Payroll/Settings.jsx'
+import EmployeePortal from './pages/Payroll/EmployeePortal.jsx'
 
 const LoadingScreen = () => {
   return (
@@ -136,6 +137,7 @@ const router = createBrowserRouter([
           { path: "payruns", element: <Payruns /> },
           { path: "payruns/create", element: <PayrunCreate /> },
           { path: "payruns/:id", element: <PayrunDetail /> },
+          { path: "portal", element: <EmployeePortal /> },
         //   { path: "pay-runs", element: <PayRuns /> },
         //   { path: "payruns/create", element: <PayrunsCreate /> },
         //   { path: "payruns/:id"", element: <Payrun" /> },

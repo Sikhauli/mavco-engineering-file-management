@@ -102,7 +102,7 @@ export default function PayrunDetail() {
                     label="Add earning" 
                     onClick={() =>
                      earningAdd.mutate({ 
-                      empId: emp._id, 
+                      empId: emp.employee._id, 
                       payload: { 
                         type: 'basic', 
                         amount: 0,
@@ -133,7 +133,7 @@ export default function PayrunDetail() {
                   <AddLineItemButton 
                     label="Add deduction" 
                     onClick={() => deductionAdd.mutate({ 
-                      empId: emp._id, 
+                      empId: emp.employee._id, 
                       payload: { 
                         type: 'tax', 
                         amount: 0,
@@ -178,6 +178,10 @@ export default function PayrunDetail() {
           <div className="border rounded p-2">
             <div className="text-gray-500">Employees</div>
             <div className="font-semibold">{payrun.totals?.employeeCount || payrun.employees?.length || 0}</div>
+          </div>
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Employer Relief (ETI)</div>
+            <div className="font-semibold">R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
           </div>
         </div>
       </div>

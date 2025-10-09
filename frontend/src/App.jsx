@@ -59,6 +59,7 @@ import Reports from './pages/Payroll/Reports.jsx'
 import SettingsPage from './pages/Payroll/Settings.jsx'
 import EmployeePortal from './pages/Payroll/EmployeePortal.jsx'
 import AttendanceAdmin from './pages/Payroll/AttendanceAdmin.jsx'
+import EmployeePayrollEditor from './pages/Payroll/EmployeePayrollEditor.jsx'
 
 const LoadingScreen = () => {
   return (
@@ -135,6 +136,7 @@ const router = createBrowserRouter([
           { index: true, element: <Index /> },
           { path: "employees", element: <PayrollEmployees /> },
           { path: "employees/:id", element: <EmployeeDetail /> },
+          { path: "employees/:id/payroll", element: <EmployeePayrollEditor /> },
           { path: "payruns", element: <Payruns /> },
           { path: "payruns/create", element: <PayrunCreate /> },
           { path: "payruns/:id", element: <PayrunDetail /> },

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useQuery } from 'react-query';
-import { Link } from 'react-router-dom';
 import { 
   UsersIcon, 
   CurrencyDollarIcon, 
@@ -81,9 +80,7 @@ const Dashboard = () => {
     ['recentPayruns'],
     async () => {
       try {
-        const response = await PAYRUN_ENDPOINTS.getPayruns({
-          params: { limit: 5, page: 1 }
-        });
+        const response = await PAYRUN_ENDPOINTS.getPayruns({ limit: 5, page: 1 });
         return response; // axios interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));

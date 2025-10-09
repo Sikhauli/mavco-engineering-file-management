@@ -298,10 +298,13 @@ const Filing = () => {
                         </button>
                       ) : (
                         <div className="flex gap-2">
-                          <button className="text-primary-600 hover:text-primary-900 font-medium text-xs">
+                          <a
+                            href={`/api/filing/emp201/download?period=${periodCode}`}
+                            className="text-primary-600 hover:text-primary-900 font-medium text-xs"
+                          >
                             <span className="hidden sm:inline">Download</span>
                             <span className="sm:hidden">↓</span>
-                          </button>
+                          </a>
                         </div>
                       )}
                     </td>

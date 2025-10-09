@@ -31,7 +31,7 @@ export default function PayrunCreate() {
     ['recentEmployees'],
     async () => {
       try {
-        const response = await EMPLOYEE_ENDPOINTS.getEmployees({ limit: 50, page: 1 });
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response;
       } catch (err) {
         const errorMessage = getAxiosError(err);
@@ -45,7 +45,7 @@ export default function PayrunCreate() {
     }
   );
 
-  const allEmployees = useMemo(() => employees?.users || [], [employees]);
+  const allEmployees = useMemo(() => Array.isArray(employees) ? employees : (employees?.users || []), [employees]);
 
   // Availability check whenever dates or selection change
   React.useEffect(() => {

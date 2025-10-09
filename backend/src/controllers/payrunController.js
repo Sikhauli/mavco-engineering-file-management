@@ -4,6 +4,7 @@ const Learner = require("../models/learner");
 const Payslip = require("../models/Payslip");
 const PayrollCalculator = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
+const AuditLog = require("../models/AuditLog");
 
 const getPayruns = async (req, res) => {
   try {
@@ -242,6 +243,7 @@ const submitForApproval = async (req, res) => {
     payrun.status = 'pending_approval';
     await payrun.save();
 
+    await AuditLog.create({ action: 'payrun_submitted', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
     res.json({ message: 'Payrun submitted for approval successfully', payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -265,6 +267,7 @@ const approvePayrun = async (req, res) => {
     payrun.approvedAt = new Date();
     await payrun.save();
 
+    await AuditLog.create({ action: 'payrun_approved', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
     res.json({ message: 'Payrun approved successfully', payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -310,6 +313,7 @@ const processPayrun = async (req, res) => {
     payrun.processedAt = new Date();
     await payrun.save();
 
+    await AuditLog.create({ action: 'payrun_processed', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
     res.json({ message: 'Payrun processed successfully', payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -556,6 +560,7 @@ const markPaid = async (req, res) => {
 
     payrun.status = 'paid';
     await payrun.save();
+    await AuditLog.create({ action: 'payrun_paid', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
     return res.json({ message: 'Payrun marked as paid', payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

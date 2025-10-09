@@ -2,7 +2,7 @@ const Payrun = require("../models/Payrun");
 const User = require("../models/user");
 const Learner = require("../models/learner");
 const Payslip = require("../models/Payslip");
-const { PayrollCalculator } = require("../services/PayrollCalculator");
+const PayrollCalculator = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
 
 const getPayruns = async (req, res) => {

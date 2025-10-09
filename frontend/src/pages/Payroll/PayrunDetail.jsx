@@ -158,6 +158,29 @@ export default function PayrunDetail() {
           ))}
         </div>
       </div>
+
+      {/* Group Totals */}
+      <div className="bg-white rounded border border-green-100 overflow-hidden">
+        <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">Group Totals</div>
+        <div className="p-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Total Gross</div>
+            <div className="font-semibold">R{payrun.totals?.totalGross?.toLocaleString?.() || 0}</div>
+          </div>
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Total Deductions</div>
+            <div className="font-semibold">R{payrun.totals?.totalDeductions?.toLocaleString?.() || 0}</div>
+          </div>
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Total Net</div>
+            <div className="font-semibold">R{payrun.totals?.totalNet?.toLocaleString?.() || 0}</div>
+          </div>
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Employees</div>
+            <div className="font-semibold">{payrun.totals?.employeeCount || payrun.employees?.length || 0}</div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

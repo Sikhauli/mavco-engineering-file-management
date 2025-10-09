@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS } from '../../helpers/constants';
 import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import Calendar from '../../components/calender';
 
 const EmployeePortal = () => {
   const [activeTab, setActiveTab] = useState('payslips');
@@ -202,6 +203,7 @@ const EmployeePortal = () => {
             <nav className="-mb-px flex">
               {[
                 { id: 'payslips', name: 'Payslips', icon: '💰' },
+                { id: 'attendance', name: 'Attendance', icon: '🕒' },
                 { id: 'leave', name: 'Leave', icon: '🏖️' },
                 { id: 'profile', name: 'Profile', icon: '👤' },
               ].map((tab) => (
@@ -270,6 +272,13 @@ const EmployeePortal = () => {
                     </p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Attendance Tab */}
+            {activeTab === 'attendance' && (
+              <div className="space-y-4">
+                <Calendar />
               </div>
             )}
 

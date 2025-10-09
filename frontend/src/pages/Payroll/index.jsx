@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   XCircleIcon
 } from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
 import { COMPANY_ENDPOINTS, PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 import { formatNextPayrollDate } from '../../utils';
 

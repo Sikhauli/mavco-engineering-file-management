@@ -90,7 +90,15 @@ export default function PayrunDetail() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-xs font-medium text-gray-900">{emp.employee?.personalDetails?.firstName} {emp.employee?.personalDetails?.lastName}</div>
-                  <div className="text-[11px] text-gray-500">Gross R{emp.totals?.gross?.toLocaleString()} • Deductions R{emp.totals?.deductions?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}</div>
+                  <div className="text-[11px] text-gray-500">
+                    Gross R{emp.totals?.gross?.toLocaleString()} • Deductions R{emp.totals?.deductions?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}
+                    {typeof emp.totals?.employerContributions === 'number' && (
+                      <> • Employer R{emp.totals?.employerContributions?.toLocaleString()}</>
+                    )}
+                    {typeof emp.totals?.employerRelief === 'number' && emp.totals?.employerRelief > 0 && (
+                      <> • ETI R{emp.totals?.employerRelief?.toLocaleString()}</>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -102,7 +110,7 @@ export default function PayrunDetail() {
                     label="Add earning" 
                     onClick={() =>
                      earningAdd.mutate({ 
-                      empId: emp.employee._id, 
+                      empId: emp.employee?._id || emp._id, 
                       payload: { 
                         type: 'basic', 
                         amount: 0,
@@ -133,7 +141,7 @@ export default function PayrunDetail() {
                   <AddLineItemButton 
                     label="Add deduction" 
                     onClick={() => deductionAdd.mutate({ 
-                      empId: emp.employee._id, 
+                      empId: emp.employee?._id || emp._id, 
                       payload: { 
                         type: 'tax', 
                         amount: 0,
@@ -162,7 +170,7 @@ export default function PayrunDetail() {
       {/* Group Totals */}
       <div className="bg-white rounded border border-green-100 overflow-hidden">
         <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">Group Totals</div>
-        <div className="p-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
+        <div className="p-3 grid grid-cols-2 md:grid-cols-6 gap-2 text-[11px]">
           <div className="border rounded p-2">
             <div className="text-gray-500">Total Gross</div>
             <div className="font-semibold">R{payrun.totals?.totalGross?.toLocaleString?.() || 0}</div>
@@ -174,6 +182,10 @@ export default function PayrunDetail() {
           <div className="border rounded p-2">
             <div className="text-gray-500">Total Net</div>
             <div className="font-semibold">R{payrun.totals?.totalNet?.toLocaleString?.() || 0}</div>
+          </div>
+          <div className="border rounded p-2">
+            <div className="text-gray-500">Employer Total</div>
+            <div className="font-semibold">R{payrun.totals?.totalEmployer?.toLocaleString?.() || 0}</div>
           </div>
           <div className="border rounded p-2">
             <div className="text-gray-500">Employees</div>

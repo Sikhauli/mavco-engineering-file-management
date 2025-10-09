@@ -151,6 +151,12 @@ export const PAYRUN_ENDPOINTS = {
   checkAvailability: (startDate, endDate, employeeIds) => API.get('/payruns/availability/check', { params: { startDate, endDate, employeeIds: employeeIds.join(',') } }),
 };
 
+export const PAYSLIP_ENDPOINTS = {
+  getMyPayslips: (params) => API.get('/payroll/payslips/my-payslips', { params }),
+  emailPayslip: (id) => API.post(`/payroll/payslips/${id}/email`),
+  getPayslip: (id) => API.get(`/payroll/payslips/${id}`),
+};
+
 // Reports API
 export const REPORTS_ENDPOINTS = {
   getPayrollSummary: (params) => API.get('/reports/payroll-summary', { params }),

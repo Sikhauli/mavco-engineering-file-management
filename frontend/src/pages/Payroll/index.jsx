@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   XCircleIcon
 } from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
 import { COMPANY_ENDPOINTS, PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 import { formatNextPayrollDate } from '../../utils';
 
@@ -80,7 +81,7 @@ const Dashboard = () => {
     ['recentPayruns'],
     async () => {
       try {
-        const response = await API.get('/payruns', {
+        const response = await PAYRUN_ENDPOINTS.getPayruns({
           params: { limit: 5, page: 1 }
         });
         return response; // axios interceptor already returns data
@@ -99,10 +100,7 @@ const Dashboard = () => {
     ['recentEmployees'],
     async () => {
       try {
-        const response = await EMPLOYEE_ENDPOINTS.getEmployees({
-          // limit: ,
-          // page: 
-        });
+        const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -162,7 +160,7 @@ const Dashboard = () => {
           <span className="text-xl sm:text-2xl mr-2">⚡</span>
           Quick Actions
         </h3>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <Link
             to="/payroll/payruns"
             className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all group"
@@ -195,6 +193,19 @@ const Dashboard = () => {
             <div className="text-center sm:text-left">
               <div className="text-xs sm:text-sm font-medium text-gray-900">Filing</div>
               <div className="text-xs text-gray-500 hidden sm:block">SARS</div>
+            </div>
+          </Link>
+
+          <Link
+            to="/payroll/portal"
+            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all group"
+          >
+            <svg className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 sm:mr-3 mb-2 sm:mb-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <div className="text-center sm:text-left">
+              <div className="text-xs sm:text-sm font-medium text-gray-900">Employee Portal</div>
+              <div className="text-xs text-gray-500 hidden sm:block">Self-service</div>
             </div>
           </Link>
 

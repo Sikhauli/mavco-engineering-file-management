@@ -1,6 +1,7 @@
 const express = require('express');
 const Payslip = require('../models/Payslip');
 const { userAuthentication } = require('../Middleware/authVerification');
+const mongoose = require('mongoose');
 const sendEmail = require('../utils/emailHandler');
 
 const router = express.Router();
@@ -33,6 +34,26 @@ router.post('/payslips/:id/email', userAuthentication, async (req, res) => {
     const html = `<p>Dear ${payslip.employee.firstName || payslip.employee?.personalDetails?.firstName},</p><p>Your payslip is ready.</p>`;
     await sendEmail(to, subject, html);
     res.json({ message: 'Payslip emailed successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Get a single payslip (for PDF rendering or detail view)
+router.get('/payslips/:id', userAuthentication, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid payslip id' });
+    }
+    const payslip = await Payslip.findById(req.params.id)
+      .populate('employee', 'firstName lastName email employeeNumber personalDetails employmentDetails')
+      .populate('payrun', 'name payPeriod status totals');
+    if (!payslip) return res.status(404).json({ message: 'Payslip not found' });
+    // Authorization: owner or privileged
+    if (payslip.employee._id.toString() !== req.user._id.toString() && !['ADMIN','SUPER-ADMIN','FINANCE'].includes(req.user.type)) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+    return res.json({ payslip });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

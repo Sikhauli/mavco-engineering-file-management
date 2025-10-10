@@ -99,6 +99,9 @@ export default function PayrunDetail() {
                       <> • ETI R{emp.totals?.employerRelief?.toLocaleString()}</>
                     )}
                   </div>
+                  <div className="text-[11px] text-gray-400">
+                    Salary: R{emp.employee?.employmentDetails?.salary?.toLocaleString?.() || 0} • Method: {emp.employee?.employmentDetails?.paymentMethod || 'bank'} • Salary Type: {emp.employee?.employmentDetails?.salaryType || 'monthly'}
+                  </div>
                 </div>
               </div>
 

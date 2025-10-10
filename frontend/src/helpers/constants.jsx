@@ -195,18 +195,19 @@ export const EMPLOYEE_ENDPOINTS = {
     const mapped = {
       keyword: params.search || '',
       page: params.page || 1,
-      dataPerPage: params.limit,
       type: params.type || '',
-      // status: params.status || '',
       status: 'ACTIVE'
     };
+    if (typeof params.limit === 'number') {
+      mapped.dataPerPage = params.limit;
+    }
     
     const [usersRes, learnersRes] = await Promise.all([
       API.get(USER_ENDPOINTS.get, { params: mapped }),
       API.get(LEARNER_ENDPOINTS.get, { params: mapped }),
     ]);
   
-    const combinedData = [...usersRes.users, ...learnersRes.learners];
+    const combinedData = [...(usersRes.users || []), ...(learnersRes.learners || [])];
         
     return combinedData;
   },

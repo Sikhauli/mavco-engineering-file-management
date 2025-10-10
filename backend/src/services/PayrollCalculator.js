@@ -29,6 +29,33 @@ class PayrollCalculator {
       uifCapMonthly: 17712, // capped remuneration per month
       rates: { uifEmployee: 0.01, uifEmployer: 0.01, sdlEmployer: 0.01 },
       sdlAnnualThreshold: 500000, // employer payroll threshold (not applied per-employee)
+      eti: {
+        enabled: true,
+        age: { min: 18, maxInclusive: 29 },
+        monthsMax: 24,
+        hoursStandardPerMonth: 160,
+        minWageMonthly: 2000, // configure per company/sector to be compliant
+        maxRemunerationMonthly: 6500,
+        // Default rates approximate current guidance; configure precisely in DB
+        first12: {
+          cap: 1500,
+          below2000Rate: 0.75, // 75% of remuneration up to cap
+          plateauFrom: 2000,
+          plateauTo: 4500, // fixed at cap in this band
+          declineFrom: 4500,
+          declineTo: 6500,
+          declineRate: 0.75 // ETI declines linearly to 0 over this band
+        },
+        second12: {
+          cap: 750,
+          below2000Rate: 0.375, // 37.5%
+          plateauFrom: 2000,
+          plateauTo: 4500,
+          declineFrom: 4500,
+          declineTo: 6500,
+          declineRate: 0.375
+        }
+      }
     };
   }
 
@@ -84,6 +111,64 @@ class PayrollCalculator {
     return grossMonthly * this.tables.rates.sdlEmployer;
   }
 
+  monthsBetween(startDate, endDate) {
+    if (!startDate || !endDate) return 0;
+    const s = new Date(startDate);
+    const e = new Date(endDate);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
+    let months = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
+    if (e.getDate() < s.getDate()) months -= 1;
+    return Math.max(0, months);
+  }
+
+  calculateETIMonthly({ grossMonthly, employee, payPeriod, payeMonthly, hoursWorked }) {
+    const t = this.tables.eti;
+    if (!t?.enabled) return { applied: 0, computed: 0, proRataFactor: 1 };
+    const age = this.getAge(employee?.personalDetails?.dateOfBirth || employee?.dateOfBirth, payPeriod?.endDate ? new Date(payPeriod.endDate) : new Date());
+    if (age == null) return { applied: 0, computed: 0, proRataFactor: 1 };
+    if (age < t.age.min || age > t.age.maxInclusive) return { applied: 0, computed: 0, proRataFactor: 1 };
+
+    const startDate = employee?.employmentDetails?.startDate;
+    const months = this.monthsBetween(startDate, payPeriod?.endDate || new Date());
+    if (months <= 0 || months >= t.monthsMax) return { applied: 0, computed: 0, proRataFactor: 1 };
+
+    if (!Number.isFinite(grossMonthly) || grossMonthly <= 0) return { applied: 0, computed: 0, proRataFactor: 1 };
+    if (grossMonthly < t.minWageMonthly || grossMonthly > t.maxRemunerationMonthly) {
+      return { applied: 0, computed: 0, proRataFactor: 1 };
+    }
+
+    const band = months < 12 ? t.first12 : t.second12;
+
+    let computed = 0;
+    if (grossMonthly < 2000) {
+      computed = band.below2000Rate * grossMonthly;
+    } else if (grossMonthly <= band.plateauTo) {
+      computed = band.cap;
+    } else if (grossMonthly <= band.declineTo) {
+      const over = grossMonthly - band.declineFrom;
+      const width = band.declineTo - band.declineFrom;
+      const remaining = Math.max(0, 1 - over / width);
+      computed = band.cap * Math.max(0, remaining) * (band.declineRate / band.below2000Rate);
+      // Normalize so that at declineFrom it's ~cap and at declineTo it's 0
+      if (grossMonthly === band.declineFrom) computed = band.cap;
+      if (grossMonthly === band.declineTo) computed = 0;
+    } else {
+      computed = 0;
+    }
+
+    // Cap to band cap
+    computed = Math.min(computed, band.cap);
+
+    // Pro-rate by hours worked if provided
+    const standard = t.hoursStandardPerMonth || 160;
+    const factor = hoursWorked && hoursWorked > 0 ? Math.min(1, hoursWorked / standard) : 1;
+    computed = computed * factor;
+
+    // Applied ETI cannot exceed current PAYE liability
+    const applied = Math.max(0, Math.min(payeMonthly || 0, computed));
+    return { applied: Number(applied.toFixed(2)), computed: Number(computed.toFixed(2)), proRataFactor: Number(factor.toFixed(4)) };
+  }
+
   async calculateLeaveDeduction(employeeId, payPeriod, dailyRate) {
     const unpaidLeaves = await Leave.find({
       employee: employeeId,
@@ -131,6 +216,18 @@ class PayrollCalculator {
       const dailyRate = grossMonthly / 30;
       const leaveDeduct = await this.calculateLeaveDeduction(employee._id, payrun.payPeriod, dailyRate);
 
+      // Hours worked (if provided in any earning line)
+      const hoursWorked = (empPayroll.earnings || []).reduce((sum, e) => sum + Number(e.hours || 0), 0);
+
+      // ETI calculation (does not change employee net; employer relief)
+      const { applied: etiApplied } = this.calculateETIMonthly({
+        grossMonthly,
+        employee,
+        payPeriod: payrun.payPeriod,
+        payeMonthly,
+        hoursWorked,
+      });
+
       // Push statutory deductions
       if (payeMonthly > 0) empPayroll.deductions.push({ type: 'tax', amount: Number(payeMonthly.toFixed(2)), description: 'PAYE', currency: this.currency });
       if (uifEmployee > 0) empPayroll.deductions.push({ type: 'uif', amount: Number(uifEmployee.toFixed(2)), description: 'UIF (Employee)', currency: this.currency });
@@ -144,7 +241,14 @@ class PayrollCalculator {
       const net = grossMonthly - deductions;
       const employerContributions = Number((sdlEmployer + uifEmployer).toFixed(2));
 
-      empPayroll.totals = { gross: Number(grossMonthly.toFixed(2)), deductions: Number(deductions.toFixed(2)), net: Number(net.toFixed(2)), employerContributions, currency: this.currency };
+      empPayroll.totals = {
+        gross: Number(grossMonthly.toFixed(2)),
+        deductions: Number(deductions.toFixed(2)),
+        net: Number(net.toFixed(2)),
+        employerContributions,
+        employerRelief: Number(etiApplied.toFixed(2)),
+        currency: this.currency,
+      };
 
       totalGross += grossMonthly;
       totalDeductions += deductions;

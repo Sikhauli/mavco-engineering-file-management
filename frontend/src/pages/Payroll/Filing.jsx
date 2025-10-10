@@ -298,13 +298,14 @@ const Filing = () => {
                           {generating ? 'Generating...' : 'Generate'}
                         </button>
                       ) : (
-                        <div className="flex gap-3">
-                          <button className="text-blue-600 hover:text-blue-800 font-medium text-sm transition-colors duration-200">
-                            Download
-                          </button>
-                          <button className="text-gray-600 hover:text-gray-800 font-medium text-sm transition-colors duration-200">
-                            View
-                          </button>
+                        <div className="flex gap-2">
+                          <a
+                            href={`/api/filing/emp201/download?period=${periodCode}`}
+                            className="text-primary-600 hover:text-primary-900 font-medium text-xs"
+                          >
+                            <span className="hidden sm:inline">Download</span>
+                            <span className="sm:hidden">↓</span>
+                          </a>
                         </div>
                       )}
                     </td>

@@ -1,10 +1,9 @@
 import axios from "axios";
 
 // Prefer env, fall back to local dev; remove trailing slashes
-// export const API_URL = (
-//   (import.meta.env?.VITE_API_URL || "http://localhost:5000/api").toString()
-// ).replace(/\/+$/, "");
-export const API_URL = "http://localhost:5000/api/";
+export const API_URL = (
+  (import.meta.env?.VITE_API_URL || "http://localhost:5000/api").toString()
+).replace(/\/+$/, "");
 
 
 export const COMPANY_NAME = "Mavco Engineering";
@@ -116,6 +115,8 @@ export const FILING_ENDPOINTS = {
   getFilingPeriods: (params) => API.get('/filing/periods', { params }),
   generateEMP201: (data) => API.post('/filing/emp201', data),
   generateIRP5: (data) => API.post('/filing/irp5', data),
+  downloadEMP201: (period) => API.get(`/filing/emp201/download`, { params: { period }, responseType: 'blob' }),
+  downloadIRP5: (employeeId, taxYear) => API.get(`/filing/irp5/download`, { params: { employeeId, taxYear }, responseType: 'blob' }),
 };
 
 export const SETTINGS_ENDPOINTS = {

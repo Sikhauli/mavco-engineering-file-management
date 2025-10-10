@@ -196,3 +196,78 @@ module.exports = {
   generateEMP201,
   generateIRP5
 };
+
+// Download endpoints (basic CSV for now)
+module.exports.downloadEMP201 = async (req, res) => {
+  try {
+    const { period } = req.query; // YYYY-MM
+    if (!period) return res.status(400).send('Missing period');
+
+    const [year, month] = period.split('-');
+    const startDate = new Date(year, Number(month) - 1, 1);
+    const endDate = new Date(year, Number(month), 0);
+
+    const payruns = await Payrun.find({
+      company: req.user.company,
+      'payPeriod.startDate': { $gte: startDate, $lte: endDate },
+      status: { $in: ['processed', 'paid'] },
+    }).populate('employees.employee');
+
+    const headers = ['Employees', 'Gross', 'PAYE', 'UIF', 'SDL', 'EmployerUIF', 'EmployerSDL'];
+    let totalEmployees = 0, gross = 0, paye = 0, uif = 0, sdl = 0, erUif = 0, erSdl = 0;
+    payruns.forEach(pr => {
+      totalEmployees += pr.totals.employeeCount;
+      gross += pr.totals.totalGross;
+      pr.employees.forEach(emp => {
+        emp.deductions.forEach(d => {
+          if (d.type === 'tax') paye += d.amount;
+          if (d.type === 'uif') uif += d.amount;
+          if (d.type === 'sdl') sdl += d.amount;
+        });
+        // employer portions approximated (1% each)
+        erUif += emp.totals.gross * 0.01;
+        erSdl += emp.totals.gross * 0.01;
+      });
+    });
+
+    const row = [totalEmployees, gross.toFixed(2), paye.toFixed(2), uif.toFixed(2), sdl.toFixed(2), erUif.toFixed(2), erSdl.toFixed(2)];
+    const csv = headers.join(',') + '\n' + row.join(',') + '\n';
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename=EMP201_${period}.csv`);
+    return res.send(csv);
+  } catch (error) {
+    return res.status(500).send('Failed to download EMP201');
+  }
+};
+
+module.exports.downloadIRP5 = async (req, res) => {
+  try {
+    const { employeeId, taxYear } = req.query;
+    if (!employeeId || !taxYear) return res.status(400).send('Missing employeeId or taxYear');
+    const payslips = await Payslip.find({
+      employee: employeeId,
+      'period.startDate': {
+        $gte: new Date(`${taxYear}-03-01`),
+        $lte: new Date(`${Number(taxYear) + 1}-02-28`),
+      },
+    }).populate('payrun');
+
+    const headers = ['Payrun', 'PeriodStart', 'PeriodEnd', 'Gross', 'PAYE', 'UIF'];
+    let csv = headers.join(',') + '\n';
+    payslips.forEach(ps => {
+      const paye = (ps.deductions || []).filter(d => d.type === 'tax').reduce((s, d) => s + d.amount, 0);
+      const uif = (ps.deductions || []).filter(d => d.type === 'uif').reduce((s, d) => s + d.amount, 0);
+      csv += [ps.payrun?.name || ps.payrun?.toString(),
+              new Date(ps.period.startDate).toISOString().slice(0,10),
+              new Date(ps.period.endDate).toISOString().slice(0,10),
+              ps.totals.gross.toFixed(2),
+              paye.toFixed(2),
+              uif.toFixed(2)].join(',') + '\n';
+    });
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename=IRP5_${employeeId}_${taxYear}.csv`);
+    return res.send(csv);
+  } catch (error) {
+    return res.status(500).send('Failed to download IRP5');
+  }
+};

@@ -61,6 +61,10 @@ const employeePayrollSchema = new mongoose.Schema({
     employerContributions: {
       type: Number,
       default: 0
+    },
+    employerRelief: {
+      type: Number,
+      default: 0
     }
   }
 });
@@ -112,6 +116,10 @@ const payrunSchema = new mongoose.Schema({
       type: Number,
       default: 0
     },
+    totalEmployerRelief: {
+      type: Number,
+      default: 0
+    },
     employeeCount: {
       type: Number,
       default: 0
@@ -144,6 +152,7 @@ payrunSchema.pre('save', function(next) {
     this.totals.totalDeductions = this.employees.reduce((sum, emp) => sum + (emp.totals.deductions || 0), 0);
     this.totals.totalNet = this.employees.reduce((sum, emp) => sum + (emp.totals.net || 0), 0);
     this.totals.totalEmployer = this.employees.reduce((sum, emp) => sum + (emp.totals.employerContributions || 0), 0);
+    this.totals.totalEmployerRelief = this.employees.reduce((sum, emp) => sum + (emp.totals.employerRelief || 0), 0);
     this.totals.employeeCount = this.employees.length;
   }
   next();

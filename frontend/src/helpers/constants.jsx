@@ -1,10 +1,7 @@
 import axios from "axios";
 
 // Prefer env, fall back to local dev; remove trailing slashes
-export const API_URL = (
-  (import.meta.env?.VITE_API_URL || "http://localhost:5000/api").toString()
-).replace(/\/+$/, "");
-
+export const API_URL = "http://localhost:5000/api" 
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -195,19 +192,18 @@ export const EMPLOYEE_ENDPOINTS = {
     const mapped = {
       keyword: params.search || '',
       page: params.page || 1,
+      dataPerPage: params.limit,
       type: params.type || '',
+      // status: params.status || '',
       status: 'ACTIVE'
     };
-    if (typeof params.limit === 'number') {
-      mapped.dataPerPage = params.limit;
-    }
     
     const [usersRes, learnersRes] = await Promise.all([
       API.get(USER_ENDPOINTS.get, { params: mapped }),
       API.get(LEARNER_ENDPOINTS.get, { params: mapped }),
     ]);
   
-    const combinedData = [...(usersRes.users || []), ...(learnersRes.learners || [])];
+    const combinedData = [...usersRes.users, ...learnersRes.learners];
         
     return combinedData;
   },

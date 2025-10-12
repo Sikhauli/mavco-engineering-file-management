@@ -71,11 +71,11 @@ export default function PayrunDetail() {
           <p className="text-[11px] text-gray-600">Status: {payrun.status}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-gray-100 rounded">Calculate</button>
-          <button onClick={() => submit.mutate()} className="px-3 py-1.5 bg-gray-100 rounded">Submit</button>
-          <button onClick={() => approve.mutate()} className="px-3 py-1.5 bg-gray-100 rounded">Approve</button>
-          <button onClick={() => process.mutate()} className="px-3 py-1.5 bg-gray-100 rounded">Process</button>
-          <button onClick={() => disburse.mutate()} className="px-3 py-1.5 bg-gray-100 rounded">Disburse Wallets</button>
+          <button onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Calculate</button>
+          <button onClick={() => submit.mutate()} className="px-3 py-1.5 bg-gray-300 rounded">Submit</button>
+          <button onClick={() => approve.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Approve</button>
+          <button onClick={() => process.mutate()} className="px-3 py-1.5 bg-gray-300 rounded">Process</button>
+          <button onClick={() => disburse.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Disburse Wallets</button>
           <button onClick={() => markPaid.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded">Mark Paid</button>
           <button onClick={() => download('eft')} className="px-3 py-1.5 bg-blue-600 text-white rounded">Export EFT</button>
           <button onClick={() => download('csv')} className="px-3 py-1.5 bg-blue-600 text-white rounded">Export CSV</button>

@@ -151,6 +151,10 @@ const learnerSchema = new mongoose.Schema(
         required: [true, "Editor id is required."],
     },
     stipendAmount: { type: Number, default: 0, currency: 'ZAR' },
+    stipendType: {
+      type: String,
+      default: 'monthly'
+    },
     wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // For trade test payments
     kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
     riskScore: { type: Number, default: 0 } 

@@ -59,14 +59,6 @@ export default function EmployeeDetail() {
   );
 
   return (
-<<<<<<< HEAD
-    <div className="p-6 space-y-4">
-      <h1 className="text-2xl font-bold text-black">{employee?.firstName} {employee?.lastName}</h1>
-      <div className="bg-white text-gray-700 rounded shadow p-4">
-        <div>Email: {employee?.email}</div>
-        <div>Employee # {employee?.employeeNumber}</div>
-        <div>Status: {employee?.status}</div>
-=======
     <div className="p-6 space-y-4 text-xs">
       {notify && (
         <div className={`rounded p-2 ${notify.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{notify.message}</div>
@@ -79,7 +71,6 @@ export default function EmployeeDetail() {
           <button className="px-3 py-1.5 border rounded" onClick={() => setShowPayroll(true)}>Edit Payroll</button>
           <Link className="px-3 py-1.5 bg-green-600 text-white rounded" to={`/payroll/employees/${id}/payroll`}>Open Payroll Editor</Link>
         </div>
->>>>>>> 8f52a77 (EmployeeDetail: add inline payroll edit via modal and save to user.)
       </div>
       <div className="bg-white rounded border p-4 space-y-1">
         <div>Email: {employee?.email}</div>

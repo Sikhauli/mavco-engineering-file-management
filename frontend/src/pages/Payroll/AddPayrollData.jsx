@@ -3,8 +3,8 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 
 const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
   const initialFromEmployee = (emp) => ({
-    basicSalary: (emp?.type === 'LEARNER' ? emp?.stipendAmount : emp?.employmentDetails?.salary) || '',
-    salaryType: emp?.employmentDetails?.salaryType || 'monthly',
+    basicSalary: (emp?.type === 'LEARNER' ? emp?.stipendAmount : emp?.salary?.baseSalary) || '',
+    salaryType:  (emp?.type === 'LEARNER' ? emp?.stipendType : emp?.employmentDetails?.salaryType) || 'monthly',
     paymentMethod: emp?.employmentDetails?.paymentMethod || 'bank',
     housingAllowance: '',
     transportAllowance: '',
@@ -17,12 +17,12 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     sdlDeduction: '',
     pensionDeduction: '',
     otherDeduction: '',
-    bankName: emp?.employmentDetails?.bankDetails?.bankName || '',
-    accountNumber: emp?.employmentDetails?.bankDetails?.accountNumber || '',
-    branchCode: emp?.employmentDetails?.bankDetails?.branchCode || '',
-    accountType: emp?.employmentDetails?.bankDetails?.accountType || 'savings',
-    taxNumber: emp?.taxDetails?.taxNumber || '',
-    taxStatus: emp?.taxDetails?.taxStatus || '',
+    bankName: emp?.bankingDetails?.bankName || '',
+    accountNumber: emp?.bankingDetails?.bankAccountNumber || '',
+    branchCode: emp?.bankingDetails?.branchCode || '',
+    accountType: emp?.bankingDetails?.accountType || 'savings',
+    taxNumber: emp?.taxInformation?.taxNumber || '',
+    taxStatus: emp?.taxInformation?.taxFilingStatus || '',
     uifExempt: emp?.taxDetails?.uifExempt || false,
     sdlExempt: emp?.taxDetails?.sdlExempt || false,
   });
@@ -64,281 +64,324 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
   if (!isOpen || !employee) return null;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-white">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-medium text-gray-900">
-            Add Payroll Data - {getEmployeeName(employee)}
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <XMarkIcon className="h-6 w-6" />
-          </button>
+    <div className="fixed inset-0 text-gray-700 bg-opacity-50 backdrop-blur-sm overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-green-200">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-green-500 to-green-600 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-white font-bold text-sm">
+                📊 Payroll Data - {getEmployeeName(employee)}
+              </h3>
+              <p className="text-green-100 text-xs mt-1">
+                Configure salary, allowances, and deductions
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-white hover:text-green-200 transition-colors p-1 rounded-full hover:bg-green-700"
+            >
+              <XMarkIcon className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Basic Salary Information */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-md font-medium text-gray-900 mb-4">Basic Salary Information</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Basic Salary/Stipend</label>
-                <input
-                  type="number"
-                  name="basicSalary"
-                  value={formData.basicSalary}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Salary Type</label>
-                <select
-                  name="salaryType"
-                  value={formData.salaryType}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="hourly">Hourly</option>
-                  <option value="daily">Daily</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Payment Method</label>
-                <select
-                  name="paymentMethod"
-                  value={formData.paymentMethod}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="bank">Bank Transfer</option>
-                  <option value="cash">Cash</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Allowances */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-md font-medium text-gray-900 mb-4">Allowances</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Housing Allowance</label>
-                <input
-                  type="number"
-                  name="housingAllowance"
-                  value={formData.housingAllowance}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Transport Allowance</label>
-                <input
-                  type="number"
-                  name="transportAllowance"
-                  value={formData.transportAllowance}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Meal Allowance</label>
-                <input
-                  type="number"
-                  name="mealAllowance"
-                  value={formData.mealAllowance}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Other Allowance</label>
-                <input
-                  type="number"
-                  name="otherAllowance"
-                  value={formData.otherAllowance}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
+        {/* Content */}
+        <div className="p-4 overflow-y-auto max-h-[calc(90vh-80px)]">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Basic Salary Information */}
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+              <h4 className="text-green-800 font-semibold text-xs mb-3 flex items-center">
+                <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                Basic Salary Information
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-green-700 font-medium text-xs mb-1">Basic Salary/Stipend</label>
+                  <input
+                    type="number"
+                    name="basicSalary"
+                    value={formData.basicSalary}
+                    onChange={handleChange}
+                    className="w-full border border-green-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-green-700 font-medium text-xs mb-1">Salary Type</label>
+                  <select
+                    name="salaryType"
+                    value={formData.salaryType}
+                    onChange={handleChange}
+                    className="w-full border border-green-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white"
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-green-700 font-medium text-xs mb-1">Payment Method</label>
+                  <select
+                    name="paymentMethod"
+                    value={formData.paymentMethod}
+                    onChange={handleChange}
+                    className="w-full border border-green-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white"
+                  >
+                    <option value="bank">Bank Transfer</option>
+                    <option value="cash">Cash</option>
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Deductions */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-md font-medium text-gray-900 mb-4">Deductions</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Tax Deduction</label>
-                <input
-                  type="number"
-                  name="taxDeduction"
-                  value={formData.taxDeduction}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">UIF Deduction</label>
-                <input
-                  type="number"
-                  name="uifDeduction"
-                  value={formData.uifDeduction}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">SDL Deduction</label>
-                <input
-                  type="number"
-                  name="sdlDeduction"
-                  value={formData.sdlDeduction}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Pension Deduction</label>
-                <input
-                  type="number"
-                  name="pensionDeduction"
-                  value={formData.pensionDeduction}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Other Deduction</label>
-                <input
-                  type="number"
-                  name="otherDeduction"
-                  value={formData.otherDeduction}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
+            {/* Allowances */}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+              <h4 className="text-blue-800 font-semibold text-xs mb-3 flex items-center">
+                <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+                💰 Allowances
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-blue-700 font-medium text-xs mb-1">Housing</label>
+                  <input
+                    type="number"
+                    name="housingAllowance"
+                    value={formData.housingAllowance}
+                    onChange={handleChange}
+                    className="w-full border border-blue-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-blue-700 font-medium text-xs mb-1">Transport</label>
+                  <input
+                    type="number"
+                    name="transportAllowance"
+                    value={formData.transportAllowance}
+                    onChange={handleChange}
+                    className="w-full border border-blue-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-blue-700 font-medium text-xs mb-1">Meal</label>
+                  <input
+                    type="number"
+                    name="mealAllowance"
+                    value={formData.mealAllowance}
+                    onChange={handleChange}
+                    className="w-full border border-blue-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-blue-700 font-medium text-xs mb-1">Other</label>
+                  <input
+                    type="number"
+                    name="otherAllowance"
+                    value={formData.otherAllowance}
+                    onChange={handleChange}
+                    className="w-full border border-blue-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Tax Information */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-md font-medium text-gray-900 mb-4">Tax Information</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Tax Number</label>
-                <input
-                  type="text"
-                  name="taxNumber"
-                  value={formData.taxNumber}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Tax Status</label>
-                <input
-                  type="text"
-                  name="taxStatus"
-                  value={formData.taxStatus}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  name="uifExempt"
-                  checked={formData.uifExempt}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label className="ml-2 block text-sm text-gray-900">UIF Exempt</label>
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  name="sdlExempt"
-                  checked={formData.sdlExempt}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label className="ml-2 block text-sm text-gray-900">SDL Exempt</label>
+            {/* Deductions */}
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+              <h4 className="text-red-800 font-semibold text-xs mb-3 flex items-center">
+                <span className="w-2 h-2 bg-red-500 rounded-full mr-2"></span>
+                📉 Deductions
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-red-700 font-medium text-xs mb-1">Tax</label>
+                  <input
+                    type="number"
+                    name="taxDeduction"
+                    value={formData.taxDeduction}
+                    onChange={handleChange}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-red-700 font-medium text-xs mb-1">UIF</label>
+                  <input
+                    type="number"
+                    name="uifDeduction"
+                    value={formData.uifDeduction}
+                    onChange={handleChange}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-red-700 font-medium text-xs mb-1">SDL</label>
+                  <input
+                    type="number"
+                    name="sdlDeduction"
+                    value={formData.sdlDeduction}
+                    onChange={handleChange}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-red-700 font-medium text-xs mb-1">Pension</label>
+                  <input
+                    type="number"
+                    name="pensionDeduction"
+                    value={formData.pensionDeduction}
+                    onChange={handleChange}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-red-700 font-medium text-xs mb-1">Other</label>
+                  <input
+                    type="number"
+                    name="otherDeduction"
+                    value={formData.otherDeduction}
+                    onChange={handleChange}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
+                    placeholder="0.00"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Bank Details */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-md font-medium text-gray-900 mb-4">Bank Details</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Bank Name</label>
-                <input
-                  type="text"
-                  name="bankName"
-                  value={formData.bankName}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Account Number</label>
-                <input
-                  type="text"
-                  name="accountNumber"
-                  value={formData.accountNumber}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Branch Code</label>
-                <input
-                  type="text"
-                  name="branchCode"
-                  value={formData.branchCode}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Account Type</label>
-                <select
-                  name="accountType"
-                  value={formData.accountType}
-                  onChange={handleChange}
-                  className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="savings">Savings</option>
-                  <option value="checking">Checking</option>
-                  <option value="current">Current</option>
-                </select>
+            {/* Tax Information */}
+            <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
+              <h4 className="text-purple-800 font-semibold text-xs mb-3 flex items-center">
+                <span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
+                🏛️ Tax Information
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-purple-700 font-medium text-xs mb-1">Tax Number</label>
+                  <input
+                    type="text"
+                    name="taxNumber"
+                    value={formData.taxNumber}
+                    onChange={handleChange}
+                    className="w-full border border-purple-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-white"
+                    placeholder="Tax reference number"
+                  />
+                </div>
+                <div>
+                  <label className="block text-purple-700 font-medium text-xs mb-1">Tax Status</label>
+                  <input
+                    type="text"
+                    name="taxStatus"
+                    value={formData.taxStatus}
+                    onChange={handleChange}
+                    className="w-full border border-purple-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-white"
+                    placeholder="Tax status"
+                  />
+                </div>
+                <div className="flex items-center space-x-4">
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      name="uifExempt"
+                      checked={formData.uifExempt}
+                      onChange={handleChange}
+                      className="h-3 w-3 text-green-600 focus:ring-green-500 border-purple-300 rounded"
+                    />
+                    <span className="text-purple-700 text-xs">UIF Exempt</span>
+                  </label>
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      name="sdlExempt"
+                      checked={formData.sdlExempt}
+                      onChange={handleChange}
+                      className="h-3 w-3 text-green-600 focus:ring-green-500 border-purple-300 rounded"
+                    />
+                    <span className="text-purple-700 text-xs">SDL Exempt</span>
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Form Actions */}
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-            >
-              Save Payroll Data
-            </button>
-          </div>
-        </form>
+            {/* Bank Details */}
+            <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+              <h4 className="text-indigo-800 font-semibold text-xs mb-3 flex items-center">
+                <span className="w-2 h-2 bg-indigo-500 rounded-full mr-2"></span>
+                🏦 Bank Details
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-indigo-700 font-medium text-xs mb-1">Bank Name</label>
+                  <input
+                    type="text"
+                    name="bankName"
+                    value={formData.bankName}
+                    onChange={handleChange}
+                    className="w-full border border-indigo-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                    placeholder="Bank name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-indigo-700 font-medium text-xs mb-1">Account Number</label>
+                  <input
+                    type="text"
+                    name="accountNumber"
+                    value={formData.accountNumber}
+                    onChange={handleChange}
+                    className="w-full border border-indigo-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                    placeholder="Account number"
+                  />
+                </div>
+                <div>
+                  <label className="block text-indigo-700 font-medium text-xs mb-1">Branch Code</label>
+                  <input
+                    type="text"
+                    name="branchCode"
+                    value={formData.branchCode}
+                    onChange={handleChange}
+                    className="w-full border border-indigo-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                    placeholder="Branch code"
+                  />
+                </div>
+                <div>
+                  <label className="block text-indigo-700 font-medium text-xs mb-1">Account Type</label>
+                  <select
+                    name="accountType"
+                    value={formData.accountType}
+                    onChange={handleChange}
+                    className="w-full border border-indigo-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                  >
+                    <option value="savings">Savings</option>
+                    <option value="checking">Checking</option>
+                    <option value="current">Current</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Form Actions */}
+            <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-6 py-2 border border-gray-400 rounded-xl text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 transition-colors duration-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl text-xs font-semibold hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105"
+              >
+                💾 Save Payroll Data
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

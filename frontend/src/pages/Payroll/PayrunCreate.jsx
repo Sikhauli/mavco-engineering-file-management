@@ -153,7 +153,7 @@ export default function PayrunCreate() {
                     type="date" 
                     value={form.payPeriod.startDate} 
                     onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, startDate: e.target.value } })} 
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                   />
                 </div>
                 <div>
@@ -162,7 +162,7 @@ export default function PayrunCreate() {
                     type="date" 
                     value={form.payPeriod.endDate} 
                     onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, endDate: e.target.value } })} 
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                   />
                 </div>
                 <div>
@@ -171,7 +171,7 @@ export default function PayrunCreate() {
                     type="date" 
                     value={form.payPeriod.payDate} 
                     onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, payDate: e.target.value } })} 
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                    className="w-full px-3 py-1.5 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                   />
                 </div>
               </div>
@@ -195,7 +195,7 @@ export default function PayrunCreate() {
                   onClick={() => {
                     if (btn.id === 'all') setSelectedEmployees(allEmployees);
                     else if (btn.id === 'none') setSelectedEmployees([]);
-                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType === 'monthly'));
+                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType || e?.stipendType === 'monthly'));
                     else if (btn.id === 'weeklyWed') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly'));
                   }}
                 >
@@ -247,10 +247,21 @@ export default function PayrunCreate() {
                         </div>
                         <div>
                           <div className="font-medium text-gray-900 text-xs">
-                            {emp.firstName} {emp.lastName}
+                            {emp?.stipendType ? (
+                                <>
+                                    {emp.learnerName} {emp.surname}
+                                </>
+                            ) : (
+                                <>
+                                    {emp.firstName} {emp.lastName}
+                                </>
+                            )}
                           </div>
                           <div className="text-gray-600 text-[10px] capitalize">
-                            {emp.employmentDetails?.salaryType || 'No salary type'}
+                            { emp.type === 'LEARNER'  ? 
+                                  'monthly' : 
+                                  emp.employmentDetails?.salaryType
+                            }
                           </div>
                         </div>
                       </div>
@@ -284,7 +295,7 @@ export default function PayrunCreate() {
               <button 
                 type="button" 
                 className="px-3 py-1.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg font-medium hover:from-purple-600 hover:to-purple-700 transition-all text-xs"
-                onClick={() => setGroups(prev => [...prev, { id: crypto.randomUUID(), name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}
+                onClick={() => setGroups(prev => [...prev, { name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}
               >
                 + Add Group
               </button>
@@ -314,7 +325,7 @@ export default function PayrunCreate() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">Start Date</label>
                       <input 
                         type="date" 
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                        className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                         value={g.payPeriod.startDate}
                         onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, startDate: e.target.value } } : x))}
                       />
@@ -323,7 +334,7 @@ export default function PayrunCreate() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">End Date</label>
                       <input 
                         type="date" 
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                        className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                         value={g.payPeriod.endDate}
                         onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, endDate: e.target.value } } : x))}
                       />
@@ -332,7 +343,7 @@ export default function PayrunCreate() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">Pay Date</label>
                       <input 
                         type="date" 
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                        className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                         value={g.payPeriod.payDate}
                         onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, payDate: e.target.value } } : x))}
                       />
@@ -368,7 +379,15 @@ export default function PayrunCreate() {
                                 )}
                               </div>
                               <span className="font-medium text-gray-900 text-xs">
-                                {emp.firstName} {emp.lastName}
+                                {emp?.stipendType ? (
+                                    <>
+                                        {emp.learnerName} {emp.surname}
+                                    </>
+                                ) : (
+                                    <>
+                                        {emp.firstName} {emp.lastName}
+                                    </>
+                                )}
                               </span>
                             </div>
                           </div>

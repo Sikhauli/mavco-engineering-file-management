@@ -80,10 +80,6 @@ const createPayrun = async (req, res) => {
   try {
     const { name, payPeriod, employeeIds } = req.body;
 
-    // if (!employeeIds) {
-    //   return res.status(400).json({ message: 'No employee IDs provided.' });
-    // }
-
     // Load active Users and Learners
     const [activeUsers, activeLearners] = await Promise.all([
       User.find({ 

@@ -44,16 +44,31 @@ const testWebsite = process.env.TEST_WEBSITE
 const clientWebsite = process.env.CLIENT_WEBSITE || "http://localhost:5173";
 const productionWebsite = process.env.PRODUCTION_WEBSITE
 
-//connect to DB
-//listen after db connection has been est
+// Mongoose connection diagnostics
+mongoose.connection.on('connected', () => console.log('MongoDB connected'));
+mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected'));
+mongoose.connection.on('error', (err) => console.error('MongoDB connection error:', err?.message || err));
+
+// Connect to DB and start server after successful connection
+const mongoOptions = {
+  serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS) || 10000,
+  socketTimeoutMS: Number(process.env.MONGO_SOCKET_TIMEOUT_MS) || 45000,
+  maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE) || 10,
+  minPoolSize: Number(process.env.MONGO_MIN_POOL_SIZE) || 0,
+  retryWrites: true,
+};
+
 mongoose
-  .connect(process.env.DB_CONNECT)
-  .then((results) => {
+  .connect(process.env.DB_CONNECT, mongoOptions)
+  .then(() => {
     app.listen(port, () => {
       console.log(`Server is listening on port ${port}`);
     });
   })
-  .catch((error) => console.log(error));
+  .catch((error) => {
+    console.error('Failed to connect to MongoDB:', error?.message || error);
+    process.exitCode = 1;
+  });
 
 // Rate limiting
 // const limiter = rateLimit({

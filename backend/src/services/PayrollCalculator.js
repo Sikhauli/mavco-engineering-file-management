@@ -194,10 +194,16 @@ class PayrollCalculator {
     for (const empPayroll of payrun.employees) {
       const employee = empPayroll.employee;
 
-      // Use existing earnings; if none, attempt a basic salary from employmentDetails
+      // Use existing earnings; if none, attempt a basic salary or stipend
       if (!Array.isArray(empPayroll.earnings)) empPayroll.earnings = [];
-      if (empPayroll.earnings.length === 0 && employee?.employmentDetails?.salary) {
-        empPayroll.earnings.push({ type: 'basic', amount: Number(employee.employmentDetails.salary) || 0, description: 'Basic Salary', currency: this.currency });
+      if (empPayroll.earnings.length === 0) {
+        const salary = Number(employee?.employmentDetails?.salary || 0);
+        const stipend = Number(employee?.stipendAmount || 0);
+        if (salary > 0) {
+          empPayroll.earnings.push({ type: 'basic', amount: salary, description: 'Basic Salary', currency: this.currency });
+        } else if (stipend > 0) {
+          empPayroll.earnings.push({ type: 'stipend', amount: stipend, description: 'Monthly Stipend', currency: this.currency });
+        }
       }
 
       const grossMonthly = this.sumAmounts(empPayroll.earnings);

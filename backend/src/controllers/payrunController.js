@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Payrun = require("../models/Payrun");
 const User = require("../models/user");
 const Learner = require("../models/learner");
@@ -5,6 +6,60 @@ const Payslip = require("../models/Payslip");
 const PayrollCalculator = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
 const AuditLog = require("../models/AuditLog");
+
+const EMP_POPULATE_SELECT = 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount personalDetails department';
+
+async function ensureEmployeesPopulated(payrun) {
+  if (!payrun) return payrun;
+  const needsFallback = Array.isArray(payrun.employees) && payrun.employees.some(e => !e?.employee || typeof e.employee === 'string' || e.employee?._id == null);
+  if (needsFallback) {
+    await payrun.populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT, model: 'User' });
+    await payrun.populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT, model: 'Learner' });
+  }
+  return payrun;
+}
+
+async function manualPopulateEmployees(payrun) {
+  if (!payrun || !Array.isArray(payrun.employees)) return payrun;
+
+  const userIds = [];
+  const learnerIds = [];
+  for (const emp of payrun.employees) {
+    const isPopulated = emp?.employee && typeof emp.employee === 'object' && emp.employee._id;
+    if (isPopulated) continue;
+    if (!emp?.employee) continue;
+    const idStr = emp.employee.toString();
+    if (emp.role === 'User') userIds.push(idStr);
+    else if (emp.role === 'Learner') learnerIds.push(idStr);
+    else {
+      // Unknown role: try both collections
+      userIds.push(idStr);
+      learnerIds.push(idStr);
+    }
+  }
+
+  if (userIds.length === 0 && learnerIds.length === 0) return payrun;
+
+  const [users, learners] = await Promise.all([
+    User.find({ _id: { $in: userIds } }).select(EMP_POPULATE_SELECT),
+    Learner.find({ _id: { $in: learnerIds } }).select(EMP_POPULATE_SELECT),
+  ]);
+  const userMap = new Map(users.map(u => [u._id.toString(), u]));
+  const learnerMap = new Map(learners.map(l => [l._id.toString(), l]));
+
+  for (const emp of payrun.employees) {
+    const isPopulated = emp?.employee && typeof emp.employee === 'object' && emp.employee._id;
+    if (isPopulated) continue;
+    const idStr = emp?.employee?.toString?.() || null;
+    if (!idStr) continue;
+    if (emp.role === 'User' && userMap.has(idStr)) {
+      emp.employee = userMap.get(idStr);
+    } else if (emp.role === 'Learner' && learnerMap.has(idStr)) {
+      emp.employee = learnerMap.get(idStr);
+    }
+  }
+  return payrun;
+}
 
 const getPayruns = async (req, res) => {
   try {
@@ -57,7 +112,7 @@ const getPayruns = async (req, res) => {
 
 const getPayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
       .populate('processedBy', 'profile firstName lastName')
       .populate('approvedBy', 'profile firstName lastName')
@@ -71,6 +126,10 @@ const getPayrun = async (req, res) => {
       return res.status(404).json({ message: 'Payrun not found' });
     }
 
+    // Ensure employees are populated even if refPath fails
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
+
     res.json({ payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -80,6 +139,20 @@ const getPayrun = async (req, res) => {
 const createPayrun = async (req, res) => {
   try {
     const { name, payPeriod, employeeIds } = req.body;
+
+    // Validate input
+    if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
+      return res.status(400).json({ message: 'employeeIds must be a non-empty array' });
+    }
+
+    if (!name || !payPeriod?.startDate || !payPeriod?.endDate || !payPeriod?.payDate) {
+      return res.status(400).json({ message: 'name and complete payPeriod (startDate, endDate, payDate) are required' });
+    }
+
+    // Fast-fail if DB is not connected to avoid long timeouts
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again shortly.' });
+    }
 
     // Load active Users and Learners
     const [activeUsers, activeLearners] = await Promise.all([
@@ -161,9 +234,23 @@ const createPayrun = async (req, res) => {
         });
       });
 
-      const conflictingEmployees = employees
-        .filter(e => conflictingEmployeeIds.has(e._id.toString()))
-        .map(e => ({ id: e._id, firstName: e.firstName || e.personalDetails?.firstName, lastName: e.lastName || e.personalDetails?.lastName }));
+      // Build conflicting employees list from populated docs to avoid undefined references
+      const seen = new Set();
+      const conflictingEmployees = [];
+      conflicting.forEach(pr => {
+        (pr.employees || []).forEach(emp => {
+          const e = emp.employee;
+          const idStr = e?._id?.toString();
+          if (idStr && conflictingEmployeeIds.has(idStr) && !seen.has(idStr)) {
+            seen.add(idStr);
+            conflictingEmployees.push({
+              id: e._id,
+              firstName: e.firstName || e.personalDetails?.firstName || e.learnerName || '',
+              lastName: e.lastName || e.personalDetails?.lastName || e.surname || ''
+            });
+          }
+        });
+      });
 
       return res.status(409).json({
         message: 'Some employees are already assigned to another payrun in the selected period',
@@ -172,6 +259,7 @@ const createPayrun = async (req, res) => {
     }
 
     const payrun = new Payrun({
+      company: req.user.company,
       name,
       payPeriod,
       employees: matchedEmployees,
@@ -194,15 +282,27 @@ const createPayrun = async (req, res) => {
 
   } catch (error) {
     console.error("Payrun creation error:", error);
+    const isDbSelectionError =
+      error?.name === 'MongoServerSelectionError' ||
+      /server selection/i.test(error?.message || '') ||
+      /connection .* closed/i.test(error?.message || '');
+
+    if (isDbSelectionError) {
+      return res.status(503).json({ message: 'Database is currently unreachable. Please try again later.' });
+    }
+
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
 const calculatePayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -273,9 +373,12 @@ const approvePayrun = async (req, res) => {
 
 const processPayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -487,9 +590,12 @@ const deleteEmployeeDeduction = async (req, res) => {
 // Generate Bank EFT file for bank payments
 const exportEFT = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['processed', 'paid', 'approved'].includes(payrun.status)) {
@@ -510,9 +616,12 @@ const exportEFT = async (req, res) => {
 // Generate batch CSV for bank uploads
 const exportBatchCSV = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['processed', 'paid', 'approved'].includes(payrun.status)) {

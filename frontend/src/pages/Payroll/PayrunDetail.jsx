@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { PAYRUN_ENDPOINTS, API } from '../../helpers/constants';
+import { PAYRUN_ENDPOINTS, API, EMPLOYEE_ENDPOINTS } from '../../helpers/constants';
 
 export default function PayrunDetail() {
   const { id } = useParams();
@@ -63,6 +63,55 @@ export default function PayrunDetail() {
 
   const payrun = data?.payrun || data; // interceptor returns data directly
 
+  // Prefer a robust derivation of employeeId for payrun employees
+  const getEmployeeId = (emp) => (
+    emp?.employee?._id ||
+    emp?.employeeId ||
+    emp?.userId ||
+    emp?._id
+  );
+
+  // Client-side hydration: fetch employee details if missing in payrun payload
+  const [employeeDetailsById, setEmployeeDetailsById] = React.useState({});
+
+  React.useEffect(() => {
+    const employees = payrun?.employees || [];
+    const idsToFetch = employees
+      .map((e) => ({ id: getEmployeeId(e), details: e?.employee }))
+      .filter(({ id, details }) => id && !details)
+      .map(({ id }) => id);
+
+    const uniqueIds = Array.from(new Set(idsToFetch));
+    if (uniqueIds.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const results = await Promise.all(uniqueIds.map((id) => EMPLOYEE_ENDPOINTS.getEmployee(id)));
+        if (cancelled) return;
+        const map = {};
+        uniqueIds.forEach((id, idx) => {
+          const res = results[idx];
+          const user = res?.user || res;
+          if (user && user._id) {
+            map[id] = user;
+          }
+        });
+        if (Object.keys(map).length) {
+          setEmployeeDetailsById((prev) => ({ ...prev, ...map }));
+        }
+      } catch (e) {
+        // best-effort; ignore
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [payrun?._id, Array.isArray(payrun?.employees) ? payrun.employees.length : 0]);
+
+  const getEmployeeDetails = (emp) => emp?.employee || employeeDetailsById[getEmployeeId(emp)] || {};
+  const getFirstName = (details) => details?.personalDetails?.firstName ?? details?.firstName ?? details?.learnerName ?? '';
+  const getLastName = (details) => details?.personalDetails?.lastName ?? details?.lastName ?? details?.surname ?? '';
+
   return (
     <div className="space-y-6 p-6 text-xs">
       <div className="flex items-center justify-between">
@@ -89,7 +138,12 @@ export default function PayrunDetail() {
             <div key={emp._id} className="px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-medium text-gray-900">{emp.employee?.personalDetails?.firstName} {emp.employee?.personalDetails?.lastName}</div>
+                  {(() => {
+                    const details = getEmployeeDetails(emp);
+                    return (
+                      <div className="text-xs font-medium text-gray-900">{getFirstName(details)} {getLastName(details)}</div>
+                    );
+                  })()}
                   <div className="text-[11px] text-gray-500">
                     Gross R{emp.totals?.gross?.toLocaleString()} • Deductions R{emp.totals?.deductions?.toLocaleString()} • Net R{emp.totals?.net?.toLocaleString()}
                     {typeof emp.totals?.employerContributions === 'number' && (
@@ -99,9 +153,18 @@ export default function PayrunDetail() {
                       <> • ETI R{emp.totals?.employerRelief?.toLocaleString()}</>
                     )}
                   </div>
-                  <div className="text-[11px] text-gray-400">
-                    Salary: R{emp.employee?.employmentDetails?.salary?.toLocaleString?.() || 0} • Method: {emp.employee?.employmentDetails?.paymentMethod || 'bank'} • Salary Type: {emp.employee?.employmentDetails?.salaryType || 'monthly'}
-                  </div>
+                  {(() => {
+                    const details = getEmployeeDetails(emp);
+                    const employment = details?.employmentDetails || {};
+                    const salary = employment?.salary ?? 0;
+                    const method = employment?.paymentMethod || 'bank';
+                    const salaryType = employment?.salaryType || details?.stipendType || 'monthly';
+                    return (
+                      <div className="text-[11px] text-gray-400">
+                        Salary: R{typeof salary === 'number' ? salary.toLocaleString?.() || salary : 0} • Method: {method} • Salary Type: {salaryType}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -113,7 +176,7 @@ export default function PayrunDetail() {
                     label="Add earning" 
                     onClick={() =>
                      earningAdd.mutate({ 
-                      empId: emp.employee?._id || emp._id, 
+                      empId: getEmployeeId(emp), 
                       payload: { 
                         type: 'basic', 
                         amount: 0,
@@ -125,13 +188,13 @@ export default function PayrunDetail() {
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.earnings || []).map(ear => (
                     <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
-                      <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { type: e.target.value } })}>
+                      <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { type: e.target.value } })}>
                         {['basic','overtime','bonus','allowance','commission','other'].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
-                      <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
-                      <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
-                      <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: emp.employee._id, earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
-                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: emp.employee._id, earningId: ear._id })}>Delete</button>
+                      <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
+                      <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
+                      <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
+                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: getEmployeeId(emp), earningId: ear._id })}>Delete</button>
                     </div>
                   ))}
                 </div>
@@ -144,7 +207,7 @@ export default function PayrunDetail() {
                   <AddLineItemButton 
                     label="Add deduction" 
                     onClick={() => deductionAdd.mutate({ 
-                      empId: emp.employee?._id || emp._id, 
+                      empId: getEmployeeId(emp), 
                       payload: { 
                         type: 'tax', 
                         amount: 0,
@@ -156,11 +219,11 @@ export default function PayrunDetail() {
                 <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   {(emp.deductions || []).map(d => (
                     <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
-                      <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: emp.employee._id, deductionId: d._id, payload: { type: e.target.value } })}>
+                      <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { type: e.target.value } })}>
                         {['tax','uif','sdl','pension','medical','loan','other'].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
-                      <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: emp.employee._id, deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
-                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: emp.employee._id, deductionId: d._id })}>Delete</button>
+                      <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
+                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: getEmployeeId(emp), deductionId: d._id })}>Delete</button>
                     </div>
                   ))}
                 </div>

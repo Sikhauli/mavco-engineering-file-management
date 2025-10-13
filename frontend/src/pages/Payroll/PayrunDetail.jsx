@@ -189,7 +189,7 @@ export default function PayrunDetail() {
                   {(emp.earnings || []).map(ear => (
                     <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
                       <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { type: e.target.value } })}>
-                        {['basic','overtime','bonus','allowance','commission','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                        {['basic','overtime','bonus','allowance','commission','stipend','other'].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                       <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
                       <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
@@ -220,7 +220,7 @@ export default function PayrunDetail() {
                   {(emp.deductions || []).map(d => (
                     <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
                       <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { type: e.target.value } })}>
-                        {['tax','uif','sdl','pension','medical','loan','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                        {['tax','uif','sdl','pension','medical','loan','leave','other'].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                       <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
                       <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: getEmployeeId(emp), deductionId: d._id })}>Delete</button>

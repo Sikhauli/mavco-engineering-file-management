@@ -7,6 +7,60 @@ const PayrollCalculator = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
 const AuditLog = require("../models/AuditLog");
 
+const EMP_POPULATE_SELECT = 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount personalDetails department';
+
+async function ensureEmployeesPopulated(payrun) {
+  if (!payrun) return payrun;
+  const needsFallback = Array.isArray(payrun.employees) && payrun.employees.some(e => !e?.employee || typeof e.employee === 'string' || e.employee?._id == null);
+  if (needsFallback) {
+    await payrun.populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT, model: 'User' });
+    await payrun.populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT, model: 'Learner' });
+  }
+  return payrun;
+}
+
+async function manualPopulateEmployees(payrun) {
+  if (!payrun || !Array.isArray(payrun.employees)) return payrun;
+
+  const userIds = [];
+  const learnerIds = [];
+  for (const emp of payrun.employees) {
+    const isPopulated = emp?.employee && typeof emp.employee === 'object' && emp.employee._id;
+    if (isPopulated) continue;
+    if (!emp?.employee) continue;
+    const idStr = emp.employee.toString();
+    if (emp.role === 'User') userIds.push(idStr);
+    else if (emp.role === 'Learner') learnerIds.push(idStr);
+    else {
+      // Unknown role: try both collections
+      userIds.push(idStr);
+      learnerIds.push(idStr);
+    }
+  }
+
+  if (userIds.length === 0 && learnerIds.length === 0) return payrun;
+
+  const [users, learners] = await Promise.all([
+    User.find({ _id: { $in: userIds } }).select(EMP_POPULATE_SELECT),
+    Learner.find({ _id: { $in: learnerIds } }).select(EMP_POPULATE_SELECT),
+  ]);
+  const userMap = new Map(users.map(u => [u._id.toString(), u]));
+  const learnerMap = new Map(learners.map(l => [l._id.toString(), l]));
+
+  for (const emp of payrun.employees) {
+    const isPopulated = emp?.employee && typeof emp.employee === 'object' && emp.employee._id;
+    if (isPopulated) continue;
+    const idStr = emp?.employee?.toString?.() || null;
+    if (!idStr) continue;
+    if (emp.role === 'User' && userMap.has(idStr)) {
+      emp.employee = userMap.get(idStr);
+    } else if (emp.role === 'Learner' && learnerMap.has(idStr)) {
+      emp.employee = learnerMap.get(idStr);
+    }
+  }
+  return payrun;
+}
+
 const getPayruns = async (req, res) => {
   try {
     const { page = 1, limit = 10, status, year, month } = req.query;
@@ -58,18 +112,19 @@ const getPayruns = async (req, res) => {
 
 const getPayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
       .populate('processedBy', 'profile firstName lastName')
       .populate('approvedBy', 'profile firstName lastName')
-      .populate({
-        path: 'employees.employee',
-        select: 'firstName lastName employeeNumber type employmentDetails personalDetails'
-      });
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
     }
+
+    // Ensure employees are populated even if refPath fails
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     res.json({ payrun });
   } catch (error) {
@@ -238,9 +293,12 @@ const createPayrun = async (req, res) => {
 
 const calculatePayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -311,9 +369,12 @@ const approvePayrun = async (req, res) => {
 
 const processPayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -525,9 +586,12 @@ const deleteEmployeeDeduction = async (req, res) => {
 // Generate Bank EFT file for bank payments
 const exportEFT = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['processed', 'paid', 'approved'].includes(payrun.status)) {
@@ -548,9 +612,12 @@ const exportEFT = async (req, res) => {
 // Generate batch CSV for bank uploads
 const exportBatchCSV = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
+    let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['processed', 'paid', 'approved'].includes(payrun.status)) {

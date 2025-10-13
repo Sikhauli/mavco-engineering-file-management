@@ -63,6 +63,8 @@ export default function PayrunDetail() {
 
   const payrun = data?.payrun || data; // interceptor returns data directly
 
+  console.log("data :", JSON.stringify(payrun))
+
   return (
     <div className="space-y-6 p-6 text-xs">
       <div className="flex items-center justify-between">

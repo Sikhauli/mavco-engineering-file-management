@@ -117,7 +117,7 @@ export default function PayrunDetail() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-base font-semibold text-green-800">{payrun.name}</h1>
-          <p className="text-[11px] text-gray-600">Status: {payrun.status}</p>
+          <p className="text-[11px] text-gray-600">Status: {payrun.status} {payrun.frequency && (<span className="ml-1 text-gray-400">• <span className="capitalize">{payrun.frequency}</span></span>)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Calculate</button>

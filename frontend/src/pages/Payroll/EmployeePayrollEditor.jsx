@@ -15,7 +15,6 @@ export default function EmployeePayrollEditor() {
 
   const { data, isLoading, error } = useQuery(['employee', id], () => EMPLOYEE_ENDPOINTS.getEmployee(id));
   const user = data?.user || data;
-
   const [form, setForm] = React.useState({
     salary: '',
     salaryType: 'monthly',
@@ -70,7 +69,7 @@ export default function EmployeePayrollEditor() {
           stipendAmount: Number(form.stipendAmount || 0),
         };
         await API.patch(`/users/${id}`, payload);
-        show('Saved');
+        show('Payroll details saved successfully!');
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -80,135 +79,232 @@ export default function EmployeePayrollEditor() {
     }
   );
 
-  if (isLoading) return <div className="p-4 text-xs">Loading...</div>;
-  if (error) return <div className="p-4 text-xs text-red-600">{error.message}</div>;
+  if (isLoading) return (
+    <div className="flex items-center justify-center p-8">
+      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div>
+      <span className="ml-2 text-xs text-gray-600">Loading payroll data...</span>
+    </div>
+  );
+  
+  if (error) return (
+    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+      <div className="text-xs text-red-700 font-medium">{error.message}</div>
+    </div>
+  );
 
   return (
-    <div className="p-4 space-y-4 text-xs">
+    <div className="p-6 space-y-6">
+      {/* Notification */}
       {notify && (
-        <div className={`rounded p-2 ${notify.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{notify.msg}</div>
-      )}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-base font-semibold text-green-800">Payroll Setup</h1>
-          <p className="text-[11px] text-gray-600">
-            {user?.firstName || user?.learnerName} {user?.lastName || user?.surname}
-          </p>
+        <div className={`rounded-lg border p-3 ${
+          notify.type === 'error' 
+            ? 'bg-red-50 border-red-200 text-red-700' 
+            : 'bg-green-50 border-green-200 text-green-700'
+        }`}>
+          <div className="text-xs font-medium">{notify.msg}</div>
         </div>
-        <button className="px-3 py-1.5 border rounded" onClick={() => navigate(-1)}>
-          Back
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center">
+          <div className="p-2 bg-green-50 rounded-lg">
+            <span className="text-xl">💰</span>
+          </div>
+          <div className="ml-3">
+            <h1 className="text-lg font-bold text-gray-900">Payroll Setup</h1>
+            <p className="text-xs text-gray-600 mt-1">
+              {user?.firstName || user?.learnerName} {user?.lastName || user?.surname}
+            </p>
+          </div>
+        </div>
+        <button 
+          onClick={() => navigate(-1)}
+          className="px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+        >
+          ← Back to List
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="bg-white border rounded p-3 space-y-2">
-          <div className="text-[11px] font-medium text-gray-700">Remuneration</div>
-          <label className="block">Salary</label>
-          <input
-            type="number"
-            className="border rounded px-2 py-1"
-            value={form.salary}
-            onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))}
-          />
-          <label className="block">Salary Type</label>
-          <select
-            className="border rounded px-2 py-1"
-            value={form.salaryType}
-            onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
-          >
-            <option value="monthly">Monthly</option>
-            <option value="hourly">Hourly</option>
-            <option value="daily">Daily</option>
-          </select>
-          <label className="block">Start Date</label>
-          <input
-            type="date"
-            className="border rounded px-2 py-1"
-            value={form.startDate}
-            onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-          />
-        </div>
-
-        <div className="bg-white border rounded p-3 space-y-2">
-          <div className="text-[11px] font-medium text-gray-700">Payment Method</div>
-          <select
-            className="border rounded px-2 py-1"
-            value={form.paymentMethod}
-            onChange={(e) => setForm((f) => ({ ...f, paymentMethod: e.target.value }))}
-          >
-            <option value="bank">Bank</option>
-            <option value="wallet">Wallet</option>
-            <option value="cash">Cash</option>
-          </select>
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              placeholder="Bank Name"
-              className="border rounded px-2 py-1"
-              value={form.bankName}
-              onChange={(e) => setForm((f) => ({ ...f, bankName: e.target.value }))}
-            />
-            <input
-              placeholder="Account Number"
-              className="border rounded px-2 py-1"
-              value={form.accountNumber}
-              onChange={(e) => setForm((f) => ({ ...f, accountNumber: e.target.value }))}
-            />
-            <input
-              placeholder="Branch Code"
-              className="border rounded px-2 py-1"
-              value={form.branchCode}
-              onChange={(e) => setForm((f) => ({ ...f, branchCode: e.target.value }))}
-            />
-            <input
-              placeholder="Account Type"
-              className="border rounded px-2 py-1"
-              value={form.accountType}
-              onChange={(e) => setForm((f) => ({ ...f, accountType: e.target.value }))}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Remuneration Card */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="flex items-center">
+            <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+            <h3 className="text-xs font-bold text-gray-700">Remuneration Details</h3>
+          </div>
+          
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Basic Salary</label>
+              <input
+                type="number"
+                className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                value={form.salary}
+                onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))}
+                placeholder="Enter amount"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Salary Type</label>
+              <select
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                value={form.salaryType}
+                onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
+              >
+                <option value="monthly">Monthly</option>
+                <option value="hourly">Hourly</option>
+                <option value="daily">Daily</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Employment Start Date</label>
+              <input
+                type="date"
+                className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                value={form.startDate}
+                onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
+              />
+            </div>
           </div>
         </div>
 
-        <div className="bg-white border rounded p-3 space-y-2">
-          <div className="text-[11px] font-medium text-gray-700">Tax Details</div>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.uifExempt}
-              onChange={(e) => setForm((f) => ({ ...f, uifExempt: e.target.checked }))}
-            />{' '}
-            UIF Exempt
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.sdlExempt}
-              onChange={(e) => setForm((f) => ({ ...f, sdlExempt: e.target.checked }))}
-            />{' '}
-            SDL Exempt
-          </label>
+        {/* Payment Method Card */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="flex items-center">
+            <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+            <h3 className="text-xs font-bold text-gray-700">Payment Method</h3>
+          </div>
+          
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Payment Type</label>
+              <select
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                value={form.paymentMethod}
+                onChange={(e) => setForm((f) => ({ ...f, paymentMethod: e.target.value }))}
+              >
+                <option value="bank">Bank Transfer</option>
+                <option value="wallet">Digital Wallet</option>
+                <option value="cash">Cash</option>
+              </select>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Bank Name</label>
+                <input
+                  placeholder="e.g., FNB"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  value={form.bankName}
+                  onChange={(e) => setForm((f) => ({ ...f, bankName: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Account Number</label>
+                <input
+                  placeholder="123456789"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  value={form.accountNumber}
+                  onChange={(e) => setForm((f) => ({ ...f, accountNumber: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Branch Code</label>
+                <input
+                  placeholder="250655"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  value={form.branchCode}
+                  onChange={(e) => setForm((f) => ({ ...f, branchCode: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Account Type</label>
+                <input
+                  placeholder="Savings/Current"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  value={form.accountType}
+                  onChange={(e) => setForm((f) => ({ ...f, accountType: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="bg-white border rounded p-3 space-y-2">
-          <div className="text-[11px] font-medium text-gray-700">Learner</div>
-          <label className="block">Stipend Amount</label>
-          <input
-            type="number"
-            className="border rounded px-2 py-1"
-            value={form.stipendAmount}
-            onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
-          />
+        {/* Tax Details Card */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="flex items-center">
+            <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
+            <h3 className="text-xs font-bold text-gray-700">Tax & Compliance</h3>
+          </div>
+          
+          <div className="space-y-3">
+            <label className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                checked={form.uifExempt}
+                onChange={(e) => setForm((f) => ({ ...f, uifExempt: e.target.checked }))}
+              />
+              <div>
+                <div className="text-xs font-medium text-gray-900">UIF Exempt</div>
+                <div className="text-[11px] text-gray-500">Employee is exempt from UIF contributions</div>
+              </div>
+            </label>
+            
+            <label className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                checked={form.sdlExempt}
+                onChange={(e) => setForm((f) => ({ ...f, sdlExempt: e.target.checked }))}
+              />
+              <div>
+                <div className="text-xs font-medium text-gray-900">SDL Exempt</div>
+                <div className="text-[11px] text-gray-500">Employee is exempt from SDL contributions</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Learner Stipend Card */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="flex items-center">
+            <div className="w-2 h-2 bg-orange-500 rounded-full mr-2"></div>
+            <h3 className="text-xs font-bold text-gray-700">Learner Stipend</h3>
+          </div>
+          
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Monthly Stipend Amount</label>
+            <input
+              type="number"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+              value={form.stipendAmount}
+              onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
+              placeholder="Enter stipend amount"
+            />
+            <div className="text-[11px] text-gray-500 mt-1">
+              For learners and interns only
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-2">
+      {/* Action Buttons */}
+      <div className="flex gap-3 pt-4 border-t border-gray-200">
         <button
-          className="px-3 py-1.5 bg-green-600 text-white rounded"
+          className="px-6 py-3 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50"
           onClick={() => save.mutate()}
           disabled={save.isLoading}
         >
-          Save
+          {save.isLoading ? 'Saving...' : '💾 Save Payroll Details'}
         </button>
-        <button className="px-3 py-1.5 border rounded" onClick={() => navigate(-1)}>
+        <button 
+          className="px-6 py-3 border border-gray-300 rounded-lg text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+          onClick={() => navigate(-1)}
+        >
           Cancel
         </button>
       </div>

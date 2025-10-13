@@ -107,8 +107,8 @@ const StudentExamInterface = () => {
     try {
       dispatch(showLoading());
       const response = await API.get(`${EXAM_ENDPOINTS.get}${id}`);
-      setExamDetails(response.data);
-      setQuestions(response.data.questions);
+      setExamDetails(response);
+      setQuestions(response.questions);
       const userResult = response.data.results?.find(result => result.student === currentUser._id);
       const status = userResult?.status
       if(status === 'completed'){

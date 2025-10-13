@@ -116,7 +116,11 @@ const getPayrun = async (req, res) => {
       .populate('company')
       .populate('processedBy', 'profile firstName lastName')
       .populate('approvedBy', 'profile firstName lastName')
-      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+      .populate({
+        path: 'employees.employee',
+        select: 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount role'
+        // select: 'firstName lastName employeeNumber type employmentDetails personalDetails'
+      });
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });

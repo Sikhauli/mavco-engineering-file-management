@@ -190,6 +190,8 @@ class PayrollCalculator {
   async calculatePayrun(payrun) {
     let totalGross = 0;
     let totalDeductions = 0;
+    let totalEmployer = 0;
+    let totalEmployerRelief = 0;
 
     for (const empPayroll of payrun.employees) {
       const employee = empPayroll.employee;
@@ -258,12 +260,16 @@ class PayrollCalculator {
 
       totalGross += grossMonthly;
       totalDeductions += deductions;
+      totalEmployer += employerContributions;
+      totalEmployerRelief += Number(etiApplied.toFixed(2));
     }
 
     payrun.totals = {
       totalGross: Number(totalGross.toFixed(2)),
       totalDeductions: Number(totalDeductions.toFixed(2)),
       totalNet: Number((totalGross - totalDeductions).toFixed(2)),
+      totalEmployer: Number(totalEmployer.toFixed(2)),
+      totalEmployerRelief: Number(totalEmployerRelief.toFixed(2)),
       employeeCount: payrun.employees.length,
       currency: this.currency,
     };

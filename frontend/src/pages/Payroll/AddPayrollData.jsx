@@ -2,30 +2,41 @@ import React, { useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
 const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
-  const initialFromEmployee = (emp) => ({
-    basicSalary: (emp?.type === 'LEARNER' ? emp?.stipendAmount : emp?.salary?.baseSalary) || '',
-    salaryType:  (emp?.type === 'LEARNER' ? emp?.stipendType : emp?.employmentDetails?.salaryType) || 'monthly',
-    paymentMethod: emp?.employmentDetails?.paymentMethod || 'bank',
-    housingAllowance: '',
-    transportAllowance: '',
-    mealAllowance: '',
-    otherAllowance: '',
-    
-    // Deductions
-    taxDeduction: '',
-    uifDeduction: '',
-    sdlDeduction: '',
-    pensionDeduction: '',
-    otherDeduction: '',
-    bankName: emp?.bankingDetails?.bankName || '',
-    accountNumber: emp?.bankingDetails?.bankAccountNumber || '',
-    branchCode: emp?.bankingDetails?.branchCode || '',
-    accountType: emp?.bankingDetails?.accountType || 'savings',
-    taxNumber: emp?.taxInformation?.taxNumber || '',
-    taxStatus: emp?.taxInformation?.taxFilingStatus || '',
-    uifExempt: emp?.taxDetails?.uifExempt || false,
-    sdlExempt: emp?.taxDetails?.sdlExempt || false,
-  });
+  const initialFromEmployee = (emp) => {
+    const isLearner = (emp?.type || '').toUpperCase() === 'LEARNER';
+    const employment = emp?.employmentDetails || {};
+    const bank = employment?.bankDetails || emp?.bankingDetails || {};
+    const tax = emp?.taxDetails || emp?.taxInformation || {};
+
+    return {
+      basicSalary: (isLearner ? emp?.stipendAmount : employment?.salary) || '',
+      salaryType:  (isLearner ? emp?.stipendType : employment?.salaryType) || 'monthly',
+      paymentMethod: employment?.paymentMethod || 'bank',
+      housingAllowance: '',
+      transportAllowance: '',
+      mealAllowance: '',
+      otherAllowance: '',
+
+      // Deductions
+      taxDeduction: '',
+      uifDeduction: '',
+      sdlDeduction: '',
+      pensionDeduction: '',
+      otherDeduction: '',
+
+      // Bank details
+      bankName: bank?.bankName || '',
+      accountNumber: bank?.accountNumber || bank?.bankAccountNumber || '',
+      branchCode: bank?.branchCode || '',
+      accountType: bank?.accountType || 'savings',
+
+      // Tax info
+      taxNumber: tax?.taxNumber || '',
+      taxStatus: tax?.taxFilingStatus || tax?.taxStatus || '',
+      uifExempt: Boolean(tax?.uifExempt) || false,
+      sdlExempt: Boolean(tax?.sdlExempt) || false,
+    };
+  };
 
   const [formData, setFormData] = useState(() => initialFromEmployee(employee));
 

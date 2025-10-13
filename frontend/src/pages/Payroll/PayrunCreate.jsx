@@ -10,11 +10,12 @@ export default function PayrunCreate() {
     name: '',
     payPeriod: { startDate: '', endDate: '', payDate: '' },
     employeeIds: [],
+    frequency: 'monthly', // monthly | weekly | biweekly
   });
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
   const [groups, setGroups] = useState([
-    { id: crypto.randomUUID(), name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }
+    { id: crypto.randomUUID(), name: '', frequency: 'monthly', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }
   ]);
   const [notification, setNotification] = useState(null);
   const [unavailableIds, setUnavailableIds] = useState(new Set());
@@ -66,10 +67,10 @@ export default function PayrunCreate() {
     // Multi-payrun grouping: create one payrun per group
     const payloads = groups
       .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.payPeriod.payDate && g.selected.length)
-      .map(g => ({ name: g.name, payPeriod: g.payPeriod, employeeIds: g.selected.map(e => e._id) }));
+      .map(g => ({ name: g.name, frequency: g.frequency, payPeriod: g.payPeriod, employeeIds: g.selected.map(e => e._id) }));
     if (payloads.length === 0) {
       // fallback to single form
-      payloads.push({ name: form.name, payPeriod: form.payPeriod, employeeIds: selectedEmployees.map(e => e._id) });
+      payloads.push({ name: form.name, frequency: form.frequency, payPeriod: form.payPeriod, employeeIds: selectedEmployees.map(e => e._id) });
     }
     const results = [];
     for (const p of payloads) {
@@ -100,6 +101,35 @@ export default function PayrunCreate() {
     e.preventDefault();
     create.mutate();
   };
+
+  // Auto-calc end/pay dates when start date or frequency changes
+  React.useEffect(() => {
+    const { startDate } = form.payPeriod || {};
+    if (!startDate) return;
+    const start = new Date(startDate);
+    if (isNaN(start.getTime())) return;
+
+    const next = new Date(start);
+    if (form.frequency === 'weekly') {
+      next.setDate(start.getDate() + 6); // 7-day range
+    } else if (form.frequency === 'biweekly') {
+      next.setDate(start.getDate() + 13); // 14-day range
+    } else {
+      // monthly default: endDate = same month last day if empty
+      next.setMonth(start.getMonth() + 1);
+      next.setDate(0); // last day of previous month
+    }
+
+    const toISO = (d) => d.toISOString().slice(0, 10);
+    setForm((prev) => ({
+      ...prev,
+      payPeriod: {
+        ...prev.payPeriod,
+        endDate: prev.payPeriod.endDate || toISO(next),
+        payDate: prev.payPeriod.payDate || toISO(next),
+      },
+    }));
+  }, [form.payPeriod?.startDate, form.frequency]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 text-xs">
@@ -144,6 +174,22 @@ export default function PayrunCreate() {
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-gray-900 text-xs"
                   placeholder="Enter payrun name"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-2">Frequency</label>
+                <select
+                  value={form.frequency}
+                  onChange={(e) => {
+                    const freq = e.target.value;
+                    setForm((prev) => ({ ...prev, frequency: freq }));
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Every Two Weeks</option>
+                </select>
+                <p className="text-[10px] text-gray-500 mt-1">Used for date helpers and reporting; you can still override dates below.</p>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -195,7 +241,7 @@ export default function PayrunCreate() {
                   onClick={() => {
                     if (btn.id === 'all') setSelectedEmployees(allEmployees);
                     else if (btn.id === 'none') setSelectedEmployees([]);
-                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType || e?.stipendType === 'monthly'));
+                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => (e.employmentDetails?.salaryType || e?.stipendType) === 'monthly'));
                     else if (btn.id === 'weeklyWed') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly'));
                   }}
                 >
@@ -295,7 +341,7 @@ export default function PayrunCreate() {
               <button 
                 type="button" 
                 className="px-3 py-1.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg font-medium hover:from-purple-600 hover:to-purple-700 transition-all text-xs"
-                onClick={() => setGroups(prev => [...prev, { name: '', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}
+                onClick={() => setGroups(prev => [...prev, { id: crypto.randomUUID(), name: '', frequency: 'monthly', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}
               >
                 + Add Group
               </button>
@@ -318,6 +364,18 @@ export default function PayrunCreate() {
                     >
                       Remove
                     </button>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Frequency</label>
+                    <select
+                      className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                      value={g.frequency}
+                      onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, frequency: e.target.value } : x))}
+                    >
+                      <option value="monthly">Monthly</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="biweekly">Every Two Weeks</option>
+                    </select>
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const earningSchema = new mongoose.Schema({
   type: {
     type: String,
-    enum: ['basic', 'overtime', 'bonus', 'allowance', 'commission', 'other'],
+    enum: ['basic', 'overtime', 'bonus', 'allowance', 'commission', 'stipend', 'other'],
     required: true
   },
   amount: {
@@ -19,7 +19,7 @@ const earningSchema = new mongoose.Schema({
 const deductionSchema = new mongoose.Schema({
   type: {
     type: String,
-    enum: ['tax', 'uif', 'sdl', 'pension', 'medical', 'loan', 'other'],
+    enum: ['tax', 'uif', 'sdl', 'pension', 'medical', 'loan', 'leave', 'other'],
     required: true
   },
   amount: {
@@ -147,13 +147,26 @@ const payrunSchema = new mongoose.Schema({
 
 // Calculate totals before saving
 payrunSchema.pre('save', function(next) {
-  if (this.employees && this.employees.length > 0) {
-    this.totals.totalGross = this.employees.reduce((sum, emp) => sum + (emp.totals.gross || 0), 0);
-    this.totals.totalDeductions = this.employees.reduce((sum, emp) => sum + (emp.totals.deductions || 0), 0);
-    this.totals.totalNet = this.employees.reduce((sum, emp) => sum + (emp.totals.net || 0), 0);
-    this.totals.totalEmployer = this.employees.reduce((sum, emp) => sum + (emp.totals.employerContributions || 0), 0);
-    this.totals.totalEmployerRelief = this.employees.reduce((sum, emp) => sum + (emp.totals.employerRelief || 0), 0);
-    this.totals.employeeCount = this.employees.length;
+  try {
+    if (Array.isArray(this.employees) && this.employees.length > 0) {
+      const sums = this.employees.reduce((acc, emp) => {
+        acc.gross += Number(emp?.totals?.gross || 0);
+        acc.deductions += Number(emp?.totals?.deductions || 0);
+        acc.net += Number(emp?.totals?.net || 0);
+        acc.employer += Number(emp?.totals?.employerContributions || 0);
+        acc.relief += Number(emp?.totals?.employerRelief || 0);
+        return acc;
+      }, { gross: 0, deductions: 0, net: 0, employer: 0, relief: 0 });
+
+      this.totals.totalGross = Number(sums.gross.toFixed(2));
+      this.totals.totalDeductions = Number(sums.deductions.toFixed(2));
+      this.totals.totalNet = Number(sums.net.toFixed(2));
+      this.totals.totalEmployer = Number(sums.employer.toFixed(2));
+      this.totals.totalEmployerRelief = Number(sums.relief.toFixed(2));
+      this.totals.employeeCount = this.employees.length;
+    }
+  } catch (e) {
+    // swallow and continue; controller/service will set totals as well
   }
   next();
 });

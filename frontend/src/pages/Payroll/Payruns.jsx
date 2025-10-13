@@ -253,6 +253,9 @@ const Payruns = () => {
                         <div className="text-xs font-medium text-gray-900">{payrun.name}</div>
                         <div className="text-[10px] text-gray-500">
                           {format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy')} - {format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy')}
+                          {payrun.frequency && (
+                            <><span className="mx-1">•</span><span className="capitalize">{payrun.frequency}</span></>
+                          )}
                         </div>
                         <div className="text-[10px] text-green-700 mt-1">ETI Relief: R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
                         <div className="text-xs text-gray-400 mt-1">{payrun.totals.employeeCount || 0} employees</div>

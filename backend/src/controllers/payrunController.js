@@ -63,7 +63,8 @@ const getPayrun = async (req, res) => {
       .populate('approvedBy', 'profile firstName lastName')
       .populate({
         path: 'employees.employee',
-        select: 'firstName lastName employeeNumber type employmentDetails personalDetails'
+        select: 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount role'
+        // select: 'firstName lastName employeeNumber type employmentDetails personalDetails'
       });
 
     if (!payrun) {

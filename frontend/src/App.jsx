@@ -125,11 +125,6 @@ const router = createBrowserRouter([
         path: "folder/:id",
         element: <Folder />,
       },
-      // {
-      //   path: "payroll",
-      //   element: <Payroll />,
-      // },
-
       {
         path: "payroll",
         children: [
@@ -142,15 +137,11 @@ const router = createBrowserRouter([
           { path: "payruns/:id", element: <PayrunDetail /> },
           { path: "portal", element: <EmployeePortal /> },
           { path: "attendance-admin", element: <AttendanceAdmin /> },
-        //   { path: "pay-runs", element: <PayRuns /> },
-        //   { path: "payruns/create", element: <PayrunsCreate /> },
-        //   { path: "payruns/:id"", element: <Payrun" /> },
           { path: "filing", element: <Filing /> },
           { path: "reports", element: <Reports /> },
           { path: "settings", element: <SettingsPage /> },
         ],
       },
-
       {
         path: "profile",
         element: <Profile />,

@@ -107,26 +107,51 @@ export default function EmployeePayrollEditor() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center">
-          <div className="p-2 bg-green-50 rounded-lg">
-            <span className="text-xl">💰</span>
-          </div>
-          <div className="ml-3">
-            <h1 className="text-lg font-bold text-gray-900">Payroll Setup</h1>
-            <p className="text-xs text-gray-600 mt-1">
-              {user?.firstName || user?.learnerName} {user?.lastName || user?.surname}
-            </p>
+        <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-6 text-white shadow-2xl w-full">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/30 shadow-lg">
+                <span className="text-2xl">{user?.salary ? "💼" : "🎓"}</span>
+              </div>
+              <div>
+                <div className='flex gap-2'>
+                  <h3 className="text-2xl font-black uppercase tracking-tight">
+                    {user?.firstName || user?.learnerName} {user?.lastName || user?.surname}
+                  </h3>
+                  <div className={`px-2 py-2 rounded-full text-xs font-black lowercase ${
+                    user?.status === 'ACTIVE' 
+                      ? 'bg-indigo-500 text-white shadow-lg' 
+                      : 'bg-red-400 text-white shadow-lg'
+                  }`}>
+                    {user?.status || ''}
+                  </div>
+                </div> 
+        
+                <div className="flex items-center space-x-3 mt-2">
+                  <span className={`inline-flex items-center px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider shadow-lg ${
+                    user?.salary 
+                      ? 'bg-white text-green-600' 
+                      : 'bg-orange-500 text-white'
+                  }`}>
+                    {user?.salary ? "🚀 EMPLOYEE" : "📚 LEARNER"}
+                  </span>
+                  <span className="text-white/80 text-xs font-medium bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm">
+                    Payroll Configuration
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button 
+              onClick={() => navigate(-1)}
+              className="px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+            >
+              ← Back to List
+            </button>
           </div>
         </div>
-        <button 
-          onClick={() => navigate(-1)}
-          className="px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors"
-        >
-          ← Back to List
-        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         {/* Remuneration Card */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
           <div className="flex items-center">
@@ -149,7 +174,7 @@ export default function EmployeePayrollEditor() {
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Salary Type</label>
               <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                 value={form.salaryType}
                 onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
               >
@@ -182,7 +207,7 @@ export default function EmployeePayrollEditor() {
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Payment Type</label>
               <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                 value={form.paymentMethod}
                 onChange={(e) => setForm((f) => ({ ...f, paymentMethod: e.target.value }))}
               >
@@ -234,7 +259,7 @@ export default function EmployeePayrollEditor() {
         </div>
 
         {/* Tax Details Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4 text-xs">
           <div className="flex items-center">
             <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
             <h3 className="text-xs font-bold text-gray-700">Tax & Compliance</h3>
@@ -270,7 +295,7 @@ export default function EmployeePayrollEditor() {
         </div>
 
         {/* Learner Stipend Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4 text-xs">
           <div className="flex items-center">
             <div className="w-2 h-2 bg-orange-500 rounded-full mr-2"></div>
             <h3 className="text-xs font-bold text-gray-700">Learner Stipend</h3>
@@ -280,7 +305,7 @@ export default function EmployeePayrollEditor() {
             <label className="block text-xs font-medium text-gray-700 mb-1">Monthly Stipend Amount</label>
             <input
               type="number"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+              className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all text-xs"
               value={form.stipendAmount}
               onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
               placeholder="Enter stipend amount"
@@ -293,7 +318,7 @@ export default function EmployeePayrollEditor() {
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-3 pt-4 border-t border-gray-200">
+      <div className="flex gap-3 pt-4 border-t border-gray-200 text-xs">
         <button
           className="px-6 py-3 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50"
           onClick={() => save.mutate()}

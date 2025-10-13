@@ -141,7 +141,6 @@ export default function SignIn() {
     dispatch(showLoading());
     API.post(AUTH_ENDPOINTS.login, userData)
       .then((response) => {
-        console.log("response :", response)
         dispatch(setUser(response));
         handleRoutes(response)
       })

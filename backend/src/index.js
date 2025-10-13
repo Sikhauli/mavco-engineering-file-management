@@ -99,8 +99,6 @@ app.use("/api/folder", folderRoute);
 app.use("/api/upload", uploadRoute);
 app.use("/api/learner", learnersRoute);
 app.use("/api/checkin", checkInRoute);
-// app.use("/api/payroll", payrollRoute);
-// app.use("/api/leave", leaveRoute);
 app.use("/api/exam", examRoute);
 
 

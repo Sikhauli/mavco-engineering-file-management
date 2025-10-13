@@ -97,9 +97,10 @@ const PayrollEmployees = () => {
 
   const getSalary = (employee) => {
     if (employee.type === 'LEARNER') {
-      return employee.stipendAmount ? `R${employee.stipendAmount.toLocaleString()}` : 'Not set';
+      return employee.stipendAmount ? `R${Number(employee.stipendAmount).toLocaleString()}` : 'Not set';
     }
-    return employee.salary?.baseSalary ? `R${employee.salary?.baseSalary.toLocaleString()}` : 'Not set';
+    const salary = employee.employmentDetails?.salary ?? employee.salary?.baseSalary;
+    return typeof salary === 'number' ? `R${salary.toLocaleString()}` : 'Not set';
   };
 
   const getDepartment = (employee) => {

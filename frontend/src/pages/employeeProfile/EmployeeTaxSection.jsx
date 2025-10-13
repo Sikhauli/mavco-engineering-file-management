@@ -33,11 +33,12 @@ import { TbTaxPound } from "react-icons/tb";
 const EmployeeTaxSection = ({ employee, open }) => {
   const taxInfo = employee?.taxInformation || {};
   const currentYear = new Date().getFullYear();
+  const salaryBase = (employee?.employmentDetails?.salary ?? employee?.salary?.baseSalary ?? employee?.stipendAmount ?? 0);
   const taxHistory = [
     {
       year: currentYear,
       status: 'Pending',
-      amount: (employee?.salary?.baseSalary * (taxInfo.taxRate || 0) / 100) || 0
+      amount: (salaryBase * (taxInfo.taxRate || 0) / 100) || 0
     },
     {
       year: currentYear - 1,

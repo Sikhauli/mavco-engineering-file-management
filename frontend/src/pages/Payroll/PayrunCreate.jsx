@@ -195,7 +195,7 @@ export default function PayrunCreate() {
                   onClick={() => {
                     if (btn.id === 'all') setSelectedEmployees(allEmployees);
                     else if (btn.id === 'none') setSelectedEmployees([]);
-                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType || e?.stipendType === 'monthly'));
+                    else if (btn.id === 'monthly31') setSelectedEmployees(allEmployees.filter(e => (e.employmentDetails?.salaryType || e?.stipendType) === 'monthly'));
                     else if (btn.id === 'weeklyWed') setSelectedEmployees(allEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly'));
                   }}
                 >

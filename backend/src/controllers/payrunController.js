@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Payrun = require("../models/Payrun");
 const User = require("../models/user");
 const Learner = require("../models/learner");
@@ -80,6 +81,20 @@ const createPayrun = async (req, res) => {
   try {
     const { name, payPeriod, employeeIds } = req.body;
 
+    // Validate input
+    if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
+      return res.status(400).json({ message: 'employeeIds must be a non-empty array' });
+    }
+
+    if (!name || !payPeriod?.startDate || !payPeriod?.endDate || !payPeriod?.payDate) {
+      return res.status(400).json({ message: 'name and complete payPeriod (startDate, endDate, payDate) are required' });
+    }
+
+    // Fast-fail if DB is not connected to avoid long timeouts
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ message: 'Database unavailable. Please try again shortly.' });
+    }
+
     // Load active Users and Learners
     const [activeUsers, activeLearners] = await Promise.all([
       User.find({ 
@@ -160,9 +175,23 @@ const createPayrun = async (req, res) => {
         });
       });
 
-      const conflictingEmployees = employees
-        .filter(e => conflictingEmployeeIds.has(e._id.toString()))
-        .map(e => ({ id: e._id, firstName: e.firstName || e.personalDetails?.firstName, lastName: e.lastName || e.personalDetails?.lastName }));
+      // Build conflicting employees list from populated docs to avoid undefined references
+      const seen = new Set();
+      const conflictingEmployees = [];
+      conflicting.forEach(pr => {
+        (pr.employees || []).forEach(emp => {
+          const e = emp.employee;
+          const idStr = e?._id?.toString();
+          if (idStr && conflictingEmployeeIds.has(idStr) && !seen.has(idStr)) {
+            seen.add(idStr);
+            conflictingEmployees.push({
+              id: e._id,
+              firstName: e.firstName || e.personalDetails?.firstName || e.learnerName || '',
+              lastName: e.lastName || e.personalDetails?.lastName || e.surname || ''
+            });
+          }
+        });
+      });
 
       return res.status(409).json({
         message: 'Some employees are already assigned to another payrun in the selected period',
@@ -171,6 +200,7 @@ const createPayrun = async (req, res) => {
     }
 
     const payrun = new Payrun({
+      company: req.user.company,
       name,
       payPeriod,
       employees: matchedEmployees,
@@ -193,6 +223,15 @@ const createPayrun = async (req, res) => {
 
   } catch (error) {
     console.error("Payrun creation error:", error);
+    const isDbSelectionError =
+      error?.name === 'MongoServerSelectionError' ||
+      /server selection/i.test(error?.message || '') ||
+      /connection .* closed/i.test(error?.message || '');
+
+    if (isDbSelectionError) {
+      return res.status(503).json({ message: 'Database is currently unreachable. Please try again later.' });
+    }
+
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

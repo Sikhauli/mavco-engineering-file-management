@@ -89,13 +89,22 @@ const getPayruns = async (req, res) => {
       };
     }
 
-    const payruns = await Payrun.find(query)
+    let payruns = await Payrun.find(query)
       .populate('processedBy', 'profile firstName lastName')
       .populate('approvedBy', 'profile firstName lastName')
-      .populate('employees.employee', 'personalDetails firstName lastName employeeId')
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT })
       .sort({ createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit);
+
+    // Fallback populate for any unresolved refs (mixed User/Learner)
+    payruns = await Promise.all(
+      payruns.map(async (pr) => {
+        await ensureEmployeesPopulated(pr);
+        await manualPopulateEmployees(pr);
+        return pr;
+      })
+    );
 
     const total = await Payrun.countDocuments(query);
 
@@ -118,8 +127,7 @@ const getPayrun = async (req, res) => {
       .populate('approvedBy', 'profile firstName lastName')
       .populate({
         path: 'employees.employee',
-        select: 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount role'
-        // select: 'firstName lastName employeeNumber type employmentDetails personalDetails'
+        select: EMP_POPULATE_SELECT
       });
 
     if (!payrun) {
@@ -183,7 +191,8 @@ const createPayrun = async (req, res) => {
             gross: 0,
             deductions: 0,
             net: 0,
-            employerContributions: 0
+            employerContributions: 0,
+            employerRelief: 0
           }
         });
       } else if (learnerMap.has(idStr)) {
@@ -196,7 +205,8 @@ const createPayrun = async (req, res) => {
             gross: 0,
             deductions: 0,
             net: 0,
-            employerContributions: 0
+            employerContributions: 0,
+            employerRelief: 0
           }
         });
       }
@@ -314,7 +324,7 @@ const calculatePayrun = async (req, res) => {
     await calculatedPayrun.save();
 
     const populatedPayrun = await Payrun.findById(calculatedPayrun._id)
-      .populate('employees.employee', 'personalDetails firstName lastName employeeId');
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
 
     res.json({ 
       message: 'Payrun calculated successfully', 
@@ -327,7 +337,7 @@ const calculatePayrun = async (req, res) => {
 
 const submitForApproval = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id);
+    let payrun = await Payrun.findById(req.params.id);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -341,7 +351,13 @@ const submitForApproval = async (req, res) => {
     await payrun.save();
 
     await AuditLog.create({ action: 'payrun_submitted', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
-    res.json({ message: 'Payrun submitted for approval successfully', payrun });
+
+    // Return fully populated payrun for UI convenience
+    const populated = await Payrun.findById(payrun._id)
+      .populate('processedBy', 'profile firstName lastName')
+      .populate('approvedBy', 'profile firstName lastName')
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+    res.json({ message: 'Payrun submitted for approval successfully', payrun: populated });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -349,7 +365,9 @@ const submitForApproval = async (req, res) => {
 
 const approvePayrun = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id);
+    let payrun = await Payrun.findById(req.params.id)
+      .populate('company')
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
@@ -359,13 +377,26 @@ const approvePayrun = async (req, res) => {
       return res.status(400).json({ message: 'Payrun is not pending approval' });
     }
 
-    payrun.status = 'approved';
-    payrun.approvedBy = req.user._id;
-    payrun.approvedAt = new Date();
-    await payrun.save();
+    // Ensure employees populated and run calculations before approval
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
 
-    await AuditLog.create({ action: 'payrun_approved', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
-    res.json({ message: 'Payrun approved successfully', payrun });
+    const calculator = new PayrollCalculator();
+    const calculated = await calculator.calculatePayrun(payrun);
+
+    calculated.status = 'approved';
+    calculated.approvedBy = req.user._id;
+    calculated.approvedAt = new Date();
+    await calculated.save();
+
+    await AuditLog.create({ action: 'payrun_approved', user: req.user._id, company: req.user.company, details: { payrunId: calculated._id } });
+
+    // Return fully populated payrun for UI convenience
+    const populated = await Payrun.findById(calculated._id)
+      .populate('processedBy', 'profile firstName lastName')
+      .populate('approvedBy', 'profile firstName lastName')
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+    res.json({ message: 'Payrun approved successfully', payrun: populated });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -393,6 +424,7 @@ const processPayrun = async (req, res) => {
       const payslip = new Payslip({
         payrun: payrun._id,
         employee: empPayroll.employee._id,
+        company: payrun.company,
         period: payrun.payPeriod,
         earnings: empPayroll.earnings,
         deductions: empPayroll.deductions,
@@ -660,14 +692,20 @@ const disburseWallets = async (req, res) => {
 // Mark payrun as paid (after bank confirmation)
 const markPaid = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id);
+    let payrun = await Payrun.findById(req.params.id);
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (payrun.status !== 'processed') return res.status(400).json({ message: 'Payrun must be processed' });
 
     payrun.status = 'paid';
     await payrun.save();
     await AuditLog.create({ action: 'payrun_paid', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
-    return res.json({ message: 'Payrun marked as paid', payrun });
+
+    // Return fully populated payrun for UI convenience
+    const populated = await Payrun.findById(payrun._id)
+      .populate('processedBy', 'profile firstName lastName')
+      .populate('approvedBy', 'profile firstName lastName')
+      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+    return res.json({ message: 'Payrun marked as paid', payrun: populated });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

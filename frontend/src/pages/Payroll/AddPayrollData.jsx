@@ -52,17 +52,42 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
-    const payrollData = {
-      ...formData,
-      employeeId: employee._id,
-      employeeType: employee.type,
-      effectiveDate: new Date().toISOString()
-    };
+    try {
+      const payrollData = {
+        ...formData,
+        employeeId: employee._id,
+        employeeType: employee.type,
+        effectiveDate: new Date().toISOString()
+      };
 
-    onSave(payrollData);
+      // Call the PATCH endpoint to update payroll data
+      const endpoint = employee.type === 'LEARNER' 
+        ? `/learners/${employee._id}/payroll-data`
+        : `/users/${employee._id}/payroll-data`;
+      
+      const response = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(payrollData)
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        onSave(result);
+      } else {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to save payroll data');
+      }
+    } catch (error) {
+      console.error('Error saving payroll data:', error);
+      // You might want to show an error notification here
+    }
   };
 
   const getEmployeeName = (emp) => {

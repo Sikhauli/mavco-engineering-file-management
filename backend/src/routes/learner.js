@@ -6,6 +6,7 @@ const {
     completeLearnerUpdate,
     getLearner,
     updateLearner,
+    updateLearnerPayrollData,
     deleteLearner,
     uploadLearners,
     exportLearners
@@ -67,6 +68,12 @@ const {
     "/:id",
     userAuthentication,
     updateLearner
+  );
+
+  router.patch(
+    "/:id/payroll-data",
+    userAuthentication,
+    updateLearnerPayrollData
   );
   
   router.delete("/:id",

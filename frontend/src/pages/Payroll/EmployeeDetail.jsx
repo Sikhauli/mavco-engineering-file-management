@@ -69,7 +69,7 @@ export default function EmployeeDetail() {
         </h1>
         <div className="flex gap-2">
           <button className="px-3 py-1.5 border rounded" onClick={() => setShowPayroll(true)}>Edit Payroll</button>
-          <Link className="px-3 py-1.5 bg-green-600 text-white rounded" to={`/payroll/employees/${id}/payroll`}>Open Payroll Editor</Link>
+          <Link className="px-3 py-1.5 bg-green-600 text-white rounded" to={`/payroll/employees/${id}/payroll?type=${employee?.type === 'LEARNER' ? 'learner' : 'employee'}`}>Open Payroll Editor</Link>
         </div>
       </div>
       <div className="bg-white rounded border p-4 space-y-1">

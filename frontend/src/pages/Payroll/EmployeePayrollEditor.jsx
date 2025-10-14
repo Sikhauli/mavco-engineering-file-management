@@ -1,11 +1,13 @@
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from 'react-query';
-import { API, EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';
+import { API, EMPLOYEE_ENDPOINTS, LEARNER_ENDPOINTS, getAxiosError } from '../../helpers/constants';
 
 export default function EmployeePayrollEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const type = searchParams.get('type') || 'employee'; // 'employee' or 'learner'
   const [notify, setNotify] = React.useState(null);
 
   const show = (msg, type = 'success') => {
@@ -13,8 +15,18 @@ export default function EmployeePayrollEditor() {
     setTimeout(() => setNotify(null), 4000);
   };
 
-  const { data, isLoading, error } = useQuery(['employee', id], () => EMPLOYEE_ENDPOINTS.getEmployee(id));
-  const user = data?.user || data;
+  // Use appropriate endpoint based on type
+  const { data, isLoading, error } = useQuery(
+    [type, id], 
+    () => {
+      if (type === 'learner') {
+        return API.get(`/learners/${id}`);
+      } else {
+        return EMPLOYEE_ENDPOINTS.getEmployee(id);
+      }
+    }
+  );
+  const user = data?.user || data?.learner || data;
   const [form, setForm] = React.useState({
     salary: '',
     salaryType: 'monthly',
@@ -31,28 +43,50 @@ export default function EmployeePayrollEditor() {
 
   React.useEffect(() => {
     if (!user) return;
-    setForm({
-      salary: user?.employmentDetails?.salary ?? '',
-      salaryType: user?.employmentDetails?.salaryType || 'monthly',
-      paymentMethod: user?.employmentDetails?.paymentMethod || 'bank',
-      bankName: user?.employmentDetails?.bankDetails?.bankName || '',
-      accountNumber: user?.employmentDetails?.bankDetails?.accountNumber || '',
-      branchCode: user?.employmentDetails?.bankDetails?.branchCode || '',
-      accountType: user?.employmentDetails?.bankDetails?.accountType || '',
-      uifExempt: user?.taxDetails?.uifExempt || false,
-      sdlExempt: user?.taxDetails?.sdlExempt || false,
-      stipendAmount: user?.stipendAmount || '',
-      startDate: user?.employmentDetails?.startDate ? new Date(user.employmentDetails.startDate).toISOString().slice(0, 10) : '',
-    });
-  }, [user]);
+    
+    if (type === 'learner') {
+      // For learners, use different field mapping
+      setForm({
+        salary: user?.stipendAmount ?? '',
+        salaryType: 'monthly', // Learners are typically monthly stipend
+        paymentMethod: user?.paymentMethod || 'bank',
+        bankName: user?.bankDetails?.bankName || '',
+        accountNumber: user?.bankDetails?.accountNumber || '',
+        branchCode: user?.bankDetails?.branchCode || '',
+        accountType: user?.bankDetails?.accountType || '',
+        uifExempt: user?.uifExempt || false,
+        sdlExempt: user?.sdlExempt || false,
+        stipendAmount: user?.stipendAmount || '',
+        startDate: user?.startDate ? new Date(user.startDate).toISOString().slice(0, 10) : '',
+      });
+    } else {
+      // For employees, use existing mapping
+      setForm({
+        salary: user?.employmentDetails?.salary ?? '',
+        salaryType: user?.employmentDetails?.salaryType || 'monthly',
+        paymentMethod: user?.employmentDetails?.paymentMethod || 'bank',
+        bankName: user?.employmentDetails?.bankDetails?.bankName || '',
+        accountNumber: user?.employmentDetails?.bankDetails?.accountNumber || '',
+        branchCode: user?.employmentDetails?.bankDetails?.branchCode || '',
+        accountType: user?.employmentDetails?.bankDetails?.accountType || '',
+        uifExempt: user?.taxDetails?.uifExempt || false,
+        sdlExempt: user?.taxDetails?.sdlExempt || false,
+        stipendAmount: user?.stipendAmount || '',
+        startDate: user?.employmentDetails?.startDate ? new Date(user.employmentDetails.startDate).toISOString().slice(0, 10) : '',
+      });
+    }
+  }, [user, type]);
 
   const save = useMutation(
     async () => {
       try {
-        const payload = {
-          employmentDetails: {
-            salary: Number(form.salary || 0),
-            salaryType: form.salaryType,
+        let payload;
+        let endpoint;
+        
+        if (type === 'learner') {
+          // For learners, use different payload structure
+          payload = {
+            stipendAmount: Number(form.stipendAmount || 0),
             paymentMethod: form.paymentMethod,
             bankDetails: {
               bankName: form.bankName,
@@ -60,15 +94,36 @@ export default function EmployeePayrollEditor() {
               branchCode: form.branchCode,
               accountType: form.accountType,
             },
-            startDate: form.startDate || undefined,
-          },
-          taxDetails: {
             uifExempt: Boolean(form.uifExempt),
             sdlExempt: Boolean(form.sdlExempt),
-          },
-          stipendAmount: Number(form.stipendAmount || 0),
-        };
-        await API.patch(`/users/${id}`, payload);
+            startDate: form.startDate || undefined,
+          };
+          endpoint = `/learners/${id}`;
+        } else {
+          // For employees, use existing payload structure
+          payload = {
+            employmentDetails: {
+              salary: Number(form.salary || 0),
+              salaryType: form.salaryType,
+              paymentMethod: form.paymentMethod,
+              bankDetails: {
+                bankName: form.bankName,
+                accountNumber: form.accountNumber,
+                branchCode: form.branchCode,
+                accountType: form.accountType,
+              },
+              startDate: form.startDate || undefined,
+            },
+            taxDetails: {
+              uifExempt: Boolean(form.uifExempt),
+              sdlExempt: Boolean(form.sdlExempt),
+            },
+            stipendAmount: Number(form.stipendAmount || 0),
+          };
+          endpoint = `/users/${id}`;
+        }
+        
+        await API.patch(endpoint, payload);
         show('Payroll details saved successfully!');
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -116,7 +171,7 @@ export default function EmployeePayrollEditor() {
               <div>
                 <div className='flex gap-2'>
                   <h3 className="text-2xl font-black uppercase tracking-tight">
-                    {user?.firstName || user?.learnerName} {user?.lastName || user?.surname}
+                    {type === 'learner' ? (user?.learnerName || '') : (user?.firstName || '')} {type === 'learner' ? (user?.surname || '') : (user?.lastName || '')}
                   </h3>
                   <div className={`px-2 py-2 rounded-full text-xs font-black lowercase ${
                     user?.status === 'ACTIVE' 
@@ -129,11 +184,11 @@ export default function EmployeePayrollEditor() {
         
                 <div className="flex items-center space-x-3 mt-2">
                   <span className={`inline-flex items-center px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider shadow-lg ${
-                    user?.salary 
-                      ? 'bg-white text-green-600' 
-                      : 'bg-orange-500 text-white'
+                    type === 'learner'
+                      ? 'bg-orange-500 text-white' 
+                      : (user?.salary ? 'bg-white text-green-600' : 'bg-orange-500 text-white')
                   }`}>
-                    {user?.salary ? "🚀 EMPLOYEE" : "📚 LEARNER"}
+                    {type === 'learner' ? "📚 LEARNER" : (user?.salary ? "🚀 EMPLOYEE" : "📚 LEARNER")}
                   </span>
                   <span className="text-white/80 text-xs font-medium bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm">
                     Payroll Configuration
@@ -160,32 +215,52 @@ export default function EmployeePayrollEditor() {
           </div>
           
           <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Basic Salary</label>
-              <input
-                type="number"
-                className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
-                value={form.salary}
-                onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))}
-                placeholder="Enter amount"
-              />
-            </div>
+            {type === 'learner' ? (
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Monthly Stipend Amount</label>
+                <input
+                  type="number"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  value={form.stipendAmount}
+                  onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
+                  placeholder="Enter stipend amount"
+                />
+                <div className="text-[11px] text-gray-500 mt-1">
+                  Monthly stipend for learners
+                </div>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Basic Salary</label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                    value={form.salary}
+                    onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))}
+                    placeholder="Enter amount"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Salary Type</label>
+                  <select
+                    className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                    value={form.salaryType}
+                    onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+              </>
+            )}
             
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Salary Type</label>
-              <select
-                className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
-                value={form.salaryType}
-                onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
-              >
-                <option value="monthly">Monthly</option>
-                <option value="hourly">Hourly</option>
-                <option value="daily">Daily</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Employment Start Date</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                {type === 'learner' ? 'Training Start Date' : 'Employment Start Date'}
+              </label>
               <input
                 type="date"
                 className="w-full px-3 py-2 text-gray-600 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
@@ -294,27 +369,29 @@ export default function EmployeePayrollEditor() {
           </div>
         </div>
 
-        {/* Learner Stipend Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4 text-xs">
-          <div className="flex items-center">
-            <div className="w-2 h-2 bg-orange-500 rounded-full mr-2"></div>
-            <h3 className="text-xs font-bold text-gray-700">Learner Stipend</h3>
-          </div>
-          
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Monthly Stipend Amount</label>
-            <input
-              type="number"
-              className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all text-xs"
-              value={form.stipendAmount}
-              onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
-              placeholder="Enter stipend amount"
-            />
-            <div className="text-[11px] text-gray-500 mt-1">
-              For learners and interns only
+        {/* Learner Stipend Card - Only show for employees */}
+        {type === 'employee' && (
+          <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4 text-xs">
+            <div className="flex items-center">
+              <div className="w-2 h-2 bg-orange-500 rounded-full mr-2"></div>
+              <h3 className="text-xs font-bold text-gray-700">Additional Stipend</h3>
+            </div>
+            
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Monthly Stipend Amount</label>
+              <input
+                type="number"
+                className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all text-xs"
+                value={form.stipendAmount}
+                onChange={(e) => setForm((f) => ({ ...f, stipendAmount: e.target.value }))}
+                placeholder="Enter stipend amount"
+              />
+              <div className="text-[11px] text-gray-500 mt-1">
+                Additional stipend for employees (optional)
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Action Buttons */}

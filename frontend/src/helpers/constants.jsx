@@ -76,26 +76,6 @@ export const CHECKIN_ENDPOINTS = {
   processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
 };
 
-// export const PAYROLL_ENDPOINTS = {
-//   get: "payroll/",
-//   getPayments: '/payroll/payments/',
-//   table: '/payroll/payroll-table/',
-//   settings: '/payroll/settings/',
-//   update_settings: '/payroll/update_settings',
-//   getPayslip: "/payroll/payslips/",
-
-// }
-
-// export const LEAVE_ENDPOINTS = {
-//   add: "/leave/add",                      
-//   getById: "/leave/:id",                  
-//   getMyLeaves: "/leave/my-leaves",        
-//   getPending: "/leave/pending",           
-//   approve: "/leave/:id/approve",         
-//   reject: "/leave/:id/reject",           
-//   delete: "/leave/:id",                 
-// };
-
 export const EXAM_ENDPOINTS = {
   get: "exam/",
   update: "/exam/",

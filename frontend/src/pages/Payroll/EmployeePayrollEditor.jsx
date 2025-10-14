@@ -20,7 +20,7 @@ export default function EmployeePayrollEditor() {
     [type, id], 
     () => {
       if (type === 'learner') {
-        return API.get(`/learners/${id}`);
+        return API.get(`${LEARNER_ENDPOINTS.get}${id}`)
       } else {
         return EMPLOYEE_ENDPOINTS.getEmployee(id);
       }

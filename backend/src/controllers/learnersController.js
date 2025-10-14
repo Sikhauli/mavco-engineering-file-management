@@ -13,16 +13,6 @@ const jwt = require('jsonwebtoken');
 
 require("dotenv").config();
 
-// async function getLearners(req, res) {
-//     try {
-//         const learners = await Learner.find().populate("editor");
-//         res.status(200).json(learners);
-//     } catch (error) {
-//         routeErrors(res, error);
-//     }
-// }
-
-
 const getLearners = async (req, res) => {
   const page = req.query.page ? Number(req.query.page) - 1 : 0;
   const keyword = req.query.keyword || "";

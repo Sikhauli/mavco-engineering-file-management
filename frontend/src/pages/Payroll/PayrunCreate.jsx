@@ -261,11 +261,11 @@ export default function PayrunCreate() {
                       }
                     }));
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+                  className="w-full px-3 py-2 text-gray-600 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="weekly">Weekly</option>
-                  <option value="biweekly">Every Two Weeks</option>
+                  <option value="biweekly">Bi-Weekly</option>
                 </select>
                 <p className="text-[10px] text-gray-500 mt-1">Used for date helpers and reporting; you can still override dates below.</p>
               </div>
@@ -590,3 +590,4 @@ export default function PayrunCreate() {
     </div>
   );
 }
+

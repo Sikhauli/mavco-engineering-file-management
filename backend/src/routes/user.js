@@ -2,6 +2,7 @@ const {
     addUser,
     getUser,
     updateUser,
+    updateUserPayrollData,
     deleteUser,
     getUsers,
     authenticateUser,
@@ -56,6 +57,12 @@ const {
     "/:id",
     adminAuthentication,
     updateUser
+  );
+
+  router.patch(
+    "/:id/payroll-data",
+    userAuthentication,
+    updateUserPayrollData
   );
   
   router.delete(

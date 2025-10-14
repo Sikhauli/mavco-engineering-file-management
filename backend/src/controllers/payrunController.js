@@ -146,15 +146,37 @@ const getPayrun = async (req, res) => {
 
 const createPayrun = async (req, res) => {
   try {
-    const { name, payPeriod, employeeIds } = req.body;
+    const { name, payPeriod, employeeIds, frequency = 'monthly' } = req.body;
 
     // Validate input
     if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
       return res.status(400).json({ message: 'employeeIds must be a non-empty array' });
     }
 
-    if (!name || !payPeriod?.startDate || !payPeriod?.endDate || !payPeriod?.payDate) {
-      return res.status(400).json({ message: 'name and complete payPeriod (startDate, endDate, payDate) are required' });
+    if (!name || !payPeriod?.startDate || !payPeriod?.endDate) {
+      return res.status(400).json({ message: 'name and payPeriod (startDate, endDate) are required' });
+    }
+
+    // Calculate payday based on frequency if not provided
+    let calculatedPayDate = payPeriod?.payDate;
+    if (!calculatedPayDate) {
+      calculatedPayDate = Payrun.calculatePayday(payPeriod.startDate, frequency);
+      if (!calculatedPayDate) {
+        return res.status(400).json({ message: 'Invalid frequency or start date for payday calculation' });
+      }
+    }
+
+    // Validate payday based on frequency
+    const startDate = new Date(payPeriod.startDate);
+    const payDate = new Date(calculatedPayDate);
+    
+    if (frequency === 'weekly' || frequency === 'biweekly') {
+      const dayOfWeek = payDate.getDay();
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        return res.status(400).json({ 
+          message: `For ${frequency} frequency, payday must be Monday to Friday` 
+        });
+      }
     }
 
     // Fast-fail if DB is not connected to avoid long timeouts
@@ -271,7 +293,11 @@ const createPayrun = async (req, res) => {
     const payrun = new Payrun({
       company: req.user.company,
       name,
-      payPeriod,
+      frequency,
+      payPeriod: {
+        ...payPeriod,
+        payDate: calculatedPayDate
+      },
       employees: matchedEmployees,
       createdBy: req.user._id
     });

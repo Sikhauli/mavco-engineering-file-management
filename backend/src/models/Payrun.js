@@ -79,6 +79,12 @@ const payrunSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  frequency: {
+    type: String,
+    enum: ['monthly', 'weekly', 'biweekly'],
+    default: 'monthly',
+    required: true
+  },
   payPeriod: {
     startDate: {
       type: Date,
@@ -144,6 +150,55 @@ const payrunSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+// Helper function to calculate payday based on frequency
+payrunSchema.statics.calculatePayday = function(startDate, frequency) {
+  if (!startDate || !frequency) return null;
+  
+  const start = new Date(startDate);
+  if (isNaN(start.getTime())) return null;
+  
+  let payDate = new Date(start);
+  
+  switch (frequency) {
+    case 'monthly':
+      // For monthly, payday can be any day from 1 to last day of the month
+      // Default to last day of the month if not specified
+      const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+      payDate = new Date(lastDay);
+      break;
+      
+    case 'weekly':
+      // For weekly, payday is the same day of the week as start date
+      // Must be Monday to Friday
+      const dayOfWeek = start.getDay();
+      if (dayOfWeek === 0) { // Sunday
+        payDate.setDate(start.getDate() + 1); // Move to Monday
+      } else if (dayOfWeek === 6) { // Saturday
+        payDate.setDate(start.getDate() - 1); // Move to Friday
+      }
+      break;
+      
+    case 'biweekly':
+      // For bi-weekly, payday is every 2nd Friday
+      // Find the next Friday after start date
+      const daysUntilFriday = (5 - start.getDay() + 7) % 7;
+      payDate = new Date(start);
+      payDate.setDate(start.getDate() + daysUntilFriday);
+      // If it's the same week, add 14 days to get the 2nd Friday
+      if (daysUntilFriday === 0) {
+        payDate.setDate(payDate.getDate() + 14);
+      } else {
+        payDate.setDate(payDate.getDate() + 7);
+      }
+      break;
+      
+    default:
+      return null;
+  }
+  
+  return payDate;
+};
 
 // Calculate totals before saving
 payrunSchema.pre('save', function(next) {

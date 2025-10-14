@@ -159,6 +159,11 @@ const userSchema = new mongoose.Schema(
         accountNumber: String,
         branchCode: String,
         accountType: String
+      },
+      payrollFrequency: {
+        type: String,
+        enum: ['monthly', 'weekly', 'biweekly'],
+        default: 'monthly'
       }
     },
     taxDetails: {

@@ -84,43 +84,36 @@ export default function EmployeePayrollEditor() {
         let endpoint;
         
         if (type === 'learner') {
-          // For learners, use different payload structure
+          // For learners, use payroll data endpoint
           payload = {
             stipendAmount: Number(form.stipendAmount || 0),
+            stipendType: 'monthly',
             paymentMethod: form.paymentMethod,
-            bankDetails: {
-              bankName: form.bankName,
-              accountNumber: form.accountNumber,
-              branchCode: form.branchCode,
-              accountType: form.accountType,
-            },
+            bankName: form.bankName,
+            accountNumber: form.accountNumber,
+            branchCode: form.branchCode,
+            accountType: form.accountType,
             uifExempt: Boolean(form.uifExempt),
             sdlExempt: Boolean(form.sdlExempt),
-            startDate: form.startDate || undefined,
+            payrollFrequency: 'monthly'
           };
-          endpoint = `/learners/${id}`;
+          endpoint = `/learners/${id}/payroll-data`;
         } else {
-          // For employees, use existing payload structure
+          // For employees, use payroll data endpoint
           payload = {
-            employmentDetails: {
-              salary: Number(form.salary || 0),
-              salaryType: form.salaryType,
-              paymentMethod: form.paymentMethod,
-              bankDetails: {
-                bankName: form.bankName,
-                accountNumber: form.accountNumber,
-                branchCode: form.branchCode,
-                accountType: form.accountType,
-              },
-              startDate: form.startDate || undefined,
-            },
-            taxDetails: {
-              uifExempt: Boolean(form.uifExempt),
-              sdlExempt: Boolean(form.sdlExempt),
-            },
+            basicSalary: Number(form.salary || 0),
+            salaryType: form.salaryType,
+            paymentMethod: form.paymentMethod,
+            bankName: form.bankName,
+            accountNumber: form.accountNumber,
+            branchCode: form.branchCode,
+            accountType: form.accountType,
+            uifExempt: Boolean(form.uifExempt),
+            sdlExempt: Boolean(form.sdlExempt),
             stipendAmount: Number(form.stipendAmount || 0),
+            payrollFrequency: 'monthly'
           };
-          endpoint = `/users/${id}`;
+          endpoint = `/users/${id}/payroll-data`;
         }
         
         await API.patch(endpoint, payload);

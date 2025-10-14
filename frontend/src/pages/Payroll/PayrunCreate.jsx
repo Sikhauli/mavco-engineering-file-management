@@ -26,27 +26,41 @@ export default function PayrunCreate() {
     
     let payDate = new Date(start);
     
-    if (frequency === 'weekly') {
-      // For weekly, payday is the same day of the week as start date
-      payDate = new Date(start);
-    } else if (frequency === 'biweekly') {
-      // For bi-weekly, payday is every 2nd Friday
-      // Find the next Friday after start date
-      const daysUntilFriday = (5 - start.getDay() + 7) % 7;
-      payDate = new Date(start);
-      payDate.setDate(start.getDate() + daysUntilFriday);
-      // If it's the same week, add 14 days to get the 2nd Friday
-      if (daysUntilFriday === 0) {
-        payDate.setDate(payDate.getDate() + 14);
-      } else {
-        payDate.setDate(payDate.getDate() + 7);
-      }
-    } else {
-      // For monthly, payday is typically the last day of the month
-      const next = new Date(start);
-      next.setMonth(start.getMonth() + 1);
-      next.setDate(0); // last day of previous month
-      payDate = new Date(next);
+    switch (frequency) {
+      case 'monthly':
+        // For monthly, payday can be any day from 1 to last day of the month
+        // Default to last day of the month
+        const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+        payDate = new Date(lastDay);
+        break;
+        
+      case 'weekly':
+        // For weekly, payday is the same day of the week as start date
+        // Must be Monday to Friday
+        const dayOfWeek = start.getDay();
+        if (dayOfWeek === 0) { // Sunday
+          payDate.setDate(start.getDate() + 1); // Move to Monday
+        } else if (dayOfWeek === 6) { // Saturday
+          payDate.setDate(start.getDate() - 1); // Move to Friday
+        }
+        break;
+        
+      case 'biweekly':
+        // For bi-weekly, payday is every 2nd Friday
+        // Find the next Friday after start date
+        const daysUntilFriday = (5 - start.getDay() + 7) % 7;
+        payDate = new Date(start);
+        payDate.setDate(start.getDate() + daysUntilFriday);
+        // If it's the same week, add 14 days to get the 2nd Friday
+        if (daysUntilFriday === 0) {
+          payDate.setDate(payDate.getDate() + 14);
+        } else {
+          payDate.setDate(payDate.getDate() + 7);
+        }
+        break;
+        
+      default:
+        return '';
     }
     
     return payDate.toISOString().slice(0, 10);
@@ -146,29 +160,41 @@ export default function PayrunCreate() {
     const next = new Date(start);
     let payDate = new Date(start);
     
-    if (form.frequency === 'weekly') {
-      next.setDate(start.getDate() + 6); // 7-day range
-      // For weekly, payday is the same day of the week as start date
-      payDate = new Date(start);
-    } else if (form.frequency === 'biweekly') {
-      next.setDate(start.getDate() + 13); // 14-day range
-      // For bi-weekly, payday is every 2nd Friday
-      // Find the next Friday after start date
-      const daysUntilFriday = (5 - start.getDay() + 7) % 7;
-      payDate = new Date(start);
-      payDate.setDate(start.getDate() + daysUntilFriday);
-      // If it's the same week, add 14 days to get the 2nd Friday
-      if (daysUntilFriday === 0) {
-        payDate.setDate(payDate.getDate() + 14);
-      } else {
-        payDate.setDate(payDate.getDate() + 7);
-      }
-    } else {
-      // monthly default: endDate = same month last day if empty
-      next.setMonth(start.getMonth() + 1);
-      next.setDate(0); // last day of previous month
-      // For monthly, payday is typically the last day of the month
-      payDate = new Date(next);
+    switch (form.frequency) {
+      case 'weekly':
+        next.setDate(start.getDate() + 6); // 7-day range
+        // For weekly, payday is the same day of the week as start date
+        // Must be Monday to Friday
+        const dayOfWeek = start.getDay();
+        if (dayOfWeek === 0) { // Sunday
+          payDate.setDate(start.getDate() + 1); // Move to Monday
+        } else if (dayOfWeek === 6) { // Saturday
+          payDate.setDate(start.getDate() - 1); // Move to Friday
+        }
+        break;
+        
+      case 'biweekly':
+        next.setDate(start.getDate() + 13); // 14-day range
+        // For bi-weekly, payday is every 2nd Friday
+        const daysUntilFriday = (5 - start.getDay() + 7) % 7;
+        payDate = new Date(start);
+        payDate.setDate(start.getDate() + daysUntilFriday);
+        // If it's the same week, add 14 days to get the 2nd Friday
+        if (daysUntilFriday === 0) {
+          payDate.setDate(payDate.getDate() + 14);
+        } else {
+          payDate.setDate(payDate.getDate() + 7);
+        }
+        break;
+        
+      case 'monthly':
+      default:
+        // monthly default: endDate = same month last day if empty
+        next.setMonth(start.getMonth() + 1);
+        next.setDate(0); // last day of previous month
+        // For monthly, payday is typically the last day of the month
+        payDate = new Date(next);
+        break;
     }
 
     const toISO = (d) => d.toISOString().slice(0, 10);

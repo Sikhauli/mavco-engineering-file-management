@@ -155,6 +155,11 @@ const learnerSchema = new mongoose.Schema(
       type: String,
       default: 'monthly'
     },
+    payrollFrequency: {
+      type: String,
+      enum: ['monthly', 'weekly', 'biweekly'],
+      default: 'monthly'
+    },
     wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // For trade test payments
     kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
     riskScore: { type: Number, default: 0 } 

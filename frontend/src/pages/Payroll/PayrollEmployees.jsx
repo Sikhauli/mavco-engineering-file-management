@@ -384,7 +384,7 @@ const PayrollEmployees = () => {
                         View
                       </Link>
                       <Link
-                        to={`/payroll/employees/${employee._id}/payroll`}
+                        to={`/payroll/employees/${employee._id}/payroll?type=${employee.type === 'LEARNER' ? 'learner' : 'employee'}`}
                         className="inline-flex items-center text-xs font-medium text-emerald-600 hover:text-emerald-800 transition-colors duration-200"
                       >
                         <CurrencyDollarIcon className="h-4 w-4 mr-1.5" />

@@ -5,6 +5,7 @@ import { PlusIcon, MagnifyingGlassIcon, UsersIcon, CheckCircleIcon, XCircleIcon,
 import { USER_ENDPOINTS, EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
 
 const PayrollEmployees = () => {
+
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState('');
@@ -97,7 +98,7 @@ const PayrollEmployees = () => {
 
   const getSalary = (employee) => {
     if (employee.type === 'LEARNER') {
-      return employee.stipendAmount ? `R${Number(employee.stipendAmount).toLocaleString()}` : 'Not set';
+      return employee.employmentDetails?.stipendAmount ? `R${Number(employee.employmentDetails?.stipendAmount).toLocaleString()}` : 'Not set';
     }
     const salary = employee.employmentDetails?.salary ?? employee.salary?.baseSalary;
     return typeof salary === 'number' ? `R${salary.toLocaleString()}` : 'Not set';
@@ -366,8 +367,8 @@ const PayrollEmployees = () => {
                     <div className="text-xs text-gray-600 mt-0.5">{getEmployeeEmail(employee)}</div>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="text-xs font-medium text-gray-900">{getPosition(employee)}</div>
-                    <div className="text-xs text-gray-600 mt-0.5">{getDepartment(employee)}</div>
+                    <div className="text-xs font-medium text-gray-900 capitalize">{getPosition(employee)}</div>
+                    <div className="text-xs text-gray-600 mt-0.5 capitalize">{getDepartment(employee)}</div>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="text-xs font-semibold text-gray-900">

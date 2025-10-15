@@ -21,10 +21,11 @@ const {
     userAuthentication,
   } = require("../Middleware/authVerification");
   
-  router.get("/", 
-      userAuthentication,
-     getLearners
-    );
+  router.get(
+    "/", 
+    userAuthentication,
+    getLearners
+  );
     
   router.post(
     "/add",

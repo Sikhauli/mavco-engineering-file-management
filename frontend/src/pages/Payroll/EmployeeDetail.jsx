@@ -5,6 +5,7 @@ import { EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants'
 import AddPayrollData from './AddPayrollData';
 
 export default function EmployeeDetail() {
+
   const { id } = useParams();
   const { data, isLoading, error, refetch } = useQuery(['employee', id], () => EMPLOYEE_ENDPOINTS.getEmployee(id));
   const [showPayroll, setShowPayroll] = React.useState(false);
@@ -14,6 +15,8 @@ export default function EmployeeDetail() {
   if (error) return <div className="p-6 text-red-600">{error.message}</div>;
   const employee = data?.user || data; // fallback
 
+  console.log(JSON.stringify(data))
+  
   const savePayroll = useMutation(
     async (payload) => {
       const mapped = {

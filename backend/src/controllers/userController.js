@@ -297,7 +297,8 @@ const updateUserPayrollData = async (req, res) => {
       taxStatus,
       uifExempt,
       sdlExempt,
-      payrollFrequency
+      payrollFrequency,
+      startDate
     } = req.body;
 
     // Update employment details
@@ -309,6 +310,10 @@ const updateUserPayrollData = async (req, res) => {
     if (salaryType) {
       user.employmentDetails = user.employmentDetails || {};
       user.employmentDetails.salaryType = salaryType;
+    }
+
+    if (startDate) {
+      user.employmentDetails.startDate = startDate;
     }
     
     if (paymentMethod) {

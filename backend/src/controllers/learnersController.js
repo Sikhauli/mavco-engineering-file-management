@@ -282,7 +282,7 @@ const updateLearnerPayrollData = async (req, res) => {
     if (!learner) {
       return res.status(404).json({ message: 'Learner not found' });
     }
-
+ 
     const {
       stipendAmount,
       stipendType,
@@ -304,12 +304,17 @@ const updateLearnerPayrollData = async (req, res) => {
       taxStatus,
       uifExempt,
       sdlExempt,
-      payrollFrequency
+      payrollFrequency,
+      startDate
     } = req.body;
-
+    
     // Update stipend details
     if (stipendAmount !== undefined) {
-      learner.stipendAmount = Number(stipendAmount);
+      learner.employmentDetails.stipendAmount = stipendAmount;
+    }
+    
+    if (startDate) {
+      learner.employmentDetails.startDate = startDate;
     }
     
     if (stipendType) {
@@ -326,11 +331,11 @@ const updateLearnerPayrollData = async (req, res) => {
 
     // Update bank details
     if (bankName || accountNumber || branchCode || accountType) {
-      learner.bankDetails = {
-        bankName: bankName || learner.bankDetails?.bankName,
-        accountNumber: accountNumber || learner.bankDetails?.accountNumber,
-        branchCode: branchCode || learner.bankDetails?.branchCode,
-        accountType: accountType || learner.bankDetails?.accountType
+      learner.employmentDetails.bankDetails = {
+        bankName: bankName || learner.employmentDetails?.bankDetails?.bankName,
+        accountNumber: accountNumber || learner.employmentDetails?.bankDetails?.accountNumber,
+        branchCode: branchCode || learner.employmentDetails?.bankDetails?.branchCode,
+        accountType: accountType || learner.employmentDetails?.bankDetails?.accountType
       };
     }
 

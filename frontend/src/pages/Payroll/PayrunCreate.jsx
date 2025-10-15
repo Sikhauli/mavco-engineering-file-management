@@ -8,18 +8,31 @@ export default function PayrunCreate() {
   const navigate = useNavigate();
   const [form, setForm] = useState({
     name: '',
-    payPeriod: { startDate: '', endDate: '', payDate: '' },
+    payPeriod: { startDate: '', endDate: '' },
     employeeIds: [],
     frequency: 'monthly', // monthly | weekly | biweekly
+    // Payday configuration (not calculated date)
+    monthlyPayDay: '31', // Day of month (1-31)
+    weeklyPayDay: 'monday', // monday, tuesday, wednesday, thursday, friday
+    biweeklyPayDay: 'friday', // Always friday for bi-weekly
   });
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
   const [groups, setGroups] = useState([
-    { id: crypto.randomUUID(), name: '', frequency: 'monthly', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }
+    { 
+      id: crypto.randomUUID(), 
+      name: '', 
+      frequency: 'monthly', 
+      payPeriod: { startDate: '', endDate: '' }, 
+      selected: [],
+      monthlyPayDay: '31',
+      weeklyPayDay: 'monday',
+      biweeklyPayDay: 'friday'
+    }
   ]);
 
-  // Helper function to calculate payday based on frequency and start date
-  const calculatePayday = (startDate, frequency) => {
+  // Helper function to calculate payday for UI preview only
+  const calculatePaydayPreview = (startDate, frequency, monthlyPayDay = '', weeklyPayDay = 'monday') => {
     if (!startDate) return '';
     const start = new Date(startDate);
     if (isNaN(start.getTime())) return '';
@@ -28,30 +41,38 @@ export default function PayrunCreate() {
     
     switch (frequency) {
       case 'monthly':
-        // For monthly, payday can be any day from 1 to last day of the month
-        // Default to last day of the month
-        const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-        payDate = new Date(lastDay);
-        break;
-        
-      case 'weekly':
-        // For weekly, payday is the same day of the week as start date
-        // Must be Monday to Friday
-        const dayOfWeek = start.getDay();
-        if (dayOfWeek === 0) { // Sunday
-          payDate.setDate(start.getDate() + 1); // Move to Monday
-        } else if (dayOfWeek === 6) { // Saturday
-          payDate.setDate(start.getDate() - 1); // Move to Friday
+        if (monthlyPayDay) {
+          const day = parseInt(monthlyPayDay);
+          const year = start.getFullYear();
+          const month = start.getMonth();
+          const lastDay = new Date(year, month + 1, 0).getDate();
+          const actualDay = Math.min(day, lastDay);
+          payDate = new Date(year, month, actualDay);
+        } else {
+          const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+          payDate = new Date(lastDay);
         }
         break;
         
+      case 'weekly':
+        const weekdays = {
+          monday: 1,
+          tuesday: 2,
+          wednesday: 3,
+          thursday: 4,
+          friday: 5
+        };
+        const targetDay = weekdays[weeklyPayDay] || 1;
+        const currentDay = start.getDay();
+        let daysToAdd = (targetDay - currentDay + 7) % 7;
+        if (daysToAdd === 0) daysToAdd = 7;
+        payDate.setDate(start.getDate() + daysToAdd);
+        break;
+        
       case 'biweekly':
-        // For bi-weekly, payday is every 2nd Friday
-        // Find the next Friday after start date
         const daysUntilFriday = (5 - start.getDay() + 7) % 7;
         payDate = new Date(start);
         payDate.setDate(start.getDate() + daysUntilFriday);
-        // If it's the same week, add 14 days to get the 2nd Friday
         if (daysUntilFriday === 0) {
           payDate.setDate(payDate.getDate() + 14);
         } else {
@@ -65,6 +86,7 @@ export default function PayrunCreate() {
     
     return payDate.toISOString().slice(0, 10);
   };
+
   const [notification, setNotification] = useState(null);
   const [unavailableIds, setUnavailableIds] = useState(new Set());
 
@@ -112,14 +134,47 @@ export default function PayrunCreate() {
   }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
 
   const create = useMutation(async () => {
+    // Prepare payload with payday configuration (not calculated dates)
+    const preparePayrunData = (data) => {
+      const baseData = {
+        name: data.name,
+        frequency: data.frequency,
+        payPeriod: data.payPeriod,
+        employeeIds: data.selected ? data.selected.map(e => e._id) : data.employeeIds
+      };
+
+      // Add frequency-specific payday configuration (send as-is, not calculated)
+      switch (data.frequency) {
+        case 'monthly':
+          return {
+            ...baseData,
+            payDay: data.monthlyPayDay || '31' // Send DD format
+          };
+        case 'weekly':
+          return {
+            ...baseData,
+            payDay: data.weeklyPayDay || 'monday' // Send weekday name
+          };
+        case 'biweekly':
+          return {
+            ...baseData,
+            payDay: 'friday' // Always send 'friday' for bi-weekly
+          };
+        default:
+          return baseData;
+      }
+    };
+
     // Multi-payrun grouping: create one payrun per group
     const payloads = groups
-      .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.payPeriod.payDate && g.selected.length)
-      .map(g => ({ name: g.name, frequency: g.frequency, payPeriod: g.payPeriod, employeeIds: g.selected.map(e => e._id) }));
+      .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.selected.length)
+      .map(preparePayrunData);
+    
     if (payloads.length === 0) {
       // fallback to single form
-      payloads.push({ name: form.name, frequency: form.frequency, payPeriod: form.payPeriod, employeeIds: selectedEmployees.map(e => e._id) });
+      payloads.push(preparePayrunData(form));
     }
+    
     const results = [];
     for (const p of payloads) {
       // eslint-disable-next-line no-await-in-loop
@@ -150,7 +205,7 @@ export default function PayrunCreate() {
     create.mutate();
   };
 
-  // Auto-calc end/pay dates when start date or frequency changes
+  // Auto-calc end dates when start date or frequency changes (for UI only)
   React.useEffect(() => {
     const { startDate } = form.payPeriod || {};
     if (!startDate) return;
@@ -158,42 +213,20 @@ export default function PayrunCreate() {
     if (isNaN(start.getTime())) return;
 
     const next = new Date(start);
-    let payDate = new Date(start);
     
     switch (form.frequency) {
       case 'weekly':
         next.setDate(start.getDate() + 6); // 7-day range
-        // For weekly, payday is the same day of the week as start date
-        // Must be Monday to Friday
-        const dayOfWeek = start.getDay();
-        if (dayOfWeek === 0) { // Sunday
-          payDate.setDate(start.getDate() + 1); // Move to Monday
-        } else if (dayOfWeek === 6) { // Saturday
-          payDate.setDate(start.getDate() - 1); // Move to Friday
-        }
         break;
         
       case 'biweekly':
         next.setDate(start.getDate() + 13); // 14-day range
-        // For bi-weekly, payday is every 2nd Friday
-        const daysUntilFriday = (5 - start.getDay() + 7) % 7;
-        payDate = new Date(start);
-        payDate.setDate(start.getDate() + daysUntilFriday);
-        // If it's the same week, add 14 days to get the 2nd Friday
-        if (daysUntilFriday === 0) {
-          payDate.setDate(payDate.getDate() + 14);
-        } else {
-          payDate.setDate(payDate.getDate() + 7);
-        }
         break;
         
       case 'monthly':
       default:
-        // monthly default: endDate = same month last day if empty
         next.setMonth(start.getMonth() + 1);
         next.setDate(0); // last day of previous month
-        // For monthly, payday is typically the last day of the month
-        payDate = new Date(next);
         break;
     }
 
@@ -203,29 +236,100 @@ export default function PayrunCreate() {
       payPeriod: {
         ...prev.payPeriod,
         endDate: prev.payPeriod.endDate || toISO(next),
-        payDate: prev.payPeriod.payDate || toISO(payDate),
       },
     }));
   }, [form.payPeriod?.startDate, form.frequency]);
 
-  // Auto-calc payday for groups when frequency or start date changes
+  // Calculate payday preview for groups when frequency or start date changes
   React.useEffect(() => {
     setGroups(prev => prev.map(group => {
       if (!group.payPeriod.startDate || !group.frequency) return group;
       
-      const calculatedPayday = calculatePayday(group.payPeriod.startDate, group.frequency);
-      if (calculatedPayday && !group.payPeriod.payDate) {
-        return {
-          ...group,
-          payPeriod: {
-            ...group.payPeriod,
-            payDate: calculatedPayday
-          }
-        };
-      }
+      // This is just for UI preview, not stored in state
       return group;
     }));
-  }, [groups.map(g => `${g.frequency}-${g.payPeriod.startDate}`).join(',')]);
+  }, [groups.map(g => `${g.frequency}-${g.payPeriod.startDate}-${g.monthlyPayDay}-${g.weeklyPayDay}`).join(',')]);
+
+  // Render frequency-specific payday controls
+  const renderPaydayControls = (data, onChange, isGroup = false) => {
+    const paydayPreview = calculatePaydayPreview(
+      data.payPeriod.startDate, 
+      data.frequency, 
+      data.monthlyPayDay, 
+      data.weeklyPayDay
+    );
+
+    switch (data.frequency) {
+      case 'monthly':
+        return (
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-2">Pay Day (Day of Month)</label>
+            <select
+              value={data.monthlyPayDay || '31'}
+              onChange={(e) => {
+                const monthlyPayDay = e.target.value;
+                onChange({ monthlyPayDay });
+              }}
+              className="w-full px-3 py-2 text-gray-600 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+            >
+              <option value="">Select day...</option>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                <option key={day} value={day.toString()}>
+                  {day}{day === 1 ? 'st' : day === 2 ? 'nd' : day === 3 ? 'rd' : 'th'}
+                </option>
+              ))}
+            </select>
+            <p className="text-[10px] text-gray-500 mt-1">
+              Employees will be paid on the {data.monthlyPayDay || '31'}
+              {data.monthlyPayDay === '1' ? 'st' : data.monthlyPayDay === '2' ? 'nd' : data.monthlyPayDay === '3' ? 'rd' : 'th'} of each month
+              {paydayPreview && ` • Next payday: ${paydayPreview}`}
+            </p>
+          </div>
+        );
+
+      case 'weekly':
+        return (
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-2">Pay Day (Weekday)</label>
+            <select
+              value={data.weeklyPayDay || 'monday'}
+              onChange={(e) => {
+                const weeklyPayDay = e.target.value;
+                onChange({ weeklyPayDay });
+              }}
+              className="w-full px-3 py-2 text-gray-600 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
+            >
+              <option value="monday">Monday</option>
+              <option value="tuesday">Tuesday</option>
+              <option value="wednesday">Wednesday</option>
+              <option value="thursday">Thursday</option>
+              <option value="friday">Friday</option>
+            </select>
+            <p className="text-[10px] text-gray-500 mt-1">
+              Employees will be paid every {data.weeklyPayDay || 'Monday'}
+              {paydayPreview && ` • Next payday: ${paydayPreview}`}
+            </p>
+          </div>
+        );
+
+      case 'biweekly':
+        return (
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-2">Pay Day</label>
+            <div className="p-2 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800">
+              <strong>Every 2nd Friday</strong> - Payday is automatically set to Friday every two weeks
+            </div>
+            <p className="text-[10px] text-gray-500 mt-1">
+              Employees will be paid every 2nd Friday
+              {paydayPreview && ` • Next payday: ${paydayPreview}`}
+            </p>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 text-xs">
@@ -271,20 +375,16 @@ export default function PayrunCreate() {
                   placeholder="Enter payrun name"
                 />
               </div>
+              
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-2">Frequency</label>
                 <select
                   value={form.frequency}
                   onChange={(e) => {
                     const freq = e.target.value;
-                    const calculatedPayday = calculatePayday(form.payPeriod.startDate, freq);
                     setForm((prev) => ({ 
                       ...prev, 
-                      frequency: freq,
-                      payPeriod: {
-                        ...prev.payPeriod,
-                        payDate: calculatedPayday || prev.payPeriod.payDate
-                      }
+                      frequency: freq
                     }));
                   }}
                   className="w-full px-3 py-2 text-gray-600 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
@@ -293,10 +393,13 @@ export default function PayrunCreate() {
                   <option value="weekly">Weekly</option>
                   <option value="biweekly">Bi-Weekly</option>
                 </select>
-                <p className="text-[10px] text-gray-500 mt-1">Used for date helpers and reporting; you can still override dates below.</p>
+                <p className="text-[10px] text-gray-500 mt-1">Select how often this payrun occurs</p>
               </div>
+
+              {/* Frequency-specific payday controls */}
+              {renderPaydayControls(form, (updates) => setForm(prev => ({ ...prev, ...updates })), false)}
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-2">Start Date</label>
                   <input 
@@ -313,15 +416,6 @@ export default function PayrunCreate() {
                     value={form.payPeriod.endDate} 
                     onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, endDate: e.target.value } })} 
                     className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-2">Pay Date</label>
-                  <input 
-                    type="date" 
-                    value={form.payPeriod.payDate} 
-                    onChange={(e) => setForm({ ...form, payPeriod: { ...form.payPeriod, payDate: e.target.value } })} 
-                    className="w-full px-3 py-1.5 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                   />
                 </div>
               </div>
@@ -445,7 +539,16 @@ export default function PayrunCreate() {
               <button 
                 type="button" 
                 className="px-3 py-1.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg font-medium hover:from-purple-600 hover:to-purple-700 transition-all text-xs"
-                onClick={() => setGroups(prev => [...prev, { id: crypto.randomUUID(), name: '', frequency: 'monthly', payPeriod: { startDate: '', endDate: '', payDate: '' }, selected: [] }])}
+                onClick={() => setGroups(prev => [...prev, { 
+                  id: crypto.randomUUID(), 
+                  name: '', 
+                  frequency: 'monthly', 
+                  payPeriod: { startDate: '', endDate: '' }, 
+                  selected: [],
+                  monthlyPayDay: '31',
+                  weeklyPayDay: 'monday',
+                  biweeklyPayDay: 'friday'
+                }])}
               >
                 + Add Group
               </button>
@@ -469,6 +572,7 @@ export default function PayrunCreate() {
                       Remove
                     </button>
                   </div>
+                  
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">Frequency</label>
                     <select
@@ -476,14 +580,9 @@ export default function PayrunCreate() {
                       value={g.frequency}
                       onChange={(e) => {
                         const newFrequency = e.target.value;
-                        const calculatedPayday = calculatePayday(g.payPeriod.startDate, newFrequency);
                         setGroups(prev => prev.map(x => x.id === g.id ? { 
                           ...x, 
-                          frequency: newFrequency,
-                          payPeriod: {
-                            ...x.payPeriod,
-                            payDate: calculatedPayday || x.payPeriod.payDate
-                          }
+                          frequency: newFrequency
                         } : x));
                       }}
                     >
@@ -493,25 +592,26 @@ export default function PayrunCreate() {
                     </select>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {/* Group-specific payday controls */}
+                  {renderPaydayControls(g, (updates) => 
+                    setGroups(prev => prev.map(x => x.id === g.id ? { ...x, ...updates } : x)), 
+                    true
+                  )}
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Start Date</label>
                       <input 
                         type="date" 
                         className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                         value={g.payPeriod.startDate}
-                        onChange={(e) => {
-                          const newStartDate = e.target.value;
-                          const calculatedPayday = calculatePayday(newStartDate, g.frequency);
-                          setGroups(prev => prev.map(x => x.id === g.id ? { 
-                            ...x, 
-                            payPeriod: { 
-                              ...x.payPeriod, 
-                              startDate: newStartDate,
-                              payDate: calculatedPayday || x.payPeriod.payDate
-                            } 
-                          } : x));
-                        }}
+                        onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { 
+                          ...x, 
+                          payPeriod: { 
+                            ...x.payPeriod, 
+                            startDate: e.target.value
+                          } 
+                        } : x))}
                       />
                     </div>
                     <div>
@@ -521,15 +621,6 @@ export default function PayrunCreate() {
                         className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
                         value={g.payPeriod.endDate}
                         onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, endDate: e.target.value } } : x))}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Pay Date</label>
-                      <input 
-                        type="date" 
-                        className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:border-green-500 focus:ring-1 focus:ring-green-200 transition-all text-xs"
-                        value={g.payPeriod.payDate}
-                        onChange={(e) => setGroups(prev => prev.map(x => x.id === g.id ? { ...x, payPeriod: { ...x.payPeriod, payDate: e.target.value } } : x))}
                       />
                     </div>
                   </div>
@@ -616,4 +707,3 @@ export default function PayrunCreate() {
     </div>
   );
 }
-

@@ -2,13 +2,22 @@ import React from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from 'react-query';
 import { API, EMPLOYEE_ENDPOINTS, LEARNER_ENDPOINTS, getAxiosError } from '../../helpers/constants';
+import { useDispatch, useSelector } from "react-redux";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { useSnackbar } from "notistack";
 
 export default function EmployeePayrollEditor() {
+
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const type = searchParams.get('type') || 'employee'; // 'employee' or 'learner'
   const [notify, setNotify] = React.useState(null);
+
+
+    // Hooks
+    const dispatch = useDispatch();
+    const { enqueueSnackbar } = useSnackbar();
 
   const show = (msg, type = 'success') => {
     setNotify({ msg, type });
@@ -26,7 +35,9 @@ export default function EmployeePayrollEditor() {
       }
     }
   );
-  const user = data?.user || data?.learner || data;
+
+  const user = data;
+  console.log("user :", JSON.stringify(user))
   const [form, setForm] = React.useState({
     salary: '',
     salaryType: 'monthly',
@@ -47,22 +58,22 @@ export default function EmployeePayrollEditor() {
     if (type === 'learner') {
       // For learners, use different field mapping
       setForm({
-        salary: user?.stipendAmount ?? '',
-        salaryType: 'monthly', // Learners are typically monthly stipend
-        paymentMethod: user?.paymentMethod || 'bank',
-        bankName: user?.bankDetails?.bankName || '',
-        accountNumber: user?.bankDetails?.accountNumber || '',
-        branchCode: user?.bankDetails?.branchCode || '',
-        accountType: user?.bankDetails?.accountType || '',
-        uifExempt: user?.uifExempt || false,
-        sdlExempt: user?.sdlExempt || false,
-        stipendAmount: user?.stipendAmount || '',
-        startDate: user?.startDate ? new Date(user.startDate).toISOString().slice(0, 10) : '',
+        salary: user?.employmentDetails?.stipendAmount ?? 0,
+        salaryType: user?.employmentDetails?.stipendType,
+        paymentMethod: user?.employmentDetails?.paymentMethod || 'bank',
+        bankName: user?.employmentDetails?.bankDetails?.bankName || '',
+        accountNumber: user?.employmentDetails?.bankDetails?.accountNumber || '',
+        branchCode: user?.employmentDetails?.bankDetails?.branchCode || '',
+        accountType: user?.employmentDetails?.bankDetails?.accountType || '',
+        uifExempt: user?.taxDetails?.uifExempt || false,
+        sdlExempt: user?.taxDetails?.sdlExempt || false,
+        stipendAmount: user?.employmentDetails?.stipendAmount || '',
+        startDate: user?.employmentDetails?.startDate ? new Date(user.employmentDetails.startDate).toISOString().slice(0, 10) : '',
       });
     } else {
       // For employees, use existing mapping
       setForm({
-        salary: user?.employmentDetails?.salary ?? '',
+        salary: user?.employmentDetails?.salary ?? 0,
         salaryType: user?.employmentDetails?.salaryType || 'monthly',
         paymentMethod: user?.employmentDetails?.paymentMethod || 'bank',
         bankName: user?.employmentDetails?.bankDetails?.bankName || '',
@@ -71,7 +82,7 @@ export default function EmployeePayrollEditor() {
         accountType: user?.employmentDetails?.bankDetails?.accountType || '',
         uifExempt: user?.taxDetails?.uifExempt || false,
         sdlExempt: user?.taxDetails?.sdlExempt || false,
-        stipendAmount: user?.stipendAmount || '',
+        stipendAmount: user?.stipendAmount || 0,
         startDate: user?.employmentDetails?.startDate ? new Date(user.employmentDetails.startDate).toISOString().slice(0, 10) : '',
       });
     }
@@ -80,6 +91,8 @@ export default function EmployeePayrollEditor() {
   const save = useMutation(
     async () => {
       try {
+
+        dispatch(showLoading());
         let payload;
         let endpoint;
         
@@ -95,9 +108,10 @@ export default function EmployeePayrollEditor() {
             accountType: form.accountType,
             uifExempt: Boolean(form.uifExempt),
             sdlExempt: Boolean(form.sdlExempt),
-            payrollFrequency: 'monthly'
+            payrollFrequency: 'monthly',
+            startDate: form.startDate
           };
-          endpoint = `/learners/${id}/payroll-data`;
+          endpoint = `/learner/${id}/payroll-data`;
         } else {
           // For employees, use payroll data endpoint
           payload = {
@@ -111,12 +125,15 @@ export default function EmployeePayrollEditor() {
             uifExempt: Boolean(form.uifExempt),
             sdlExempt: Boolean(form.sdlExempt),
             stipendAmount: Number(form.stipendAmount || 0),
-            payrollFrequency: 'monthly'
+            payrollFrequency: 'monthly',
+            startDate: form.startDate
           };
           endpoint = `/users/${id}/payroll-data`;
         }
-        
+
         await API.patch(endpoint, payload);
+        dispatch(hideLoading());
+        enqueueSnackbar('Payroll details saved successfully!', { variant: "success" });
         show('Payroll details saved successfully!');
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -243,8 +260,8 @@ export default function EmployeePayrollEditor() {
                     onChange={(e) => setForm((f) => ({ ...f, salaryType: e.target.value }))}
                   >
                     <option value="monthly">Monthly</option>
-                    <option value="hourly">Hourly</option>
-                    <option value="daily">Daily</option>
+                    <option value="hourly">Bi-weekly</option>
+                    <option value="daily">Weekly</option>
                   </select>
                 </div>
               </>

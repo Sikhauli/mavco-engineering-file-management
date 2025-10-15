@@ -58,76 +58,252 @@ export default function PayrunDetail() {
     window.URL.revokeObjectURL(url);
   };
 
-  if (isLoading) return <div className="p-6">Loading...</div>;
-  if (error) return <div className="p-6 text-red-600">{error.message}</div>;
-
-  const payrun = data?.payrun || data; // interceptor returns data directly
-
   // Prefer a robust derivation of employeeId for payrun employees
-  const getEmployeeId = (emp) => (
+  const getEmployeeId = React.useCallback((emp) => (
     emp?.employee?._id ||
     emp?.employeeId ||
     emp?.userId ||
     emp?._id
-  );
+  ), []);
 
   // Client-side hydration: fetch employee details if missing in payrun payload
   const [employeeDetailsById, setEmployeeDetailsById] = React.useState({});
 
-  React.useEffect(() => {
+  // Stable employeeIds calculation - moved before any conditional returns
+  const employeeIds = React.useMemo(() => {
+    if (!data) return [];
+    const payrun = data?.payrun || data;
     const employees = payrun?.employees || [];
-    const idsToFetch = employees
-      .map((e) => ({ id: getEmployeeId(e), details: e?.employee }))
-      .filter(({ id, details }) => id && !details)
-      .map(({ id }) => id);
+    return employees
+      .map(getEmployeeId)
+      .filter(id => id && !employeeDetailsById[id]);
+  }, [data, employeeDetailsById, getEmployeeId]);
 
-    const uniqueIds = Array.from(new Set(idsToFetch));
-    if (uniqueIds.length === 0) return;
+  // Stable useEffect - moved before any conditional returns
+  React.useEffect(() => {
+    if (employeeIds.length === 0) return;
 
     let cancelled = false;
     (async () => {
       try {
-        const results = await Promise.all(uniqueIds.map((id) => EMPLOYEE_ENDPOINTS.getEmployee(id)));
+        const results = await Promise.all(employeeIds.map((id) => EMPLOYEE_ENDPOINTS.getEmployee(id)));
         if (cancelled) return;
         const map = {};
-        uniqueIds.forEach((id, idx) => {
+        employeeIds.forEach((id, idx) => {
           const res = results[idx];
           const user = res?.user || res;
           if (user && user._id) {
             map[id] = user;
           }
         });
-        if (Object.keys(map).length) {
-          setEmployeeDetailsById((prev) => ({ ...prev, ...map }));
-        }
+        setEmployeeDetailsById((prev) => ({ ...prev, ...map }));
       } catch (e) {
-        // best-effort; ignore
+        console.error('Failed to fetch employee details:', e);
       }
     })();
 
     return () => { cancelled = true; };
-  }, [payrun?._id, Array.isArray(payrun?.employees) ? payrun.employees.length : 0]);
+  }, [employeeIds]);
 
-  const getEmployeeDetails = (emp) => emp?.employee || employeeDetailsById[getEmployeeId(emp)] || {};
-  const getFirstName = (details) => details?.personalDetails?.firstName ?? details?.firstName ?? details?.learnerName ?? '';
-  const getLastName = (details) => details?.personalDetails?.lastName ?? details?.lastName ?? details?.surname ?? '';
+  const getEmployeeDetails = React.useCallback((emp) => 
+    emp?.employee || employeeDetailsById[getEmployeeId(emp)] || {}, 
+    [employeeDetailsById, getEmployeeId]
+  );
+  
+  const getFirstName = React.useCallback((details) => 
+    details?.personalDetails?.firstName ?? details?.firstName ?? details?.learnerName ?? '', 
+    []
+  );
+  
+  const getLastName = React.useCallback((details) => 
+    details?.personalDetails?.lastName ?? details?.lastName ?? details?.surname ?? '', 
+    []
+  );
+
+  // Format date function
+  const formatDate = React.useCallback((dateString) => {
+    if (!dateString) return '';
+    try {
+      return new Date(dateString).toLocaleDateString('en-ZA');
+    } catch {
+      return dateString;
+    }
+  }, []);
+
+  // Format pay period display
+  const getPayPeriodDisplay = React.useCallback((payrun) => {
+    if (!payrun.payPeriod) return null;
+    
+    // If payPeriod is a string, use it directly
+    if (typeof payrun.payPeriod === 'string') {
+      return payrun.payPeriod;
+    }
+    
+    // If payPeriod is an object with date properties
+    if (typeof payrun.payPeriod === 'object') {
+      const { startDate, endDate, payDate } = payrun.payPeriod;
+      const parts = [];
+      
+      if (startDate && endDate) {
+        parts.push(`${formatDate(startDate)} - ${formatDate(endDate)}`);
+      }
+      
+      if (payDate) {
+        parts.push(`Pay: ${formatDate(payDate)}`);
+      }
+      
+      return parts.join(' • ');
+    }
+    
+    return null;
+  }, [formatDate]);
+
+  // Conditional returns must come AFTER all hooks
+  if (isLoading) return <div className="p-6">Loading...</div>;
+  if (error) return <div className="p-6 text-red-600">{error.message}</div>;
+
+  const payrun = data?.payrun || data; // interceptor returns data directly
+  const status = payrun.status?.toLowerCase();
+
+  // Status-based button visibility
+  const getActionButtons = () => {
+    const buttons = [];
+
+    // Draft state - initial creation
+    if (status === 'draft') {
+      buttons.push(
+        <button key="calculate" onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700">
+          Calculate
+        </button>,
+        <button key="submit" onClick={() => submit.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700">
+          Submit for Approval
+        </button>
+      );
+    }
+
+    // Submitted state - waiting for approval
+    if (status === 'submitted') {
+      buttons.push(
+        <button key="approve" onClick={() => approve.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700">
+          Approve
+        </button>,
+        <button key="recalculate" onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700">
+          Recalculate
+        </button>
+      );
+    }
+
+    // Approved state - ready for processing
+    if (status === 'approved') {
+      buttons.push(
+        <button key="process" onClick={() => process.mutate()} className="px-3 py-1.5 bg-purple-600 text-white rounded hover:bg-purple-700">
+          Process Payments
+        </button>,
+        <button key="recalculate" onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700">
+          Recalculate
+        </button>
+      );
+    }
+
+    // Processed state - payments calculated, ready for disbursement
+    if (status === 'processed') {
+      buttons.push(
+        <button key="disburse" onClick={() => disburse.mutate()} className="px-3 py-1.5 bg-orange-600 text-white rounded hover:bg-orange-700">
+          Disburse to Wallets
+        </button>,
+        <button key="mark-paid" onClick={() => markPaid.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700">
+          Mark as Paid
+        </button>
+      );
+    }
+
+    // Disbursed state - funds in wallets, ready to mark as paid
+    if (status === 'disbursed') {
+      buttons.push(
+        <button key="mark-paid" onClick={() => markPaid.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700">
+          Mark as Paid
+        </button>
+      );
+    }
+
+    // Paid state - final state, only exports available
+    if (status === 'paid') {
+      buttons.push(
+        <button key="reopen" onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700">
+          Reopen
+        </button>
+      );
+    }
+
+    // Export buttons - available in most states except maybe draft
+    if (status !== 'draft') {
+      buttons.push(
+        <button key="export-eft" onClick={() => download('eft')} className="px-3 py-1.5 bg-indigo-600 text-white rounded hover:bg-indigo-700">
+          Export EFT
+        </button>,
+        <button key="export-csv" onClick={() => download('csv')} className="px-3 py-1.5 bg-indigo-600 text-white rounded hover:bg-indigo-700">
+          Export CSV
+        </button>
+      );
+    }
+
+    // Always allow recalculating in draft mode or if there are issues
+    if (status === 'draft') {
+      buttons.push(
+        <button key="export-eft" onClick={() => download('eft')} className="px-3 py-1.5 bg-indigo-600 text-white rounded hover:bg-indigo-700 opacity-50" disabled>
+          Export EFT
+        </button>,
+        <button key="export-csv" onClick={() => download('csv')} className="px-3 py-1.5 bg-indigo-600 text-white rounded hover:bg-indigo-700 opacity-50" disabled>
+          Export CSV
+        </button>
+      );
+    }
+
+    return buttons;
+  };
+
+  // Status badge styling
+  const getStatusBadge = () => {
+    const statusColors = {
+      draft: 'bg-gray-100 text-gray-800',
+      submitted: 'bg-yellow-100 text-yellow-800',
+      approved: 'bg-blue-100 text-blue-800',
+      processed: 'bg-purple-100 text-purple-800',
+      disbursed: 'bg-orange-100 text-orange-800',
+      paid: 'bg-green-100 text-green-800',
+      cancelled: 'bg-red-100 text-red-800'
+    };
+
+    const colorClass = statusColors[status] || 'bg-gray-100 text-gray-800';
+    
+    return (
+      <span className={`px-2 py-1 rounded-full text-[10px] font-medium capitalize ${colorClass}`}>
+        {payrun.status}
+      </span>
+    );
+  };
+
+  const payPeriodDisplay = getPayPeriodDisplay(payrun);
 
   return (
     <div className="space-y-6 p-6 text-xs">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-base font-semibold text-green-800">{payrun.name}</h1>
-          <p className="text-[11px] text-gray-600">Status: {payrun.status} {payrun.frequency && (<span className="ml-1 text-gray-400">• <span className="capitalize">{payrun.frequency}</span></span>)}</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-base font-semibold text-green-800">{payrun.name}</h1>
+            {getStatusBadge()}
+          </div>
+          <p className="text-[11px] text-gray-600 mt-1">
+            {payrun.frequency && (
+              <span className="capitalize">{payrun.frequency}</span>
+            )}
+            {payPeriodDisplay && (
+              <span className="ml-2">Period: {payPeriodDisplay}</span>
+            )}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => calculate.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Calculate</button>
-          <button onClick={() => submit.mutate()} className="px-3 py-1.5 bg-gray-300 rounded">Submit</button>
-          <button onClick={() => approve.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Approve</button>
-          <button onClick={() => process.mutate()} className="px-3 py-1.5 bg-gray-300 rounded">Process</button>
-          <button onClick={() => disburse.mutate()} className="px-3 py-1.5 bg-gray-400 rounded">Disburse Wallets</button>
-          <button onClick={() => markPaid.mutate()} className="px-3 py-1.5 bg-green-600 text-white rounded">Mark Paid</button>
-          <button onClick={() => download('eft')} className="px-3 py-1.5 bg-blue-600 text-white rounded">Export EFT</button>
-          <button onClick={() => download('csv')} className="px-3 py-1.5 bg-blue-600 text-white rounded">Export CSV</button>
+          {getActionButtons()}
         </div>
       </div>
 
@@ -168,66 +344,101 @@ export default function PayrunDetail() {
                 </div>
               </div>
 
-              {/* Earnings */}
-              <div className="bg-gray-50 rounded p-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-medium text-gray-700">Earnings</div>
-                  <AddLineItemButton 
-                    label="Add earning" 
-                    onClick={() =>
-                     earningAdd.mutate({ 
-                      empId: getEmployeeId(emp), 
-                      payload: { 
-                        type: 'basic', 
-                        amount: 0,
-                        description: 'Basic salary'
-                      } 
-                    })} 
-                  />
+              {/* Earnings - Only editable in draft and submitted states */}
+              {(status === 'draft' || status === 'submitted') && (
+                <div className="bg-gray-50 rounded p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[11px] font-medium text-gray-700">Earnings</div>
+                    <AddLineItemButton 
+                      label="Add earning" 
+                      onClick={() =>
+                       earningAdd.mutate({ 
+                        empId: getEmployeeId(emp), 
+                        payload: { 
+                          type: 'basic', 
+                          amount: 0,
+                          description: 'Basic salary'
+                        } 
+                      })} 
+                    />
+                  </div>
+                  <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {(emp.earnings || []).map(ear => (
+                      <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
+                        <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { type: e.target.value } })}>
+                          {['basic','overtime','bonus','allowance','commission','stipend','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                        <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
+                        <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
+                        <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
+                        <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: getEmployeeId(emp), earningId: ear._id })}>Delete</button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {(emp.earnings || []).map(ear => (
-                    <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
-                      <select defaultValue={ear.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { type: e.target.value } })}>
-                        {['basic','overtime','bonus','allowance','commission','stipend','other'].map(t => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                      <input type="number" defaultValue={ear.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { amount: Number(e.target.value||0) } })} />
-                      <input type="number" placeholder="rate" defaultValue={ear.rate} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { rate: Number(e.target.value||0) } })} />
-                      <input type="number" placeholder="hours" defaultValue={ear.hours} className="border rounded px-2 py-1 w-20 text-[11px]" onBlur={(e)=> earningUpdate.mutate({ empId: getEmployeeId(emp), earningId: ear._id, payload: { hours: Number(e.target.value||0) } })} />
-                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => earningDelete.mutate({ empId: getEmployeeId(emp), earningId: ear._id })}>Delete</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
 
-              {/* Deductions */}
-              <div className="bg-gray-50 rounded p-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-medium text-gray-700">Deductions</div>
-                  <AddLineItemButton 
-                    label="Add deduction" 
-                    onClick={() => deductionAdd.mutate({ 
-                      empId: getEmployeeId(emp), 
-                      payload: { 
-                        type: 'tax', 
-                        amount: 0,
-                        description: 'Income tax'
-                      } 
-                    })} 
-                  />
+              {/* Deductions - Only editable in draft and submitted states */}
+              {(status === 'draft' || status === 'submitted') && (
+                <div className="bg-gray-50 rounded p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[11px] font-medium text-gray-700">Deductions</div>
+                    <AddLineItemButton 
+                      label="Add deduction" 
+                      onClick={() => deductionAdd.mutate({ 
+                        empId: getEmployeeId(emp), 
+                        payload: { 
+                          type: 'tax', 
+                          amount: 0,
+                          description: 'Income tax'
+                        } 
+                      })} 
+                    />
+                  </div>
+                  <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {(emp.deductions || []).map(d => (
+                      <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
+                        <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { type: e.target.value } })}>
+                          {['tax','uif','sdl','pension','medical','loan','leave','other'].map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                        <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
+                        <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: getEmployeeId(emp), deductionId: d._id })}>Delete</button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {(emp.deductions || []).map(d => (
-                    <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 gap-2">
-                      <select defaultValue={d.type} className="border rounded px-2 py-1 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { type: e.target.value } })}>
-                        {['tax','uif','sdl','pension','medical','loan','leave','other'].map(t => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                      <input type="number" defaultValue={d.amount} className="border rounded px-2 py-1 w-24 text-[11px]" onBlur={(e)=> deductionUpdate.mutate({ empId: getEmployeeId(emp), deductionId: d._id, payload: { amount: Number(e.target.value||0) } })} />
-                      <button className="px-2 py-1 text-[11px] border rounded text-red-700" onClick={() => deductionDelete.mutate({ empId: getEmployeeId(emp), deductionId: d._id })}>Delete</button>
+              )}
+
+              {/* Read-only view for approved and beyond */}
+              {(status === 'approved' || status === 'processed' || status === 'disbursed' || status === 'paid') && (
+                <>
+                  {/* Earnings Read-only */}
+                  <div className="bg-gray-50 rounded p-3">
+                    <div className="text-[11px] font-medium text-gray-700 mb-2">Earnings</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {(emp.earnings || []).map(ear => (
+                        <div key={ear._id} className="flex items-center justify-between border rounded px-2 py-1.5 text-[11px]">
+                          <span className="capitalize">{ear.type}</span>
+                          <span>R{ear.amount?.toLocaleString()}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+
+                  {/* Deductions Read-only */}
+                  <div className="bg-gray-50 rounded p-3">
+                    <div className="text-[11px] font-medium text-gray-700 mb-2">Deductions</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {(emp.deductions || []).map(d => (
+                        <div key={d._id} className="flex items-center justify-between border rounded px-2 py-1.5 text-[11px]">
+                          <span className="capitalize">{d.type}</span>
+                          <span>R{d.amount?.toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>

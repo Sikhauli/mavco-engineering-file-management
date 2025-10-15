@@ -7,7 +7,7 @@ const PayrollCalculator = require("../services/PayrollCalculator");
 const PaymentService = require("../services/PaymentService");
 const AuditLog = require("../models/AuditLog");
 
-const EMP_POPULATE_SELECT = 'firstName lastName learnerName surname employeeNumber type employmentDetails stipendAmount personalDetails department';
+const EMP_POPULATE_SELECT = 'firstName lastName learnerName surname employeeNumber type employmentDetails personalDetails department';
 
 async function ensureEmployeesPopulated(payrun) {
   if (!payrun) return payrun;
@@ -253,7 +253,7 @@ const createPayrun = async (req, res) => {
       'payPeriod.endDate': { $gte: start }
     })
       .select('name payPeriod employees')
-      .populate('employees.employee', 'firstName lastName personalDetails')
+      .populate('employees.employee', 'firstName lastName personalDetails employmentDetails')
       .lean();
 
     if (conflicting && conflicting.length > 0) {
@@ -500,7 +500,7 @@ function recalcEmployeeTotals(emp) {
 const addEmployeeEarning = async (req, res) => {
   try {
     const { id, empId } = { id: req.params.id, empId: req.params.empId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
@@ -528,7 +528,7 @@ const addEmployeeEarning = async (req, res) => {
 const updateEmployeeEarning = async (req, res) => {
   try {
     const { id, empId, earningId } = { id: req.params.id, empId: req.params.empId, earningId: req.params.earningId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
@@ -556,7 +556,7 @@ const updateEmployeeEarning = async (req, res) => {
 const deleteEmployeeEarning = async (req, res) => {
   try {
     const { id, empId, earningId } = { id: req.params.id, empId: req.params.empId, earningId: req.params.earningId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify earnings in draft or pending approval' });
@@ -578,7 +578,7 @@ const deleteEmployeeEarning = async (req, res) => {
 const addEmployeeDeduction = async (req, res) => {
   try {
     const { id, empId } = { id: req.params.id, empId: req.params.empId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
@@ -602,7 +602,7 @@ const addEmployeeDeduction = async (req, res) => {
 const updateEmployeeDeduction = async (req, res) => {
   try {
     const { id, empId, deductionId } = { id: req.params.id, empId: req.params.empId, deductionId: req.params.deductionId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
@@ -628,7 +628,7 @@ const updateEmployeeDeduction = async (req, res) => {
 const deleteEmployeeDeduction = async (req, res) => {
   try {
     const { id, empId, deductionId } = { id: req.params.id, empId: req.params.empId, deductionId: req.params.deductionId };
-    const payrun = await Payrun.findById(id).populate('employees.employee');
+    const payrun = await Payrun.findById(id).populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (!['draft', 'pending_approval'].includes(payrun.status)) {
       return res.status(400).json({ message: 'Can only modify deductions in draft or pending approval' });
@@ -703,7 +703,7 @@ const disburseWallets = async (req, res) => {
   try {
     const payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate('employees.employee');
+      .populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
     if (payrun.status !== 'processed') return res.status(400).json({ message: 'Payrun must be processed' });
 

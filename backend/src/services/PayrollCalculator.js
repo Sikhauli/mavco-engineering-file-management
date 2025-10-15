@@ -200,7 +200,7 @@ class PayrollCalculator {
       if (!Array.isArray(empPayroll.earnings)) empPayroll.earnings = [];
       if (empPayroll.earnings.length === 0) {
         const salary = Number(employee?.employmentDetails?.salary || 0);
-        const stipend = Number(employee?.stipendAmount || 0);
+        const stipend = Number(employee?.employmentDetails?.stipendAmount || 0);
         if (salary > 0) {
           empPayroll.earnings.push({ type: 'basic', amount: salary, description: 'Basic Salary', currency: this.currency });
         } else if (stipend > 0) {

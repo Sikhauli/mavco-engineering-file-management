@@ -53,7 +53,18 @@ export default function EmployeeDetail() {
       if ((employee?.type || '').toUpperCase() === 'LEARNER') {
         mapped.stipendAmount = Number(payload.basicSalary || 0);
       }
-      return await API.patch(`/users/${id}`, mapped);
+      try {
+        // Try to update user first
+        return await API.patch(`/users/${id}`, mapped);
+      } catch (userError) {
+        try {
+          // If user not found, try learner
+          return await API.patch(`/learner/${id}`, mapped);
+        } catch (learnerError) {
+          // If neither found, throw the original user error
+          throw userError;
+        }
+      }
     },
     {
       onSuccess: async () => {

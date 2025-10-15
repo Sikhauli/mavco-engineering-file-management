@@ -187,10 +187,51 @@ export const EMPLOYEE_ENDPOINTS = {
         
     return combinedData;
   },
-  getEmployee: (id) => API.get(`/users/${id}`),
+  getEmployee: async (id) => {
+    try {
+      // Try to get from users first
+      const userResponse = await API.get(`/users/${id}`);
+      return userResponse;
+    } catch (userError) {
+      try {
+        // If user not found, try learners
+        const learnerResponse = await API.get(`/learner/${id}`);
+        return learnerResponse;
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
   createEmployee: (data) => API.post('/users/invite', data),
-  updateEmployee: (id, data) => API.patch(`/users/${id}`, data),
-  deleteEmployee: (id) => API.delete(`/users/${id}`),
+  updateEmployee: async (id, data) => {
+    try {
+      // Try to update user first
+      return await API.patch(`/users/${id}`, data);
+    } catch (userError) {
+      try {
+        // If user not found, try learner
+        return await API.patch(`/learner/${id}`, data);
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
+  deleteEmployee: async (id) => {
+    try {
+      // Try to delete user first
+      return await API.delete(`/users/${id}`);
+    } catch (userError) {
+      try {
+        // If user not found, try learner
+        return await API.delete(`/learner/${id}`);
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
   
   // Employee self-service
   getEmployeeProfile: () => USER_ENDPOINTS.get + 'profile', // GET /api/users/profile
@@ -202,7 +243,20 @@ export const EMPLOYEE_ENDPOINTS = {
   getEmployeeProgress: (id) => LEARNER_ENDPOINTS.get + `${id}/progress`, // GET /api/learner/:id/progress
   
   // Payroll specific for employees
-  getEmployeePayslips: (id, params) => API.get(`/users/${id}/payslips`, { params }),
+  getEmployeePayslips: async (id, params) => {
+    try {
+      // Try to get from users first
+      return await API.get(`/users/${id}/payslips`, { params });
+    } catch (userError) {
+      try {
+        // If user not found, try learners
+        return await API.get(`/learner/${id}/payslips`, { params });
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
   getMyPayslips: () => API.get('/payroll/payslips/my-payslips'),
 };
 

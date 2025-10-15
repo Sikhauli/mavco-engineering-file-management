@@ -2,7 +2,8 @@ import React, { useState,  } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { PAYRUN_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { useSelector } from 'react-redux';
+import { PAYRUN_ENDPOINTS, API, getAxiosError, isAdmin, isFinance, isHR, isEmployee, isLearner } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
 import { AiOutlineClockCircle as Clock, AiFillCheckCircle as CheckCircle, AiOutlineCloseCircle as XCircle} from 'react-icons/ai';
 
@@ -28,9 +29,15 @@ const Payruns = () => {
   
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const currentUser = useSelector((state) => state.user.value);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [notification, setNotification] = useState(null);
+
+  // Role-based access control
+  const canCreatePayruns = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const canViewFinancials = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const isEmployeeView = isEmployee(currentUser) || isLearner(currentUser);
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
@@ -188,15 +195,17 @@ const Payruns = () => {
           <h2 className="text-base font-semibold leading-6 text-green-800">Payruns</h2>
           <p className="mt-1 text-[11px] sm:text-xs text-gray-500">Manage and process your payroll runs</p>
         </div>
-        <div className="mt-2 flex md:mt-0 md:ml-4">
-          <button
-            onClick={() => navigate('/payroll/payruns/create')}
-            className="ml-2 inline-flex items-center px-3 py-1.5 border border-green-600 rounded-md shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
-          >
-            <PlusIcon className="h-4 w-4 mr-2" />
-            New Payrun
-          </button>
-        </div>
+        {canCreatePayruns && (
+          <div className="mt-2 flex md:mt-0 md:ml-4">
+            <button
+              onClick={() => navigate('/payroll/payruns/create')}
+              className="ml-2 inline-flex items-center px-3 py-1.5 border border-green-600 rounded-md shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
+            >
+              <PlusIcon className="h-4 w-4 mr-2" />
+              New Payrun
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Filters */}
@@ -257,14 +266,22 @@ const Payruns = () => {
                             <><span className="mx-1">•</span><span className="capitalize">{payrun.frequency}</span></>
                           )}
                         </div>
-                        <div className="text-[10px] text-green-700 mt-1">ETI Relief: R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
+                        {canViewFinancials && (
+                          <div className="text-[10px] text-green-700 mt-1">ETI Relief: R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
+                        )}
                         <div className="text-xs text-gray-400 mt-1">{payrun.totals.employeeCount || 0} employees</div>
                       </div>
                     </div>
                     <div className="flex items-center space-x-3">
                       <div className="text-right">
-                        <div className="text-xs font-medium text-gray-900">R{payrun.totals.totalNet?.toLocaleString()}</div>
-                        <div className="text-[10px] text-gray-500">{payrun.totals.employeeCount} employees</div>
+                        {canViewFinancials ? (
+                          <>
+                            <div className="text-xs font-medium text-gray-900">R{payrun.totals.totalNet?.toLocaleString()}</div>
+                            <div className="text-[10px] text-gray-500">{payrun.totals.employeeCount} employees</div>
+                          </>
+                        ) : (
+                          <div className="text-xs font-medium text-gray-900">View Details</div>
+                        )}
                       </div>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColors[payrun.status]}`}>
                         {payrun.status.replace('_', ' ')}
@@ -281,15 +298,17 @@ const Payruns = () => {
                 <div className="mx-auto h-10 w-10 text-green-400">💰</div>
                 <h3 className="mt-2 text-xs font-medium text-gray-900">No payruns</h3>
                 <p className="mt-1 text-[11px] text-gray-500">Get started by creating your first payrun.</p>
-                <div className="mt-4">
-                  <button
-                    onClick={() => navigate('/payroll/payruns/create')}
-                    className="inline-flex items-center px-3 py-1.5 border border-transparent shadow-sm text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
-                  >
-                    <PlusIcon className="h-4 w-4 mr-2" />
-                    New Payrun
-                  </button>
-                </div>
+                {canCreatePayruns && (
+                  <div className="mt-4">
+                    <button
+                      onClick={() => navigate('/payroll/payruns/create')}
+                      className="inline-flex items-center px-3 py-1.5 border border-transparent shadow-sm text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
+                    >
+                      <PlusIcon className="h-4 w-4 mr-2" />
+                      New Payrun
+                    </button>
+                  </div>
+                )}
               </div>
             </li>
           )}

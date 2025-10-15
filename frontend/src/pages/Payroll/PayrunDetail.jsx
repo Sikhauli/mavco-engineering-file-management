@@ -1,11 +1,13 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { PAYRUN_ENDPOINTS, API, EMPLOYEE_ENDPOINTS } from '../../helpers/constants';
+import { useSelector } from 'react-redux';
+import { PAYRUN_ENDPOINTS, API, EMPLOYEE_ENDPOINTS, isAdmin, isFinance, isHR, isEmployee, isLearner } from '../../helpers/constants';
 
 export default function PayrunDetail() {
   const { id } = useParams();
   const qc = useQueryClient();
+  const currentUser = useSelector((state) => state.user.value);
 
   const { data, isLoading, error, refetch } = useQuery(['payrun', id], () => PAYRUN_ENDPOINTS.getPayrun(id));
 
@@ -165,9 +167,12 @@ export default function PayrunDetail() {
   const payrun = data?.payrun || data; // interceptor returns data directly
   const status = payrun.status?.toLowerCase();
 
-  // Status-based button visibility
+  // Status-based button visibility with role-based access
   const getActionButtons = () => {
     const buttons = [];
+
+    // Only show action buttons for users with edit permissions
+    if (!canEdit) return buttons;
 
     // Draft state - initial creation
     if (status === 'draft') {
@@ -285,6 +290,31 @@ export default function PayrunDetail() {
 
   const payPeriodDisplay = getPayPeriodDisplay(payrun);
 
+  // Role-based access control
+  const canEdit = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const canViewFinancials = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const canViewAllEmployees = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const isEmployeeView = isEmployee(currentUser) || isLearner(currentUser);
+
+  // Filter employees based on user role
+  const getVisibleEmployees = () => {
+    if (canViewAllEmployees) {
+      return payrun.employees || [];
+    }
+    
+    if (isEmployeeView) {
+      // Show only the current user's payroll data
+      return (payrun.employees || []).filter(emp => {
+        const empId = getEmployeeId(emp);
+        return empId === currentUser?._id;
+      });
+    }
+    
+    return [];
+  };
+
+  const visibleEmployees = getVisibleEmployees();
+
   return (
     <div className="space-y-6 p-6 text-xs">
       <div className="flex items-center justify-between">
@@ -301,16 +331,30 @@ export default function PayrunDetail() {
               <span className="ml-2">Period: {payPeriodDisplay}</span>
             )}
           </p>
+          {isEmployeeView && (
+            <p className="text-[10px] text-blue-600 mt-1">
+              👤 Viewing your personal payroll data
+            </p>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {getActionButtons()}
-        </div>
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            {getActionButtons()}
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded border border-green-100 overflow-hidden">
-        <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">Employees</div>
+        <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">
+          {isEmployeeView ? 'Your Payroll Details' : 'Employees'}
+          {!canViewAllEmployees && isEmployeeView && (
+            <span className="ml-2 text-[10px] text-gray-500">
+              ({visibleEmployees.length} of {payrun.employees?.length || 0} employees)
+            </span>
+          )}
+        </div>
         <div className="divide-y">
-          {payrun.employees?.map((emp) => (
+          {visibleEmployees.map((emp) => (
             <div key={emp._id} className="px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
@@ -344,8 +388,8 @@ export default function PayrunDetail() {
                 </div>
               </div>
 
-              {/* Earnings - Only editable in draft and submitted states */}
-              {(status === 'draft' || status === 'submitted') && (
+              {/* Earnings - Only editable in draft and submitted states and if user has edit permissions */}
+              {(status === 'draft' || status === 'submitted') && canEdit && (
                 <div className="bg-gray-50 rounded p-3">
                   <div className="flex items-center justify-between">
                     <div className="text-[11px] font-medium text-gray-700">Earnings</div>
@@ -378,8 +422,8 @@ export default function PayrunDetail() {
                 </div>
               )}
 
-              {/* Deductions - Only editable in draft and submitted states */}
-              {(status === 'draft' || status === 'submitted') && (
+              {/* Deductions - Only editable in draft and submitted states and if user has edit permissions */}
+              {(status === 'draft' || status === 'submitted') && canEdit && (
                 <div className="bg-gray-50 rounded p-3">
                   <div className="flex items-center justify-between">
                     <div className="text-[11px] font-medium text-gray-700">Deductions</div>
@@ -409,7 +453,7 @@ export default function PayrunDetail() {
                 </div>
               )}
 
-              {/* Read-only view for approved and beyond */}
+              {/* Read-only view for approved and beyond - show for all users */}
               {(status === 'approved' || status === 'processed' || status === 'disbursed' || status === 'paid') && (
                 <>
                   {/* Earnings Read-only */}
@@ -444,36 +488,58 @@ export default function PayrunDetail() {
         </div>
       </div>
 
-      {/* Group Totals */}
-      <div className="bg-white rounded border border-green-100 overflow-hidden">
-        <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">Group Totals</div>
-        <div className="p-3 grid grid-cols-2 md:grid-cols-6 gap-2 text-[11px]">
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Total Gross</div>
-            <div className="font-semibold">R{payrun.totals?.totalGross?.toLocaleString?.() || 0}</div>
-          </div>
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Total Deductions</div>
-            <div className="font-semibold">R{payrun.totals?.totalDeductions?.toLocaleString?.() || 0}</div>
-          </div>
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Total Net</div>
-            <div className="font-semibold">R{payrun.totals?.totalNet?.toLocaleString?.() || 0}</div>
-          </div>
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Employer Total</div>
-            <div className="font-semibold">R{payrun.totals?.totalEmployer?.toLocaleString?.() || 0}</div>
-          </div>
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Employees</div>
-            <div className="font-semibold">{payrun.totals?.employeeCount || payrun.employees?.length || 0}</div>
-          </div>
-          <div className="border rounded p-2">
-            <div className="text-gray-500">Employer Relief (ETI)</div>
-            <div className="font-semibold">R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
+      {/* Group Totals - Only show for users with financial access */}
+      {canViewFinancials && (
+        <div className="bg-white rounded border border-green-100 overflow-hidden">
+          <div className="px-4 py-3 border-b text-[11px] font-medium text-green-800">Group Totals</div>
+          <div className="p-3 grid grid-cols-2 md:grid-cols-6 gap-2 text-[11px]">
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Total Gross</div>
+              <div className="font-semibold">R{payrun.totals?.totalGross?.toLocaleString?.() || 0}</div>
+            </div>
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Total Deductions</div>
+              <div className="font-semibold">R{payrun.totals?.totalDeductions?.toLocaleString?.() || 0}</div>
+            </div>
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Total Net</div>
+              <div className="font-semibold">R{payrun.totals?.totalNet?.toLocaleString?.() || 0}</div>
+            </div>
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Employer Total</div>
+              <div className="font-semibold">R{payrun.totals?.totalEmployer?.toLocaleString?.() || 0}</div>
+            </div>
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Employees</div>
+              <div className="font-semibold">{payrun.totals?.employeeCount || payrun.employees?.length || 0}</div>
+            </div>
+            <div className="border rounded p-2">
+              <div className="text-gray-500">Employer Relief (ETI)</div>
+              <div className="font-semibold">R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Employee Summary - Show for employees/learners */}
+      {isEmployeeView && visibleEmployees.length > 0 && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-blue-900">Your Payroll Summary</h3>
+              <p className="text-xs text-blue-700 mt-1">
+                Period: {payPeriodDisplay}
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-lg font-bold text-blue-900">
+                R{visibleEmployees[0]?.totals?.net?.toLocaleString?.() || 0}
+              </div>
+              <div className="text-xs text-blue-600">Net Pay</div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

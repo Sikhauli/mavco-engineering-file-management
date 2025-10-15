@@ -1,11 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'react-query';
-import { PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';
+import { useSelector } from 'react-redux';
+import { PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, getAxiosError, isAdmin, isFinance, isHR } from '../../helpers/constants';
 import { useNavigate } from 'react-router-dom';
 import AddPayrollData from './AddPayrollData';
 
 export default function PayrunCreate() {
   const navigate = useNavigate();
+  const currentUser = useSelector((state) => state.user.value);
+  
+  // Role-based access control
+  const canCreatePayruns = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  
+  // Redirect if user doesn't have permission
+  React.useEffect(() => {
+    if (!canCreatePayruns) {
+      navigate('/payroll');
+    }
+  }, [canCreatePayruns, navigate]);
+
   const [form, setForm] = useState({
     name: '',
     payPeriod: { startDate: '', endDate: '' },

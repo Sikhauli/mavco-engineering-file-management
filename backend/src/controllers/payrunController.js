@@ -146,7 +146,7 @@ const getPayrun = async (req, res) => {
 
 const createPayrun = async (req, res) => {
   try {
-    const { name, payPeriod, employeeIds, frequency = 'monthly' } = req.body;
+    const { name, payPeriod, employeeIds, frequency = 'monthly', payDay } = req.body;
 
     // Validate input
     if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
@@ -157,10 +157,10 @@ const createPayrun = async (req, res) => {
       return res.status(400).json({ message: 'name and payPeriod (startDate, endDate) are required' });
     }
 
-    // Calculate payday based on frequency if not provided
+    // Calculate payday based on frequency and payDay configuration
     let calculatedPayDate = payPeriod?.payDate;
     if (!calculatedPayDate) {
-      calculatedPayDate = Payrun.calculatePayday(payPeriod.startDate, frequency);
+      calculatedPayDate = Payrun.calculatePayday(payPeriod.startDate, frequency, payDay);
       if (!calculatedPayDate) {
         return res.status(400).json({ message: 'Invalid frequency or start date for payday calculation' });
       }
@@ -294,6 +294,7 @@ const createPayrun = async (req, res) => {
       company: req.user.company,
       name,
       frequency,
+      payDay: payDay, // Store the payDay configuration
       payPeriod: {
         ...payPeriod,
         payDate: calculatedPayDate

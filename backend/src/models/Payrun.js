@@ -85,6 +85,11 @@ const payrunSchema = new mongoose.Schema({
     default: 'monthly',
     required: true
   },
+  payDay: {
+    type: String,
+    // For monthly: day of month (1-31), for weekly: weekday name, for biweekly: always 'friday'
+    required: false
+  },
   payPeriod: {
     startDate: {
       type: Date,
@@ -151,8 +156,8 @@ const payrunSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Helper function to calculate payday based on frequency
-payrunSchema.statics.calculatePayday = function(startDate, frequency) {
+// Helper function to calculate payday based on frequency and payDay configuration
+payrunSchema.statics.calculatePayday = function(startDate, frequency, payDay) {
   if (!startDate || !frequency) return null;
   
   const start = new Date(startDate);
@@ -162,26 +167,49 @@ payrunSchema.statics.calculatePayday = function(startDate, frequency) {
   
   switch (frequency) {
     case 'monthly':
-      // For monthly, payday can be any day from 1 to last day of the month
-      // Default to last day of the month if not specified
-      const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-      payDate = new Date(lastDay);
+      if (payDay && !isNaN(parseInt(payDay))) {
+        // Use specific day of month (1-31)
+        const day = parseInt(payDay);
+        const year = start.getFullYear();
+        const month = start.getMonth();
+        const lastDay = new Date(year, month + 1, 0).getDate();
+        const actualDay = Math.min(day, lastDay);
+        payDate = new Date(year, month, actualDay);
+      } else {
+        // Default to last day of the month
+        const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+        payDate = new Date(lastDay);
+      }
       break;
       
     case 'weekly':
-      // For weekly, payday is the same day of the week as start date
-      // Must be Monday to Friday
-      const dayOfWeek = start.getDay();
-      if (dayOfWeek === 0) { // Sunday
-        payDate.setDate(start.getDate() + 1); // Move to Monday
-      } else if (dayOfWeek === 6) { // Saturday
-        payDate.setDate(start.getDate() - 1); // Move to Friday
+      if (payDay && typeof payDay === 'string') {
+        // Use specific weekday
+        const weekdays = {
+          monday: 1,
+          tuesday: 2,
+          wednesday: 3,
+          thursday: 4,
+          friday: 5
+        };
+        const targetDay = weekdays[payDay.toLowerCase()] || 1;
+        const currentDay = start.getDay();
+        let daysToAdd = (targetDay - currentDay + 7) % 7;
+        if (daysToAdd === 0) daysToAdd = 7;
+        payDate.setDate(start.getDate() + daysToAdd);
+      } else {
+        // Default to same day of week as start date (Monday to Friday)
+        const dayOfWeek = start.getDay();
+        if (dayOfWeek === 0) { // Sunday
+          payDate.setDate(start.getDate() + 1); // Move to Monday
+        } else if (dayOfWeek === 6) { // Saturday
+          payDate.setDate(start.getDate() - 1); // Move to Friday
+        }
       }
       break;
       
     case 'biweekly':
-      // For bi-weekly, payday is every 2nd Friday
-      // Find the next Friday after start date
+      // For bi-weekly, always use Friday (payDay is ignored, always 'friday')
       const daysUntilFriday = (5 - start.getDay() + 7) % 7;
       payDate = new Date(start);
       payDate.setDate(start.getDate() + daysUntilFriday);

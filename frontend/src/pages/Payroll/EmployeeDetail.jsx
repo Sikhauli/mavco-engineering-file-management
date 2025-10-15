@@ -1,18 +1,27 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation } from 'react-query';
-import { EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { useSelector } from 'react-redux';
+import { EMPLOYEE_ENDPOINTS, API, getAxiosError, isAdmin, isFinance, isHR, isEmployee, isLearner } from '../../helpers/constants';
 import AddPayrollData from './AddPayrollData';
 
 export default function EmployeeDetail() {
 
   const { id } = useParams();
+  const currentUser = useSelector((state) => state.user.value);
   const { data, isLoading, error, refetch } = useQuery(['employee', id], () => EMPLOYEE_ENDPOINTS.getEmployee(id));
   const [showPayroll, setShowPayroll] = React.useState(false);
   const [notify, setNotify] = React.useState(null);
 
+  // Role-based access control
+  const canEditPayroll = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
+  const canViewPayroll = canEditPayroll || (isEmployee(currentUser) && currentUser._id === id) || (isLearner(currentUser) && currentUser._id === id);
+  const isOwnProfile = currentUser?._id === id;
+
   if (isLoading) return <div className="p-6">Loading...</div>;
   if (error) return <div className="p-6 text-red-600">{error.message}</div>;
+  if (!canViewPayroll) return <div className="p-6 text-red-600">Access denied. You don't have permission to view this employee's details.</div>;
+  
   const employee = data?.user || data; // fallback
 
   console.log(JSON.stringify(data))
@@ -70,17 +79,28 @@ export default function EmployeeDetail() {
         <h1 className="text-base font-semibold text-green-800">
           {employee?.profile?.firstName || employee?.firstName} {employee?.profile?.lastName || employee?.lastName}
         </h1>
-        <div className="flex gap-2">
-          <button className="px-3 py-1.5 border rounded" onClick={() => setShowPayroll(true)}>Edit Payroll</button>
-          <Link className="px-3 py-1.5 bg-green-600 text-white rounded" to={`/payroll/employees/${id}/payroll?type=${employee?.type === 'LEARNER' ? 'learner' : 'employee'}`}>Open Payroll Editor</Link>
-        </div>
+        {canEditPayroll && (
+          <div className="flex gap-2">
+            <button className="px-3 py-1.5 border rounded" onClick={() => setShowPayroll(true)}>Edit Payroll</button>
+            <Link className="px-3 py-1.5 bg-green-600 text-white rounded" to={`/payroll/employees/${id}/payroll?type=${employee?.type === 'LEARNER' ? 'learner' : 'employee'}`}>Open Payroll Editor</Link>
+          </div>
+        )}
       </div>
       <div className="bg-white rounded border p-4 space-y-1">
         <div>Email: {employee?.email}</div>
         <div>Employee #: {employee?.employeeNumber}</div>
         <div>Status: {employee?.status}</div>
-        <div>Salary: R{employee?.employmentDetails?.salary?.toLocaleString?.() || employee?.stipendAmount?.toLocaleString?.() || 0}</div>
-        <div>Payment: {employee?.employmentDetails?.paymentMethod || 'bank'}</div>
+        {canViewPayroll && (
+          <>
+            <div>Salary: R{employee?.employmentDetails?.salary?.toLocaleString?.() || employee?.stipendAmount?.toLocaleString?.() || 0}</div>
+            <div>Payment: {employee?.employmentDetails?.paymentMethod || 'bank'}</div>
+          </>
+        )}
+        {isOwnProfile && (
+          <div className="text-xs text-blue-600 mt-2">
+            👤 Viewing your own profile
+          </div>
+        )}
       </div>
 
       <AddPayrollData

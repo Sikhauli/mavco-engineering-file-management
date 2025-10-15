@@ -54,8 +54,6 @@ const Dashboard = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-
-
   const { data: stats, isLoading: statsLoading } = useQuery(
     ['companyStats'],
     async () => {

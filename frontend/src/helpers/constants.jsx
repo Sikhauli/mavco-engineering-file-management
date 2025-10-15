@@ -188,7 +188,6 @@ export const EMPLOYEE_ENDPOINTS = {
     return combinedData;
   },
   getEmployee: (id) => API.get(`/users/${id}`),
-  createEmployee: (data) => API.post('/users/invite', data),
   updateEmployee: (id, data) => API.patch(`/users/${id}`, data),
   deleteEmployee: (id) => API.delete(`/users/${id}`),
   

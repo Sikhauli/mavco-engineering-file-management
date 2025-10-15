@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { PAYRUN_ENDPOINTS, API, EMPLOYEE_ENDPOINTS, isAdmin, isFinance, isHR, isEmployee, isLearner } from '../../helpers/constants';
 
 export default function PayrunDetail() {
+
   const { id } = useParams();
   const qc = useQueryClient();
   const currentUser = useSelector((state) => state.user.value);
@@ -81,6 +82,10 @@ export default function PayrunDetail() {
       .filter(id => id && !employeeDetailsById[id]);
   }, [data, employeeDetailsById, getEmployeeId]);
 
+
+  // const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
+
+
   // Stable useEffect - moved before any conditional returns
   React.useEffect(() => {
     if (employeeIds.length === 0) return;
@@ -89,6 +94,7 @@ export default function PayrunDetail() {
     (async () => {
       try {
         const results = await Promise.all(employeeIds.map((id) => EMPLOYEE_ENDPOINTS.getEmployee(id)));
+        console.log("results :", results)
         if (cancelled) return;
         const map = {};
         employeeIds.forEach((id, idx) => {

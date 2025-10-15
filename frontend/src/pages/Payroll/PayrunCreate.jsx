@@ -24,7 +24,6 @@ export default function PayrunCreate() {
     payPeriod: { startDate: '', endDate: '' },
     employeeIds: [],
     frequency: 'monthly', // monthly | weekly | biweekly
-    // Payday configuration (not calculated date)
     monthlyPayDay: '31', // Day of month (1-31)
     weeklyPayDay: 'monday', // monday, tuesday, wednesday, thursday, friday
     biweeklyPayDay: 'friday', // Always friday for bi-weekly
@@ -146,16 +145,27 @@ export default function PayrunCreate() {
       .catch(() => setUnavailableIds(new Set()));
   }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
 
+
   const create = useMutation(async () => {
     // Prepare payload with payday configuration (not calculated dates)
-    const preparePayrunData = (data) => {
+    const preparePayrunData = (data, isGroup = false) => {
+      // Get employee IDs based on whether it's a group or main form
+      let employeeIds;
+      if (isGroup) {
+        // For groups, use the selected array
+        employeeIds = data.selected.map(e => e._id);
+      } else {
+        // For main form, use the selectedEmployees state
+        employeeIds = selectedEmployees.map(e => e._id);
+      }
+  
       const baseData = {
         name: data.name,
         frequency: data.frequency,
         payPeriod: data.payPeriod,
-        employeeIds: data.selected ? data.selected.map(e => e._id) : data.employeeIds
+        employeeIds: employeeIds
       };
-
+  
       // Add frequency-specific payday configuration (send as-is, not calculated)
       switch (data.frequency) {
         case 'monthly':
@@ -177,17 +187,16 @@ export default function PayrunCreate() {
           return baseData;
       }
     };
-
+  
     // Multi-payrun grouping: create one payrun per group
     const payloads = groups
       .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.selected.length)
-      .map(preparePayrunData);
+      .map(g => preparePayrunData(g, true)); // true indicates it's a group
     
     if (payloads.length === 0) {
-      // fallback to single form
-      payloads.push(preparePayrunData(form));
-    }
-    
+      // fallback to single form - pass false to indicate it's not a group
+      payloads.push(preparePayrunData(form, false));
+    }    
     const results = [];
     for (const p of payloads) {
       // eslint-disable-next-line no-await-in-loop
@@ -195,7 +204,8 @@ export default function PayrunCreate() {
       results.push(created);
     }
     return results;
-  }, {
+  },
+   {
     onSuccess: (res) => {
       const first = Array.isArray(res) ? res[0] : res;
       const payrun = first?.payrun || first;

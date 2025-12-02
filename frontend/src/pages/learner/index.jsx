@@ -294,30 +294,31 @@ function LearnerManagement() {
       API.get(LEARNER_ENDPOINTS.get, {
         params: {
           page: page,
-          dataPerPage: 20 // or your desired items per page
+          dataPerPage: 20
         }
       })
         .then((response) => {
-          setUsersData(response);
-          setTotalUsers(response.length);
-          setCurrentPage(1)
-          // Update stats when data is fetched
+          const users = response.learners ?? [];
+          setUsersData(users);
+          setTotalUsers(response.numLearners ?? 0);
+          setCurrentPage(page)
+          // Update stats
           setStats([
             {
               ...stats[0],
-              total: response.length
+              total: users.length
             },
             {
               ...stats[1],
-              total: response.filter(u => u.status === 'ACTIVE').length
+              total: users.filter(u => u.status === 'ACTIVE').length
             },
             {
               ...stats[2],
-              total: response.filter(u => u.status === 'COMPLETE').length
+              total: users.filter(u => u.status === 'COMPLETE').length
             },
             {
               ...stats[3],
-              total: response.filter(u => u.status === 'DROPPED-OUT').length
+              total: users.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
         })
@@ -329,7 +330,7 @@ function LearnerManagement() {
         });
     }
   };
-
+  
   const handleUpdateUserStatus = (user, newStatus) => {
     dispatch(showLoading());
     API.patch(`${LEARNER_ENDPOINTS.update}${user?._id}`, { status: newStatus })
@@ -414,7 +415,7 @@ function LearnerManagement() {
     if (value === "") {
       setFilteredData(usersData);
     } else {
-      const filtered = usersData.filter(learner => {
+      const filtered = usersData?.filter(learner => {
         return (
           learner.learnerName?.toLowerCase().includes(value) ||
           learner.surname?.toLowerCase().includes(value) ||
@@ -432,7 +433,7 @@ function LearnerManagement() {
     if (!statusFilter) {
       setFilteredData(usersData);
     } else {
-      const filtered = usersData.filter(user => user.status === statusFilter);
+      const filtered = usersData?.filter(user => user.status === statusFilter);
       setFilteredData(filtered);
     }
   };

@@ -35,8 +35,7 @@ const Dashboard = () => {
       dispatch(showLoading());
       API.get(EXAM_ENDPOINTS.getStudentTests)
         .then((response) => {
-          setTests(response.data);
-          console.log("response :", )
+          setTests(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

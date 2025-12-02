@@ -85,9 +85,9 @@ const LearnerForm = () => {
      API.post(LEARNER_ENDPOINTS.initiate, formattedData)
         .then((response) => {
           // navigate("/")
-          setVerificationToken(response.data.verificationToken)
+          setVerificationToken(response.verificationToken)
           setVerificationStep(true);
-          enqueueSnackbar(response.data.message, { variant: "info" });
+          enqueueSnackbar(response.message, { variant: "info" });
         })  
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -112,7 +112,7 @@ const LearnerForm = () => {
     API.post(LEARNER_ENDPOINTS.verify, updated)
     .then((response) => {
       setPasswordStep(true);
-      enqueueSnackbar(response.data.message, { variant: "success" });
+      enqueueSnackbar(response.message, { variant: "success" });
     })  
     .catch((error) => {
       enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -140,7 +140,7 @@ const LearnerForm = () => {
         password
       });
       
-      enqueueSnackbar(response.data.message, { variant: "success" });
+      enqueueSnackbar(response.message, { variant: "success" });
       reset();
       navigate("/");
     } catch (error) {

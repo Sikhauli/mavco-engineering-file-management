@@ -192,7 +192,11 @@ const registerUser = async (req, res) => {
     const { email, password } = req.body;
 
     const employee = await User.findOne({
+<<<<<<< HEAD
       email: req.body.email,
+=======
+      email: email,
+>>>>>>> main
     })
 
     if(employee){
@@ -313,7 +317,10 @@ const login = async (req, res) => {
 
     //dont send password
     const { password, ...others } = user._doc;
+<<<<<<< HEAD
 
+=======
+>>>>>>> main
     res.send({ ...others });
   } catch (err) {
     res.status(400).send(err.message);

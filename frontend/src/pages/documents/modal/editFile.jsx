@@ -31,8 +31,8 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
     dispatch(showLoading());
     API.get(FOLDER_ENDPOINTS.get)
       .then((response) => {
-        setFolders(response.data.folders);
-        setFilteredFolders(response.data.folders);
+        setFolders(response.folders);
+        setFilteredFolders(response.folders);
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -49,7 +49,7 @@ function MoveDocument({open, handleOpen, currentUser, handleUpdateFileStatus, fi
         `${FOLDER_ENDPOINTS.get}?keyword=${searchTerm}`
       )
         .then((response) => {
-            setFilteredFolders(response.data.folders);
+            setFilteredFolders(response.folders);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

@@ -39,7 +39,7 @@ const ForgotPassword = () => {
             const { email } = values;
             API.post(`${AUTH_ENDPOINTS.validateCode}`, { email, code: sentCode })
                 .then((response) => {
-                    if (response.data?.code === sentCode) setIsValidEmail(true);
+                    if (response?.code === sentCode) setIsValidEmail(true);
                     else
                         enqueueSnackbar("Invalid verification code.", { variant: "error" });
                 })

@@ -54,7 +54,7 @@ const TableComponent = ({ columns, data, pagination, deleteFile, handleUpdateFil
       dispatch(showLoading());
       API.get(`${UPLOAD_ENDPOINTS.download}?fileName=${data.imageName}`)
         .then((response) => {
-          const { presignedUrl } = response.data;
+          const { presignedUrl } = response;
   
           if (presignedUrl) {
             const anchor = document.createElement('a');

@@ -35,6 +35,14 @@ import {
   TbCertificate,
   TbReportAnalytics
 } from "react-icons/tb";
+import { 
+  HomeIcon, 
+  UsersIcon, 
+  CurrencyDollarIcon,
+  ChartBarIcon,
+  CogIcon,
+  XMarkIcon
+} from '@heroicons/react/24/outline';
 import { TfiWrite } from "react-icons/tfi";
 import { GoRepoTemplate } from "react-icons/go";
 
@@ -83,7 +91,34 @@ const menuItems = {
       path: "/payroll", 
       label: "Payroll", 
       icon: <RiBankLine className="w-5 h-5" />,
-      badge: "incoming"
+      badge: "incoming",
+      subItems: [
+        { 
+          path: "/payroll/employees", 
+          label: "Employees",
+          icon: <UsersIcon className="w-4 h-4" />, 
+        },
+        { 
+          path: "/payroll/payruns", 
+          label: "Pay Runs",
+          icon: <CurrencyDollarIcon className="w-4 h-4" />, 
+        },
+        { 
+          path: "/payroll/filing", 
+          label: "Filing",
+          icon: <TfiWrite className="w-4 h-4" />, 
+        },
+        { 
+          path: "/payroll/reports", 
+          label: "Reports",
+          icon: <ChartBarIcon className="w-4 h-4" />, 
+        },
+        { 
+          path: "/payroll/settings", 
+          label: "Settings",
+          icon: <TfiWrite className="w-4 h-4" />, 
+        },
+      ]
     },
     // { 
     //   path: "/hr", 
@@ -102,7 +137,13 @@ const menuItems = {
     //   label: "System Settings", 
     //   icon: <FiSettings className="w-5 h-5" />,
     //   restricted: true
-    // }
+    // },
+    { 
+      path: "/company-settings", 
+      label: "Settings", 
+      icon: <FiSettings className="w-5 h-5" />,
+      badge: "primary"
+    },
   ],
   learner: [
     { 

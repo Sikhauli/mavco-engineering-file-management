@@ -82,8 +82,8 @@ function onboarding() {
       };
       API.post(USER_ENDPOINTS.onbording, updatedUserData)
         .then((response) => {
-        dispatch(setUser(response.data));
-        handleRoutes(response.data)
+        dispatch(setUser(response));
+        handleRoutes(response)
         })
         .catch((error) =>
         enqueueSnackbar(getAxiosError(error), {

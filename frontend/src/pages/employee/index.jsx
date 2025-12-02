@@ -450,8 +450,8 @@ const EmployeesTab = () => {
             status: filters.status,
           }
         });
-        setUsersData(response.data);
-        processUsers(response.data.users);
+        setUsersData(response);
+        processUsers(response.users);
       } catch (error) {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
       } finally {

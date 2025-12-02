@@ -150,6 +150,61 @@ const learnerSchema = new mongoose.Schema(
         ref: "User",
         required: [true, "Editor id is required."],
     },
+<<<<<<< HEAD
+=======
+    employmentDetails: {
+      employmentType: {
+        type: String,
+        enum: ['full-time', 'part-time', 'contract', 'temporary'],
+        default: 'contract'
+      },
+      startDate: {
+        type: Date,
+        // required: true
+      },
+      endDate: Date,
+      stipendAmount: { type: Number, default: 0, currency: 'ZAR' },
+      stipendType: {
+        type: String,
+        default: 'monthly'
+      },
+      paymentMethod: {
+        type: String,
+        enum: ['bank', 'cash'],
+        default: 'bank'
+      },
+      bankDetails: {
+        bankName: String,
+        accountNumber: String,
+        branchCode: String,
+        accountType: String
+      },
+      payrollFrequency: {
+        type: String,
+        enum: ['monthly', 'weekly', 'biweekly'],
+        default: 'monthly'
+      }
+    },
+    taxDetails: {
+      taxNumber: String,
+      taxStatus: String,
+      deductions: {
+        type: Number,
+        default: 0
+      },
+      uifExempt: {
+        type: Boolean,
+        default: true
+      },
+      sdlExempt: {
+        type: Boolean,
+        default: true
+      }
+    },
+    wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // For trade test payments
+    kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
+    riskScore: { type: Number, default: 0 } 
+>>>>>>> main
   },
   { timestamps: true }
 );

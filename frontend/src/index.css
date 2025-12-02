@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import url('https://fonts.googleapis.com/css?family=Roboto');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -144,11 +145,6 @@ button:focus-visible {
 .cancel-button:hover {
   background-color: #5a6268;
 }
-
-
-/*  
-Calender UI
-*/
 
 /* Tailwind or global CSS */
 .rbc-calendar {

@@ -11,6 +11,10 @@ const userInvitationSchema = new mongoose.Schema(
       required: [true, "Please enter your email."],
       validate: [validator.isEmail, "Invalid email."],
     },
+<<<<<<< HEAD
+=======
+    expiresAt: { type: Date, default: Date.now + 7 * 24 * 60 * 60 * 1000 }, // 7 days
+>>>>>>> main
     type: {
       type: String,
       trim: true,
@@ -30,4 +34,13 @@ const userInvitationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+<<<<<<< HEAD
 module.exports = mongoose.model("UserInvitation", userInvitationSchema);
+=======
+userInvitationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+module.exports = mongoose.model("UserInvitation", userInvitationSchema);
+
+
+
+>>>>>>> main

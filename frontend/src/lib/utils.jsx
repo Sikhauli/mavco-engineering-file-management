@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import { clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 // Icons - Using Lucide React icons (you can replace with your preferred icon library)
 export const Icons = {
@@ -264,3 +266,8 @@ export const statusColorClasses = {
   info: 'bg-blue-100 text-blue-800',
   default: 'bg-gray-100 text-gray-800',
 };
+
+
+export function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}

@@ -1,5 +1,8 @@
 const { COOKIE_MAX_AGE, USERS, ADMIN_PERMISSIONS } = require("../utils/constants");
+<<<<<<< HEAD
 const PayrollCalculator = require('../services/payrollCalculator');
+=======
+>>>>>>> main
 const JWT = require("jsonwebtoken");
 const Learner = require('../models/learner') 
 const Company = require('../models/Company')
@@ -27,7 +30,10 @@ const sendCookie = (res, token, maxAge) => {
 
 const createToken = (user, userType) => {
   const payload = { _id: user._id, type: userType };
+<<<<<<< HEAD
 
+=======
+>>>>>>> main
   return JWT.sign(payload, process.env.ACCESS_TOKEN, {
     expiresIn: "1h", //removing that, means the token does not expire
   });
@@ -670,6 +676,7 @@ function calculateNextPaymentDate(paymentDay) {
   return paymentDate;
 }
 
+<<<<<<< HEAD
 // Helper function to calculate the totals
 async function calculatePayrollTotals() {
   try {
@@ -809,6 +816,8 @@ const recalculateUserSalary = async (user, companySettings) => {
   }
 };
 
+=======
+>>>>>>> main
 module.exports = {
   getLoggedinUser,
   isSuperAdmin,
@@ -822,7 +831,10 @@ module.exports = {
   formatDate,
   generatePayrollExcel,
   calculateNextPaymentDate,
+<<<<<<< HEAD
   calculatePayrollTotals,
   recalculateUserSalary,
+=======
+>>>>>>> main
   generateEmployeePdfPayslip
 };

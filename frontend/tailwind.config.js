@@ -10,7 +10,14 @@ module.exports = {
           roboto: ['Roboto', 'sans-serif'],
         },
         colors: {
-          primary: '#5161ce',
+          primary: {
+            DEFAULT: '#16a34a', // green-600
+            foreground: '#ffffff',
+          },
+          secondary: {
+            DEFAULT: '#f8fafc', // gray-50
+            foreground: '#0f172a', // gray-900
+          },
         },
       },
     },

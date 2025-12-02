@@ -116,6 +116,10 @@ function LearnerManagement() {
   const [filteredData, setFilteredData] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState(null);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+
   // Hooks
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -276,29 +280,44 @@ function LearnerManagement() {
     },
   ];
 
-  const fetchUsers = () => {
+  const handlePageChange = (page) => {
+    fetchUsers(page);
+  };
+  
+  const handleReload = () => {
+    fetchUsers(currentPage);
+  };
+
+  const fetchUsers = (page = 1) => {
     if (currentUser) {
       dispatch(showLoading());
-      API.get(LEARNER_ENDPOINTS.get)
+      API.get(LEARNER_ENDPOINTS.get, {
+        params: {
+          page: page,
+          dataPerPage: 20 // or your desired items per page
+        }
+      })
         .then((response) => {
-          setUsersData(response.data);
+          setUsersData(response.learners);
+          setTotalUsers(response.numLearners);
+          setCurrentPage(page)
           // Update stats when data is fetched
           setStats([
             {
               ...stats[0],
-              total: response.data.length
+              total: response.numLearners
             },
             {
               ...stats[1],
-              total: response.data.filter(u => u.status === 'ACTIVE').length
+              total: response.learners.filter(u => u.status === 'ACTIVE').length
             },
             {
               ...stats[2],
-              total: response.data.filter(u => u.status === 'COMPLETE').length
+              total: response.learners.filter(u => u.status === 'COMPLETE').length
             },
             {
               ...stats[3],
-              total: response.data.filter(u => u.status === 'DROPPED-OUT').length
+              total: response.learners.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
         })
@@ -364,7 +383,7 @@ function LearnerManagement() {
       responseType: 'blob',
     })
     .then(response => {
-      const url = window.URL.createObjectURL(new Blob([response.data], {
+      const url = window.URL.createObjectURL(new Blob([response], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       }));
       const link = document.createElement('a');
@@ -428,7 +447,7 @@ function LearnerManagement() {
       dispatch(showLoading());
       API.get(`${LEARNER_ENDPOINTS.get}?keyword=${search}`)
         .then((response) => {
-          setUsersData(response.data);
+          setUsersData(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -525,7 +544,12 @@ function LearnerManagement() {
         <DataTable
           columns={columns}
           data={filteredData}
+          totalItems={totalUsers}
+          currentPage={currentPage}
           rowActions={rowActions}
+          onPageChange={handlePageChange}
+          onReload={handleReload}
+          isLoading={isLoading}
           onRowClick={(item) => navigate(`/learners/${item._id}`)}
           enablePagination={true}
           itemsPerPage={10}

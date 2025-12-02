@@ -45,7 +45,7 @@ const LearnerProgress = () => {
       dispatch(showLoading());
       API.get(EXAM_ENDPOINTS.getStudentTests)
         .then((response) => {
-          setTests(response.data);
+          setTests(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

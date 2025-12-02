@@ -1,9 +1,16 @@
+<<<<<<< HEAD
 // utils/taxUtils.js
+=======
+>>>>>>> main
 const cheerio = require('cheerio');
 const axios = require('axios');
 const NodeCache = require('node-cache');
 
+<<<<<<< HEAD
 const cache = new NodeCache({ stdTTL: 86400 }); // Cache for 24 hours
+=======
+const cache = new NodeCache({ stdTTL: 86400 });
+>>>>>>> main
 const SARS_URL = 'https://www.sars.gov.za/tax-rates/';
 
 // Enhanced fallback data

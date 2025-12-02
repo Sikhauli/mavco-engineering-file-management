@@ -51,7 +51,7 @@ function FolderPage() {
       dispatch(showLoading());
       API.get(`${FOLDER_ENDPOINTS.sub}?folderId=${id}`)
         .then((response) => {
-          setFolderDatas(response.data);
+          setFolderDatas(response);
         })
         .finally(() => dispatch(hideLoading()));
     }
@@ -62,7 +62,7 @@ function FolderPage() {
       dispatch(showLoading());
       API.get(`${UPLOAD_ENDPOINTS.folder_files}?folder=${data?._id}`)
         .then((response) => {
-          setFolderTableData(response.data);
+          setFolderTableData(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

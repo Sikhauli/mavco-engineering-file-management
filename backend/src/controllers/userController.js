@@ -1,7 +1,12 @@
 const User = require("../models/user");
+<<<<<<< HEAD
 const Company = require('../models/Company');
 const PayrollCalculator = require('../services/payrollCalculator');
 const taxUtils = require('../utils/taxUtils');
+=======
+const Payslip = require("../models/Payslip");
+const Company = require('../models/Company');
+>>>>>>> main
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");
 const {
@@ -201,6 +206,42 @@ const deleteUser = async (req, res) => {
     });
 };
 
+<<<<<<< HEAD
+=======
+const getEmployeePayslips = async (req, res) => {
+  try {
+    const employee = await User.findById(req.params.id);
+    if (!employee) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    // Check permission
+    if (employee.company.toString() !== req.user.company.toString()) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const { page = 1, limit = 12 } = req.query;
+    
+    const payslips = await Payslip.find({ employee: req.params.id })
+      .populate('payrun')
+      .sort({ 'period.startDate': -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const total = await Payslip.countDocuments({ employee: req.params.id });
+
+    res.json({
+      payslips,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
+      total
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+>>>>>>> main
 // for data persistance
 const authenticateUser = async (req, res) => {
   try {
@@ -234,12 +275,140 @@ const authenticateUser = async (req, res) => {
   }
 };
 
+<<<<<<< HEAD
+=======
+const updateUserPayrollData = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const {
+      basicSalary,
+      salaryType,
+      paymentMethod,
+      housingAllowance,
+      transportAllowance,
+      mealAllowance,
+      otherAllowance,
+      taxDeduction,
+      uifDeduction,
+      sdlDeduction,
+      pensionDeduction,
+      otherDeduction,
+      bankName,
+      accountNumber,
+      branchCode,
+      accountType,
+      taxNumber,
+      taxStatus,
+      uifExempt,
+      sdlExempt,
+      payrollFrequency,
+      startDate
+    } = req.body;
+
+    // Update employment details
+    if (basicSalary !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.salary = Number(basicSalary);
+    }
+    
+    if (salaryType) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.salaryType = salaryType;
+    }
+
+    if (startDate) {
+      user.employmentDetails.startDate = startDate;
+    }
+    
+    if (paymentMethod) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.paymentMethod = paymentMethod;
+    }
+    
+    if (payrollFrequency) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.payrollFrequency = payrollFrequency;
+    }
+
+    // Update bank details
+    if (bankName || accountNumber || branchCode || accountType) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.bankDetails = {
+        bankName: bankName || user.employmentDetails.bankDetails?.bankName,
+        accountNumber: accountNumber || user.employmentDetails.bankDetails?.accountNumber,
+        branchCode: branchCode || user.employmentDetails.bankDetails?.branchCode,
+        accountType: accountType || user.employmentDetails.bankDetails?.accountType
+      };
+    }
+
+    // Update tax details
+    if (taxNumber || taxStatus || uifExempt !== undefined || sdlExempt !== undefined) {
+      user.taxDetails = user.taxDetails || {};
+      if (taxNumber) user.taxDetails.taxNumber = taxNumber;
+      if (taxStatus) user.taxDetails.taxStatus = taxStatus;
+      if (uifExempt !== undefined) user.taxDetails.uifExempt = Boolean(uifExempt);
+      if (sdlExempt !== undefined) user.taxDetails.sdlExempt = Boolean(sdlExempt);
+    }
+
+    // Update allowances and deductions (store as additional data)
+    if (housingAllowance !== undefined || transportAllowance !== undefined || 
+        mealAllowance !== undefined || otherAllowance !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.allowances = {
+        housing: Number(housingAllowance || 0),
+        transport: Number(transportAllowance || 0),
+        meal: Number(mealAllowance || 0),
+        other: Number(otherAllowance || 0)
+      };
+    }
+
+    if (taxDeduction !== undefined || uifDeduction !== undefined || 
+        sdlDeduction !== undefined || pensionDeduction !== undefined || 
+        otherDeduction !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.deductions = {
+        tax: Number(taxDeduction || 0),
+        uif: Number(uifDeduction || 0),
+        sdl: Number(sdlDeduction || 0),
+        pension: Number(pensionDeduction || 0),
+        other: Number(otherDeduction || 0)
+      };
+    }
+
+    await user.save();
+
+    const { password, ...userResponse } = user.toObject();
+    res.json({
+      message: 'Payroll data updated successfully',
+      user: userResponse
+    });
+
+  } catch (error) {
+    console.error('Error updating user payroll data:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+>>>>>>> main
 module.exports = {
   getUser,
   addUser,
   deleteUser,
   updateUser,
+<<<<<<< HEAD
   getUsers,
   InviteUser,
+=======
+  updateUserPayrollData,
+  getUsers,
+  InviteUser,
+  getEmployeePayslips,
+>>>>>>> main
   authenticateUser,
 };

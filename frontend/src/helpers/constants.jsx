@@ -1,9 +1,6 @@
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL 
-// export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/"; 
-// export const API_URL = "http://localhost:5000/api/";
-
+export const API_URL = "http://localhost:5000/api" || import.meta.env.VITE_API_URL 
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -13,6 +10,12 @@ export const API = axios.create({
   baseURL: API_URL,
   withCredentials: true,
 });
+
+// Always return response.data from axios calls
+API.interceptors.response.use(
+  (response) => response.data,
+  (error) => Promise.reject(error)
+);
 
 export const AUTH_ENDPOINTS = {
   login: "auth/login",
@@ -72,26 +75,6 @@ export const CHECKIN_ENDPOINTS = {
   processRequest: (requestId, action) => `/checkin/${requestId}/${action}`,
 };
 
-export const PAYROLL_ENDPOINTS = {
-  get: "payroll/",
-  getPayments: '/payroll/payments/',
-  table: '/payroll/payroll-table/',
-  settings: '/payroll/settings/',
-  update_settings: '/payroll/update_settings',
-  getPayslip: "/payroll/payslips/",
-
-}
-
-export const LEAVE_ENDPOINTS = {
-  add: "/leave/add",                      
-  getById: "/leave/:id",                  
-  getMyLeaves: "/leave/my-leaves",        
-  getPending: "/leave/pending",           
-  approve: "/leave/:id/approve",         
-  reject: "/leave/:id/reject",           
-  delete: "/leave/:id",                 
-};
-
 export const EXAM_ENDPOINTS = {
   get: "exam/",
   update: "/exam/",
@@ -103,6 +86,175 @@ export const EXAM_ENDPOINTS = {
   getStudentTests: "/exam/student-tests",
   submit: "/exam/submit",
 };
+
+export const FILING_ENDPOINTS = {
+  getFilingPeriods: (params) => API.get('/filing/periods', { params }),
+  generateEMP201: (data) => API.post('/filing/emp201', data),
+  generateIRP5: (data) => API.post('/filing/irp5', data),
+  downloadEMP201: (period) => API.get(`/filing/emp201/download`, { params: { period }, responseType: 'blob' }),
+  downloadIRP5: (employeeId, taxYear) => API.get(`/filing/irp5/download`, { params: { employeeId, taxYear }, responseType: 'blob' }),
+};
+
+export const SETTINGS_ENDPOINTS = {
+  getCompanySettings: () => API.get('/settings/company'),
+  updateCompanySettings: (data) => API.put('/settings/company', data),
+  getUserSettings: () => API.get('/settings/user'),
+  updateUserSettings: (data) => API.put('/settings/user', data),
+  changePassword: (data) => API.post('/settings/change-password', data),
+};
+
+// Companies API
+export const COMPANY_ENDPOINTS = {
+  getCompanies: (params) => API.get('/companies', { params }),
+  getCompany: (id) => API.get(`/companies/${id}`),
+  getCompanyStats: (id) => API.get(`/companies/${id}/stats`),
+  createCompany: (data) => API.post('/companies', data),
+  updateCompany: (id, data) => API.put(`/companies/${id}`, data),
+};
+
+// Payruns API
+export const PAYRUN_ENDPOINTS = {
+  getPayruns: (params) => API.get('/payruns', { params }),
+  getPayrun: (id) => API.get(`/payruns/${id}`),
+  createPayrun: (data) => API.post('/payruns', data),
+  calculatePayrun: (id) => API.post(`/payruns/${id}/calculate`),
+  submitForApproval: (id) => API.post(`/payruns/${id}/submit`),
+  approvePayrun: (id) => API.post(`/payruns/${id}/approve`),
+  processPayrun: (id) => API.post(`/payruns/${id}/process`),
+  exportEFT: (id) => API.get(`/payruns/${id}/export/eft`, { responseType: 'blob' }),
+  exportCSV: (id) => API.get(`/payruns/${id}/export/csv`, { responseType: 'blob' }),
+  disburseWallets: (id) => API.post(`/payruns/${id}/disburse/wallets`),
+  markPaid: (id) => API.post(`/payruns/${id}/mark-paid`),
+  checkAvailability: (startDate, endDate, employeeIds) => API.get('/payruns/availability/check', { params: { startDate, endDate, employeeIds: employeeIds.join(',') } }),
+};
+
+export const PAYSLIP_ENDPOINTS = {
+  getMyPayslips: (params) => API.get('/payroll/payslips/my-payslips', { params }),
+  emailPayslip: (id) => API.post(`/payroll/payslips/${id}/email`),
+  getPayslip: (id) => API.get(`/payroll/payslips/${id}`),
+};
+
+// Reports API
+export const REPORTS_ENDPOINTS = {
+  getPayrollSummary: (params) => API.get('/reports/payroll-summary', { params }),
+  getEmployeeEarnings: (params) => API.get('/reports/employee-earnings', { params }),
+  getTaxLiability: (params) => API.get('/reports/tax-liability', { params }),
+  // Backward-compatible alias
+  getTaxSummary: (params) => API.get('/reports/tax-summary', { params }),
+};
+
+// Leave API
+export const LEAVE_ENDPOINTS = {
+  // Employee endpoints
+  applyForLeave: (data) => API.post('/leaves/add', data),
+  getMyLeaves: (params) => API.get('/leaves/my-leaves', { params }),
+  getLeaveById: (id) => API.get(`/leaves/${id}`),
+  cancelLeave: (id) => API.delete(`/leaves/${id}`),
+  
+  // Admin endpoints
+  getAllLeaves: (params) => API.get('/leaves/admin/all', { params }),
+  getPendingLeaves: (params) => API.get('/leaves/admin/pending', { params }),
+  approveLeave: (id) => API.patch(`/leaves/admin/${id}/approve`),
+  rejectLeave: (id, data) => API.patch(`/leaves/admin/${id}/reject`, data),
+  
+  // Leave balance
+  getLeaveBalance: (employeeId) => API.get(`/leaves/balance/${employeeId}`),
+  updateLeaveBalance: (employeeId, data) => API.put(`/leaves/balance/${employeeId}`, data),
+};
+
+
+
+// In your constants file, update the EMPLOYEE_ENDPOINTS to use existing user endpoints
+export const EMPLOYEE_ENDPOINTS = {
+  getEmployees: () => API.get('/employees/'),
+
+  getEmployee: async (id) => {
+    try {
+      // Try to get from users first
+      const userResponse = await API.get(`${USER_ENDPOINTS.get}${id}`);
+      return userResponse;
+    } catch (userError) {
+      try {
+        // If user not found, try learners
+        const learnerResponse = await API.get(`${LEARNER_ENDPOINTS.get}${id}`);
+        return learnerResponse;
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
+  createEmployee: (data) => API.post('/users/invite', data),
+  updateEmployee: async (id, data) => {
+    try {
+      // Try to update user first
+      return await API.patch(`/users/${id}`, data);
+    } catch (userError) {
+      try {
+        // If user not found, try learner
+        return await API.patch(`/learner/${id}`, data);
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
+  deleteEmployee: async (id) => {
+    try {
+      // Try to delete user first
+      return await API.delete(`/users/${id}`);
+    } catch (userError) {
+      try {
+        // If user not found, try learner
+        return await API.delete(`/learner/${id}`);
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
+  
+  // Employee self-service
+  getEmployeeProfile: () => USER_ENDPOINTS.get + 'profile', // GET /api/users/profile
+  updateEmployeeProfile: (data) => USER_ENDPOINTS.update + 'profile', // PUT /api/users/profile
+  
+  // Use learner endpoints for employee development/training
+  getEmployeeTraining: (id) => LEARNER_ENDPOINTS.get + id, // GET /api/learner/:id
+  updateEmployeeTraining: (id, data) => LEARNER_ENDPOINTS.update + id, // PUT /api/learner/:id
+  getEmployeeProgress: (id) => LEARNER_ENDPOINTS.get + `${id}/progress`, // GET /api/learner/:id/progress
+  
+  // Payroll specific for employees
+  getEmployeePayslips: async (id, params) => {
+    try {
+      // Try to get from users first
+      return await API.get(`/users/${id}/payslips`, { params });
+    } catch (userError) {
+      try {
+        // If user not found, try learners
+        return await API.get(`/learner/${id}/payslips`, { params });
+      } catch (learnerError) {
+        // If neither found, throw the original user error
+        throw userError;
+      }
+    }
+  },
+  getMyPayslips: () => API.get('/payroll/payslips/my-payslips'),
+};
+
+  // Update PAYROLL_ENDPOINTS to work with existing user system
+  export const PAYROLL_ENDPOINTS = {
+    get: "payroll/",
+    getPayments: '/payroll/payments/',
+    table: '/payroll/payroll-table/',
+    settings: '/payroll/settings/',
+    update_settings: '/payroll/update_settings',
+    getPayslip: (id) => `/payroll/payslips/${id}`,
+    getMyPayslips: () => '/payroll/payslips/my-payslips',
+    
+    // Additional payroll endpoints that work with user system
+    getEmployeePayroll: (id) => `/payroll/employees/${id}`,
+    processEmployeePayroll: (id, data) => `/payroll/employees/${id}/process`,
+  };
 
 
 {/* ********************************* */}
@@ -128,20 +280,29 @@ export const USER_STATUS = [
 ];
 
 export const getAxiosError = (error) => {
+  
   if (error.response) {
-    // The request was made and the server responded with a status code
-    // that falls out of the range of 2xx
-
-    return error.response.data;
+    // Server responded with error status
+    const responseData = error.response.data;
+    
+    // Handle different response formats
+    if (typeof responseData === 'string') {
+      return responseData;
+    } else if (responseData?.message) {
+      return responseData.message;
+    } else if (responseData?.error) {
+      return responseData.error;
+    } else if (responseData?.errors && Array.isArray(responseData.errors)) {
+      return responseData.errors.map(err => err.msg || err.message).join(', ');
+    } else {
+      return `Server error: ${error.response.status}`;
+    }
   } else if (error.request) {
-    // The request was made but no response was received
-    // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-    // http.ClientRequest in node.js
-    return error.request.data;
+    // Request made but no response
+    return "Unable to connect to server. Please check your connection.";
   } else {
-    console.error(error);
-    return "Internal error occured!";
-    // return error.message;
+    // Request setup error
+    return error.message || "An unexpected error occurred";
   }
 };
 
@@ -194,7 +355,6 @@ export const dataGridStyle = (theme) => {
     },
   };
 };
-
 
 export const isLearner = (currentUser) => {
   return ["LEARNER"].includes(currentUser?.type);

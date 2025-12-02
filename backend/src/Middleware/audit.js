@@ -1,6 +1,4 @@
-// middleware/audit.js
 const AuditLog = require("../models/AuditLog");
-
 
 export const auditMiddleware = (action, entity) => {
   return async (req, res, next) => {

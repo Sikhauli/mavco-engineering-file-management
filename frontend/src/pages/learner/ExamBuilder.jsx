@@ -104,8 +104,8 @@ const ExamBuilder = () => {
       dispatch(showLoading());
       API.get(`${EXAM_ENDPOINTS.get}${id}`)
         .then((response) => {
-          setTestStatus(response.data.status)
-          setQuestions(response.data.questions)
+          setTestStatus(response.status)
+          setQuestions(response.questions)
         })
       .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

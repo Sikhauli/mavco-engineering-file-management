@@ -186,8 +186,8 @@ const EmployeeLeaveView = ({ currentUser, switchView }) => {
       dispatch(showLoading());
       API.get(LEAVE_ENDPOINTS.getMyLeaves)
         .then((response) => {
-          setData(response.data);
-          const calendarEvents = transformLeavesToEvents(response.data);
+          setData(response);
+          const calendarEvents = transformLeavesToEvents(response);
           setEvents(calendarEvents);
         })
         .catch((error) => {

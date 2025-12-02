@@ -137,7 +137,13 @@ const menuItems = {
     //   label: "System Settings", 
     //   icon: <FiSettings className="w-5 h-5" />,
     //   restricted: true
-    // }
+    // },
+    { 
+      path: "/company-settings", 
+      label: "Settings", 
+      icon: <FiSettings className="w-5 h-5" />,
+      badge: "primary"
+    },
   ],
   learner: [
     { 

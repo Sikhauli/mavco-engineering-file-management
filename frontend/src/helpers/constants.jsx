@@ -167,35 +167,17 @@ export const LEAVE_ENDPOINTS = {
 
 // In your constants file, update the EMPLOYEE_ENDPOINTS to use existing user endpoints
 export const EMPLOYEE_ENDPOINTS = {
-  // Use existing user endpoints for employee management
-  getEmployees: async (params = {}) => {
-    const mapped = {
-      keyword: params.search || '',
-      page: params.page || 1,
-      dataPerPage: params.limit,
-      type: params.type || '',
-      // status: params.status || '',
-      status: 'ACTIVE'
-    };
-    
-    const [usersRes, learnersRes] = await Promise.all([
-      API.get(USER_ENDPOINTS.get, { params: mapped }),
-      API.get(LEARNER_ENDPOINTS.get, { params: mapped }),
-    ]);
-  
-    const combinedData = [...usersRes.users, ...learnersRes.learners];
-        
-    return combinedData;
-  },
+  getEmployees: () => API.get('/employees/'),
+
   getEmployee: async (id) => {
     try {
       // Try to get from users first
-      const userResponse = await API.get(`/users/${id}`);
+      const userResponse = await API.get(`${USER_ENDPOINTS.get}${id}`);
       return userResponse;
     } catch (userError) {
       try {
         // If user not found, try learners
-        const learnerResponse = await API.get(`/learner/${id}`);
+        const learnerResponse = await API.get(`${LEARNER_ENDPOINTS.get}${id}`);
         return learnerResponse;
       } catch (learnerError) {
         // If neither found, throw the original user error
@@ -260,20 +242,20 @@ export const EMPLOYEE_ENDPOINTS = {
   getMyPayslips: () => API.get('/payroll/payslips/my-payslips'),
 };
 
-// Update PAYROLL_ENDPOINTS to work with existing user system
-export const PAYROLL_ENDPOINTS = {
-  get: "payroll/",
-  getPayments: '/payroll/payments/',
-  table: '/payroll/payroll-table/',
-  settings: '/payroll/settings/',
-  update_settings: '/payroll/update_settings',
-  getPayslip: (id) => `/payroll/payslips/${id}`,
-  getMyPayslips: () => '/payroll/payslips/my-payslips',
-  
-  // Additional payroll endpoints that work with user system
-  getEmployeePayroll: (id) => `/payroll/employees/${id}`,
-  processEmployeePayroll: (id, data) => `/payroll/employees/${id}/process`,
-};
+  // Update PAYROLL_ENDPOINTS to work with existing user system
+  export const PAYROLL_ENDPOINTS = {
+    get: "payroll/",
+    getPayments: '/payroll/payments/',
+    table: '/payroll/payroll-table/',
+    settings: '/payroll/settings/',
+    update_settings: '/payroll/update_settings',
+    getPayslip: (id) => `/payroll/payslips/${id}`,
+    getMyPayslips: () => '/payroll/payslips/my-payslips',
+    
+    // Additional payroll endpoints that work with user system
+    getEmployeePayroll: (id) => `/payroll/employees/${id}`,
+    processEmployeePayroll: (id, data) => `/payroll/employees/${id}/process`,
+  };
 
 
 {/* ********************************* */}
@@ -299,20 +281,29 @@ export const USER_STATUS = [
 ];
 
 export const getAxiosError = (error) => {
+  
   if (error.response) {
-    // The request was made and the server responded with a status code
-    // that falls out of the range of 2xx
-
-    return error.response.data;
+    // Server responded with error status
+    const responseData = error.response.data;
+    
+    // Handle different response formats
+    if (typeof responseData === 'string') {
+      return responseData;
+    } else if (responseData?.message) {
+      return responseData.message;
+    } else if (responseData?.error) {
+      return responseData.error;
+    } else if (responseData?.errors && Array.isArray(responseData.errors)) {
+      return responseData.errors.map(err => err.msg || err.message).join(', ');
+    } else {
+      return `Server error: ${error.response.status}`;
+    }
   } else if (error.request) {
-    // The request was made but no response was received
-    // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-    // http.ClientRequest in node.js
-    return error.request.data;
+    // Request made but no response
+    return "Unable to connect to server. Please check your connection.";
   } else {
-    console.error(error);
-    return "Internal error occured!";
-    // return error.message;
+    // Request setup error
+    return error.message || "An unexpected error occurred";
   }
 };
 
@@ -365,7 +356,6 @@ export const dataGridStyle = (theme) => {
     },
   };
 };
-
 
 export const isLearner = (currentUser) => {
   return ["LEARNER"].includes(currentUser?.type);

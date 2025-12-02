@@ -37,7 +37,7 @@ export default function EmployeePayrollEditor() {
   );
 
   const user = data;
-  console.log("user :", JSON.stringify(user))
+
   const [form, setForm] = React.useState({
     salary: '',
     salaryType: 'monthly',

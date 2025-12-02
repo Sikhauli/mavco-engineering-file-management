@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from 'react-query';
 import { Link } from 'react-router-dom';
 import { PlusIcon, MagnifyingGlassIcon, UsersIcon, CheckCircleIcon, XCircleIcon, EyeIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
-import { USER_ENDPOINTS, EMPLOYEE_ENDPOINTS, API, getAxiosError } from '../../helpers/constants';
+import { EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';
 
 const PayrollEmployees = () => {
-
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState('');
@@ -17,14 +16,14 @@ const PayrollEmployees = () => {
     setTimeout(() => setNotification(null), 5000);
   };
   
-  const { data: employees, isLoading, error } = useQuery(
+  const { data: employeesData, isLoading, error } = useQuery(
     ['employees', { search: debouncedSearch, page, type: typeFilter }],
     async () => {
       try {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({
-          search: debouncedSearch, 
+          keyword: debouncedSearch,
           page, 
-          limit: 10, 
+          dataPerPage: 10,
           type: typeFilter, 
         });
         return response;
@@ -43,6 +42,7 @@ const PayrollEmployees = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(1);
+    // The search will automatically trigger due to the debouncedSearch dependency
   };
 
   const getEmployeeTypeBadge = (type) => {
@@ -75,47 +75,46 @@ const PayrollEmployees = () => {
 
   // Helper functions to get employee data
   const getEmployeeName = (employee) => {
-    if (employee.type === 'LEARNER') {
-      return `${employee.learnerName || ''} ${employee.otherNames || ''} ${employee.surname || ''}`.trim();
-    }
-    return `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+    return employee.fullName || `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
   };
 
   const getEmployeeEmail = (employee) => {
-    return employee.email || 'No email';
+    return employee.email || employee.personalDetails?.email || 'No email';
   };
 
   const getEmployeeId = (employee) => {
-    return employee.employeeNumber || employee.idNumber || 'N/A';
+    return employee.employeeNumber || employee.personalDetails?.identityNumber || 'N/A';
   };
 
   const getPosition = (employee) => {
-    if (employee.type === 'LEARNER') {
-      return employee.tradeDescription || 'Learner';
+    if (employee.modelType === 'LEARNER') {
+      return employee.tradeDescription || employee.position || 'Learner';
     }
     return employee.employmentDetails?.position || employee.position || 'No position';
   };
 
   const getSalary = (employee) => {
-    if (employee.type === 'LEARNER') {
-      return employee.employmentDetails?.stipendAmount ? `R${Number(employee.employmentDetails?.stipendAmount).toLocaleString()}` : 'Not set';
+    if (employee.modelType === 'LEARNER') {
+      const stipend = employee.employmentDetails?.stipendAmount;
+      return typeof stipend === 'number' ? `R${stipend.toLocaleString()}` : 'Not set';
     }
-    const salary = employee.employmentDetails?.salary ?? employee.salary?.baseSalary;
+    const salary = employee.employmentDetails?.salary;
     return typeof salary === 'number' ? `R${salary.toLocaleString()}` : 'Not set';
   };
 
   const getDepartment = (employee) => {
-    if (employee.type === 'LEARNER') {
-      return employee.leadEmployer || 'Training';
+    if (employee.modelType === 'LEARNER') {
+      return employee.seta || employee.department || 'Training';
     }
     return employee.employmentDetails?.department || employee.department || 'No department';
   };
 
-  // Calculate stats from the employees array
-  const totalEmployees = employees?.length || 0;
-  const activeEmployees = employees?.filter(emp => emp.status === 'ACTIVE')?.length || 0;
-  const departments = new Set(employees?.map(emp => getDepartment(emp)).filter(Boolean)).size;
-  const learners = employees?.filter(emp => emp.type === 'LEARNER')?.length || 0;
+  // Access the employee data correctly from the API response
+  const employeesArray = employeesData?.users || [];
+  const totalEmployees = employeesData?.numUsers || 0;
+  const activeEmployees = employeesArray.filter(emp => emp.status === 'ACTIVE').length;
+  const departments = new Set(employeesArray.map(emp => getDepartment(emp)).filter(Boolean)).size;
+  const learners = employeesArray.filter(emp => emp.modelType === 'LEARNER').length;
 
   if (isLoading) {
     return (
@@ -171,23 +170,6 @@ const PayrollEmployees = () => {
           </div>
         </div>
       )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-50 rounded-lg">
-              <UsersIcon className="h-5 w-5 text-green-600" />
-            </div>
-            <div className="ml-3">
-              <h2 className="text-lg font-bold text-gray-900">Employees</h2>
-              <p className="text-xs text-gray-600 mt-0.5">
-                Manage team members and payroll data
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -274,9 +256,9 @@ const PayrollEmployees = () => {
 
       {/* Search and Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
-            <div className="relative">
+            <div className="relative w-full md:w-96">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <MagnifyingGlassIcon className="h-4 w-4 text-gray-400" />
               </div>
@@ -284,7 +266,7 @@ const PayrollEmployees = () => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="block w-full pl-10 pr-3 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                className="pl-8 text-gray-700 text-xs py-2 w-full bg-white rounded border border-gray-200 focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-transparent"
                 placeholder="Search employees by name, email, or ID..."
               />
             </div>
@@ -296,7 +278,7 @@ const PayrollEmployees = () => {
                 setTypeFilter(e.target.value);
                 setPage(1);
               }}
-              className="block w-full pl-3 pr-10 py-2 text-xs border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              className="block w-full pl-3 pr-10 py-2 text-xs border border-gray-300 rounded-lg text-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
             >
               <option value="">All Types</option>
               <option value="EMPLOYEE">Employees</option>
@@ -306,13 +288,15 @@ const PayrollEmployees = () => {
               <option value="HR">HR</option>
             </select>
           </div>
+          {/* Optional: Add a submit button for explicit search */}
           <button
-            onClick={handleSearch}
-            className="sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-200"
+            type="submit"
+            className="hidden sm:inline-flex items-center px-4 py-2 border border-transparent text-xs font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-200"
           >
+            <MagnifyingGlassIcon className="h-4 w-4 mr-1.5" />
             Search
           </button>
-        </div>
+        </form>
       </div>
 
       {/* Employee Table */}
@@ -339,17 +323,13 @@ const PayrollEmployees = () => {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {employees?.map((employee) => (
+              {employeesArray.map((employee) => (
                 <tr key={employee._id} className="hover:bg-gray-50 transition-colors duration-150">
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 h-9 w-9 bg-gradient-to-br from-green-500 to-green-400 rounded-full flex items-center justify-center shadow-sm">
                         <span className="text-xs font-semibold text-white uppercase">
-                          {employee.type === 'LEARNER' ? ( 
-                            `${employee?.learnerName?.charAt(0) || ''}${employee?.surname?.charAt(0) || ''}`
-                          ) : (
-                            `${employee?.firstName?.charAt(0) || ''}${employee?.lastName?.charAt(0) || ''}`
-                          )}
+                          {getEmployeeName(employee).split(' ').map(n => n.charAt(0)).join('').slice(0, 2)}
                         </span>
                       </div>
                       <div className="ml-3">
@@ -385,7 +365,7 @@ const PayrollEmployees = () => {
                         View
                       </Link>
                       <Link
-                        to={`/payroll/employees/${employee._id}/payroll?type=${employee.type === 'LEARNER' ? 'learner' : 'employee'}`}
+                        to={`/payroll/employees/${employee._id}/payroll?type=${employee.modelType === 'LEARNER' ? 'learner' : 'employee'}`}
                         className="inline-flex items-center text-xs font-medium text-emerald-600 hover:text-emerald-800 transition-colors duration-200"
                       >
                         <CurrencyDollarIcon className="h-4 w-4 mr-1.5" />
@@ -400,7 +380,7 @@ const PayrollEmployees = () => {
         </div>
 
         {/* Empty State */}
-        {(!employees || employees.length === 0) && (
+        {employeesArray.length === 0 && (
           <div className="px-6 py-12 text-center">
             <UsersIcon className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-3 text-sm font-semibold text-gray-900">No employees found</h3>
@@ -420,11 +400,11 @@ const PayrollEmployees = () => {
         )}
 
         {/* Pagination */}
-        {employees && employees.length > 0 && (
+        {employeesArray.length > 0 && (
           <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-xs text-gray-700">
-                Showing <span className="font-semibold">{employees.length}</span> employees
+                Showing <span className="font-semibold">{employeesArray.length}</span> of <span className="font-semibold">{totalEmployees}</span> employees
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -439,7 +419,7 @@ const PayrollEmployees = () => {
                 </span>
                 <button
                   onClick={() => setPage(page + 1)}
-                  disabled={employees.length < 10}
+                  disabled={employeesArray.length < 10}
                   className="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                   Next

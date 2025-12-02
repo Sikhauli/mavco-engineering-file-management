@@ -23,8 +23,6 @@ export default function EmployeeDetail() {
   if (!canViewPayroll) return <div className="p-6 text-red-600">Access denied. You don't have permission to view this employee's details.</div>;
   
   const employee = data?.user || data; // fallback
-
-  console.log(JSON.stringify(data))
   
   const savePayroll = useMutation(
     async (payload) => {

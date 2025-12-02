@@ -52,8 +52,6 @@ const getLearners = async (req, res) => {
   }
 };
 
-
-
 async function uploadLearners(req, res) {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
     try {

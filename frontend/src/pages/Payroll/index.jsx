@@ -34,7 +34,7 @@ const StatCard = ({ title, value, icon: Icon, change, changeType, to, gradient }
               }`}>
                 {title}
               </dt>
-              <dd className={`text-base sm:text-lg font-bold ${gradient ? 'text-white' : 'text-gray-900'}`}>
+              <dd className={`text-base sm:text-lg font-bold capitalize ${gradient ? 'text-white' : 'text-gray-900'}`}>
                 {value}
               </dd>
             </dl>
@@ -48,6 +48,7 @@ const StatCard = ({ title, value, icon: Icon, change, changeType, to, gradient }
 const Dashboard = () => {
 
   const [notification, setNotification] = React.useState(null);
+  // const [statsLoading, setStatsLoading] = React.useState();
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
@@ -58,11 +59,8 @@ const Dashboard = () => {
     ['companyStats'],
     async () => {
       try {
-        return {
-          employeeCount: 0,
-          payrunCount: 0,
-          recentPayrun: null
-        };
+        const response = await COMPANY_ENDPOINTS.get();
+        return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -108,7 +106,34 @@ const Dashboard = () => {
     }
   );
   
+// Calculate stats from your existing data and precise about the month
+const statsData = React.useMemo(() => {
+  const payruns = recentPayruns?.payruns || [];
+  const employeesList = employees || [];
   
+  const now = new Date();
+  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  
+  const currentMonthPayruns = payruns.filter(payrun => {
+    if (!payrun.payPeriod?.startDate) return false;
+    const payrunDate = new Date(payrun.payPeriod.startDate);
+    return payrunDate >= firstDayOfMonth && payrunDate <= lastDayOfMonth;
+  });
+  
+  const currentMonthTotal = currentMonthPayruns.reduce((sum, p) => sum + (p.totals?.totalNet || 0), 0);
+  
+  return {
+    employeeCount: employeesList.numUsers,
+    payrunCount: payruns.length,
+    processedCount: payruns.filter(p => p.status === 'processed' || 'paid').length,
+    totalAmount: currentMonthTotal,
+    currentMonthCount: currentMonthPayruns.length,
+    recentPayrun: payruns[0]?.name || 'None'
+  };
+}, [recentPayruns, employees]);
+
+
   if (statsLoading || payrunsLoading) {
     return (
       <div className="flex flex-col justify-center items-center h-64">
@@ -124,26 +149,26 @@ const Dashboard = () => {
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         <StatCard
           title="Employees"
-          value={employees?.length || 0}
+          value={statsData.employeeCount}
           icon={UsersIcon}
           to="/payroll/employees"
           gradient="bg-gradient-to-br from-green-500 to-green-600"
         />
         <StatCard
           title="Processed"
-          value={stats?.payrunCount || recentPayruns?.payruns?.filter(p => p.status === 'processed').length || 0}
+          value={statsData.processedCount}
           icon={CurrencyDollarIcon}
           to="/payroll/payruns"
         />
         <StatCard
           title="Recent Payrun"
-          value={stats?.recentPayrun ? 'Processed' : 'None'}
+          value={recentPayruns?.payruns?.[0]?.name || 'None'}
           icon={ChartBarIcon}
           to="/payroll/payruns"
         />
         <StatCard
           title="This Month"
-          value={`R${(recentPayruns?.payruns?.[0]?.totals?.totalNet / 1000 || 0).toFixed(0)}k`}
+          value={`R${(statsData.totalAmount / 1000 || 0).toFixed(0)}k`}
           icon={ArrowTrendingUpIcon}
           to="/payroll/reports"
         />

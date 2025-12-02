@@ -1,30 +1,28 @@
+'use strict'; 
 const dotenv = require("dotenv");
 const express = require("express");
-const { Server } = require('socket.io');
 const { createServer } = require('http');
 
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const helmet = require('helmet');
-
+const hpp = require('hpp'); // HTTP Parameter Pollution protection
+const mongoSanitize = require('express-mongo-sanitize'); // Data sanitization
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
-const multer = require("multer");
 const mongoose = require("mongoose");
 
-// import routes
+// general routes
 const userRoute = require("./routes/user");
 const authRoute = require("./routes/auth");
 const folderRoute = require("./routes/folder");
 const uploadRoute = require("./routes/upload")
 const learnersRoute = require("./routes/learner")
 const checkInRoute = require("./routes/checkIn")
-// const payrollRoute = require("./routes/payroll")
-// const leaveRoute = require("./routes/leave")
 const examRoute = require("./routes/exam")
 
-// Payroll
-const employeeRoutes = require('./routes/user');
+// Payroll routes
+const employeeRoutes = require('./routes/employee');
 const leaveRoutes = require('./routes/leave');
 const payrunRoutes = require('./routes/payruns');
 const companyRoutes = require('./routes/companies');
@@ -56,7 +54,15 @@ const mongoOptions = {
   maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE) || 10,
   minPoolSize: Number(process.env.MONGO_MIN_POOL_SIZE) || 0,
   retryWrites: true,
+  // user: process.env.DB_USER,
+  // pass: process.env.DB_PASS,
 };
+
+// Ensure critical DB environment variables are set before attempting connection (Advanced Safety)
+// if (!process.env.DB_CONNECT || !process.env.DB_USER || !process.env.DB_PASS) {
+//   console.error("CRITICAL ERROR: Missing required MongoDB connection credentials in environment variables.");
+//   process.exit(1); // Exit immediately if credentials aren't provided
+// }
 
 mongoose
   .connect(process.env.DB_CONNECT, mongoOptions)
@@ -71,15 +77,27 @@ mongoose
   });
 
 // Rate limiting
-// const limiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 100 // limit each IP to 100 requests per windowMs
-// });
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  keyGenerator: (req) => {
+    return req.socket.remoteAddress;
+  },
+  // security: Log when limits are exceeded
+  handler: (req, res) => {
+    console.warn(`Rate limit exceeded for IP: ${req.ip} on route: ${req.path}`);
+    res.status(429).json({ message: "Too many requests, please try again after 15 minutes" });
+  }
+});
 
 // Security middleware
 // app.use(limiter);
 app.use(helmet());
 app.use(compression());
+app.use(hpp()); 
+app.use(mongoSanitize());
+
+app.set('trust proxy', true);
 
 // middlewares
 app.use(express.json());
@@ -128,3 +146,6 @@ app.use(errorHandler);
 app.get("/", (req, res) => {
   res.send("<h3>Oops!!! You took a wrong turn...</h3>");
 });
+
+
+

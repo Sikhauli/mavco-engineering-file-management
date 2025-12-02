@@ -18,8 +18,6 @@ const {
     adminAuthentication,
     userAuthentication,
   } = require("../Middleware/authVerification");
-
-  // const uploadFiles = require("../Middleware/uploads");
   
   router.get(
     "/",
@@ -27,8 +25,10 @@ const {
     getUsers
   );
     
-  
-  router.get("/authenticate", authenticateUser);
+  router.get(
+    "/authenticate",
+    authenticateUser
+  );
   
   router.post(
     "/onbording",
@@ -68,7 +68,8 @@ const {
   router.delete(
     "/:id", 
     adminAuthentication, 
-    deleteUser);
+    deleteUser
+  );
   
   module.exports = router;
   

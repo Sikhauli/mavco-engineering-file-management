@@ -1,130 +1,306 @@
-const Wallet = require('../models/Wallet'); 
+const Wallet = require('../models/Wallet');
+const BankTransfer = require('../models/BankTransfer');
+const CashDisbursement = require('../models/CashDisbursement');
+const User = require("../models/user")
+const Learner = require("../models/learner")
+
 const AuditLog = require('../models/AuditLog');
-const { fraudCheck } = require('../Middleware/fraudCheck');
+const { checkDisbursementFraud } = require('../utils/fraudScore');
 
 class PaymentService {
-    generateBankEFT(payrun, bankFormat = 'standard') {
-      const { employees, company, payPeriod } = payrun;
-      
-      let fileContent = '';
-      
-      // Standard South African EFT format
-      if (bankFormat === 'standard') {
-        // File header
-        fileContent += this.generateEFTHeader(company, payPeriod);
+
+  async generateBankEFT(payrun, bankFormat = 'standard') {
+    const { employees, company, payPeriod } = payrun;
+    let fileContent = '';
+    const userRecords = [];
+  
+    if (bankFormat === 'standard') {
+      fileContent += this.generateEFTHeader(company, payPeriod);
         
-        // Employee payments
-        employees.forEach(emp => {
-          if (emp.employee.employmentDetails.paymentMethod === 'bank') {
-            fileContent += this.generateEFTRecord(emp, company);
+      for (const emp of employees) {
+        try {
+          
+          // Try to find the user record in either collection
+          let userRecord = await User.findById(emp.employee);
+          if (!userRecord) {
+            userRecord = await Learner.findById(emp.employee);
           }
-        });
-        
-        // File footer
-        fileContent += this.generateEFTFooter(employees, payrun.totals);
+  
+          // If still no user record found, skip this employee
+          if (!userRecord) {
+            console.log(`No user record found for employee ${emp.employee}, skipping`);
+            continue;
+          }
+  
+          // Only process employees with 'bank' payment method
+          if (userRecord?.employmentDetails?.paymentMethod === 'bank') {
+            fileContent += this.generateEFTRecord(emp, userRecord, company);
+            userRecords.push(userRecord);
+          }
+  
+        } catch (error) {
+          console.error(`Error processing employee ${emp.employee}:`, error);
+        }
       }
-      
-      return {
-        filename: `EFT_${company.name}_${payPeriod.payDate.toISOString().split('T')[0]}.txt`,
-        content: fileContent,
-        totalRecords: employees.filter(emp => 
-          emp.employee.employmentDetails.paymentMethod === 'bank'
-        ).length,
-        totalAmount: payrun.totals.totalNet
-      };
+  
+      fileContent += this.generateEFTFooter(userRecords, payrun.totals);
     }
   
-    generateEFTHeader(company, payPeriod) {
-      return [
-        `H${company.bankDetails.bankName.padEnd(30)}`,
-        `${company.bankDetails.accountNumber.padEnd(30)}`,
-        `${payPeriod.payDate.toISOString().split('T')[0].replace(/-/g, '')}`,
-        '0'.padStart(10, '0'),
-        '\n'
-      ].join('');
-    }
+    return {
+      filename: `EFT_${company.name}_${payPeriod.payDate.toISOString().split('T')[0]}.txt`,
+      content: fileContent,
+      totalRecords: userRecords.length, 
+      totalAmount: payrun.totals.totalNet
+    };
+  }
   
-    generateEFTRecord(empPayroll, company) {
+  generateEFTHeader(company, payPeriod) {
+    const bankName = company?.bankDetails?.bankName || '';
+    const accountNumber = company?.bankDetails?.accountNumber || '';
+    const payDate = payPeriod?.payDate ? 
+      payPeriod.payDate.toISOString().split('T')[0].replace(/-/g, '') : 
+      '00000000';
+  
+    return [
+      `H${bankName.padEnd(30)}`,
+      `${accountNumber.padEnd(30)}`,
+      payDate,
+      '0'.padStart(10, '0'),
+      '\n'
+    ].join('');
+  }
+  
+  generateEFTRecord(empPayroll, employee, company) {
+
+    const emp = employee;
+    const bankDetails = employee.employmentDetails.bankDetails;
+    
+    return [
+      `D${bankDetails.accountNumber.padEnd(30)}`,
+      `${empPayroll.totals.net.toFixed(2).padStart(15, '0')}`,
+      `${emp.firstName ? emp.firstName : emp.learnerName} ${emp.lastName ? emp.lastName : emp.surname}`.padEnd(30),
+      `${bankDetails.bankName}`.padEnd(30),
+      `${emp.identityNumber ? emp.identityNumber : emp.idNumber}`,
+      '\n'
+    ].join('');
+  }
+
+  generateEFTFooter(employees, totals) {
+    const bankEmployees = employees.filter(emp => 
+      emp.employmentDetails.paymentMethod === 'bank'
+    );
+    
+    return [
+      `T${bankEmployees.length.toString().padStart(10, '0')}`,
+      `${totals.totalNet.toFixed(2).padStart(15, '0')}`,
+      '\n'
+    ].join('');
+  }
+
+  groupEmployeesByPaymentMethod(employees) {
+    const grouped = {
+      wallet: [],
+      bank: [],
+      cash: []
+    };
+    
+    employees.forEach(empPayroll => {
+      const paymentMethod = empPayroll.employee?.employmentDetails?.paymentMethod || 'bank';
+      if (grouped[paymentMethod]) {
+        grouped[paymentMethod].push(empPayroll);
+      }
+    });
+    
+    return grouped;
+  }
+
+  async processWalletDisbursement(employees, payrun, ipAddress, userId) {
+    for (const empPayroll of employees) {
+      const net = empPayroll.totals.net;
       const emp = empPayroll.employee;
-      const bankDetails = emp.employmentDetails.bankDetails;
-      
-      return [
-        `D${bankDetails.accountNumber.padEnd(30)}`,
-        `${empPayroll.totals.net.toFixed(2).padStart(15, '0')}`,
-        `${emp.personalDetails.firstName} ${emp.personalDetails.lastName}`.padEnd(30),
-        `${bankDetails.bankName}`.padEnd(30),
-        `${emp.employeeId}`,
-        '\n'
-      ].join('');
-    }
-  
-    generateEFTFooter(employees, totals) {
-      const bankEmployees = employees.filter(emp => 
-        emp.employee.employmentDetails.paymentMethod === 'bank'
-      );
-      
-      return [
-        `T${bankEmployees.length.toString().padStart(10, '0')}`,
-        `${totals.totalNet.toFixed(2).padStart(15, '0')}`,
-        '\n'
-      ].join('');
-    }
-  
-    async disburseToWallet(payrun) {
-      const fraudScore = await fraudCheck({ totalAmount: payrun.totals.totalNet, company: payrun.company });
-      if (fraudScore > 0.8) throw new Error('Fraud risk: Manual review required');
-      
-      for (const empPayroll of payrun.employees) {
-        if (empPayroll.employee.employmentDetails.paymentMethod === 'wallet') {
-          const wallet = await Wallet.findOneAndUpdate(
-            { user: empPayroll.employee._id },
-            { $inc: { balance: empPayroll.totals.net } },
-            { upsert: true, new: true }
-          );
-          wallet.transactions.push({
-            type: 'salary_credit',
-            amount: empPayroll.totals.net,
-            currency: 'ZAR',
-            description: `Salary from payrun ${payrun._id}`,
-            payrun: payrun._id
-          });
-          await wallet.save();
 
-          // Log audit
-          await new AuditLog({
-            action: 'wallet_disbursed',
-            user: empPayroll.employee._id,
-            company: payrun.company,
-            details: { amount: empPayroll.totals.net, payrunId: payrun._id }
-          }).save();
+      const wallet = await Wallet.findOneAndUpdate(
+        { userId: emp._id },
+        {
+          $inc: { balance: net },
+          $setOnInsert: {
+            userId: emp._id,
+            userModel: emp.__t || "User"
+          }
+        },
+        { upsert: true, new: true }
+      );
+    
+      wallet.transactions.push({
+        type: 'salary_credit',
+        amount: net,
+        currency: 'ZAR',
+        description: `Salary from payrun ${payrun._id}`,
+        payrun: payrun._id,
+        status: 'completed',
+        createdBy: userId
+      });
+
+      await wallet.save();
+
+      await new AuditLog({
+        action: 'wallet_disbursed',
+        user: emp._id,
+        // company: payrun.company,
+        ipAddress: ipAddress,
+        details: { 
+          amount: net, 
+          payrunId: payrun._id,
+          initiatedBy: userId
+        }
+      }).save();
+    }
+  }
+
+  async processBankDisbursement(employees, payrun, ipAddress, userId) {
+    for (const empPayroll of employees) {
+      const net = empPayroll.totals.net;
+      const emp = empPayroll.employee;
+
+      // Your bank transfer logic here
+      await BankTransfer.create({
+        employee: emp._id,
+        company: payrun.company,
+        amount: net,
+        currency: 'ZAR',
+        payrun: payrun._id,
+        status: 'pending',
+        bankDetails: emp.bankDetails,
+        createdBy: userId
+      });
+    
+      await new AuditLog({
+        action: 'bank_disbursed',
+        user: emp._id,
+        company: payrun.company,
+        ipAddress: ipAddress,
+        details: { 
+          amount: net, 
+          payrunId: payrun._id,
+          initiatedBy: userId,
+          bankAccount: emp.bankDetails?.accountNumber
+        }
+      }).save();
+    }
+  }
+
+  async processCashDisbursement(employees, payrun, ipAddress, userId) {
+    for (const empPayroll of employees) {
+      const net = empPayroll.totals.net;
+      const emp = empPayroll.employee;
+
+      // Your cash disbursement logic here
+      await CashDisbursement.create({
+        employee: emp._id,
+        company: payrun.company,
+        amount: net,
+        currency: 'ZAR',
+        payrun: payrun._id,
+        status: 'pending',
+        createdBy: userId
+      });
+
+      await new AuditLog({
+        action: 'cash_disbursed',
+        user: emp._id,
+        company: payrun.company,
+        ipAddress: ipAddress,
+        details: { 
+          amount: net, 
+          payrunId: payrun._id,
+          initiatedBy: userId
+        }
+      }).save();
+    }
+  }
+
+  async processDisbursement(payrun, userId, ipAddress) {
+    try {
+      // Group employees by payment method
+      const employeesByMethod = this.groupEmployeesByPaymentMethod(payrun.employees);
+      const results = {
+        wallet: { processed: 0, amount: 0 },
+        bank: { processed: 0, amount: 0 },
+        cash: { processed: 0, amount: 0 },
+        fraudScore: null
+      };
+
+      // Process each payment method with fraud check
+      for (const [paymentMethod, employees] of Object.entries(employeesByMethod)) {
+        if (employees.length > 0) {
+          const methodTotal = employees.reduce((sum, emp) => sum + emp.totals.net, 0);
+          
+          // Fraud check for this payment method
+          const fraudScore = await checkDisbursementFraud(
+            payrun, userId, ipAddress, paymentMethod
+          );
+          
+          results.fraudScore = fraudScore; // Store the last fraud score
+          // Process disbursement for this payment method
+          if (paymentMethod === 'wallet') {
+            await this.processWalletDisbursement(employees, payrun, ipAddress, userId);
+            results.wallet = { processed: employees.length, amount: methodTotal };
+          } else if (paymentMethod === 'bank') {
+            await this.processBankDisbursement(employees, payrun, ipAddress, userId);
+            results.bank = { processed: employees.length, amount: methodTotal };
+          } else if (paymentMethod === 'cash') {
+            await this.processCashDisbursement(employees, payrun, ipAddress, userId);
+            results.cash = { processed: employees.length, amount: methodTotal };
+          }
         }
       }
-      return { message: 'Wallets updated', totalDisbursed: payrun.totals.totalNet };
+
+      return results;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async generateBatchPaymentCSV(payrun) {
+    const headers = ['Employee ID', 'Name', 'Bank', 'Account Number', 'Amount', 'Reference'];
+    let csvContent = headers.join(',') + '\n';
+
+    for (const emp of payrun.employees) {
+        try {
+            // Try to find the user record in either collection
+            let userRecord = await User.findById(emp.employee);
+            if (!userRecord) {
+                userRecord = await Learner.findById(emp.employee);
+            }
+
+            // If still no user record found, skip this employee
+            if (!userRecord) {
+                console.log(`No user record found for employee ${emp.employee}, skipping`);
+                continue;
+            }
+
+            // Use optional chaining to safely access nested properties
+            if (userRecord?.employmentDetails?.paymentMethod === 'bank') {
+                const row = [
+                    `${userRecord.identityNumber ? userRecord.identityNumber : userRecord.idNumber || 'N/A'}`,
+                    `"${userRecord.firstName ? userRecord.firstName : userRecord.learnerName || ''} ${userRecord.lastName ? userRecord.lastName : userRecord.surname || ''}"`.trim(),
+                    userRecord.employmentDetails?.bankDetails?.bankName || 'N/A',
+                    userRecord.employmentDetails?.bankDetails?.accountNumber || 'N/A',
+                    emp.totals.net.toFixed(2),
+                    `SAL${payrun.payPeriod.payDate.toISOString().split('T')[0].replace(/-/g, '')}`
+                ];
+                csvContent += row.join(',') + '\n';
+            }
+        } catch (error) {
+            console.error(`Error processing employee ${emp.employee}:`, error);
+        }
     }
 
-    generateBatchPaymentCSV(payrun) {
-      const headers = ['Employee ID', 'Name', 'Bank', 'Account Number', 'Amount', 'Reference'];
-      let csvContent = headers.join(',') + '\n';
-      
-      payrun.employees.forEach(emp => {
-        if (emp.employee.employmentDetails.paymentMethod === 'bank') {
-          const row = [
-            emp.employee.employeeId,
-            `"${emp.employee.personalDetails.firstName} ${emp.employee.personalDetails.lastName}"`,
-            emp.employee.employmentDetails.bankDetails.bankName,
-            emp.employee.employmentDetails.bankDetails.accountNumber,
-            emp.totals.net.toFixed(2),
-            `SAL${payrun.payPeriod.payDate.toISOString().split('T')[0].replace(/-/g, '')}`
-          ];
-          csvContent += row.join(',') + '\n';
-        }
-      });
-      
-      return {
+    return {
         filename: `Payroll_Batch_${payrun.payPeriod.payDate.toISOString().split('T')[0]}.csv`,
         content: csvContent
-      };
-    }
+    };
+  }
 }
 
 module.exports = PaymentService;

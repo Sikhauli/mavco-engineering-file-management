@@ -200,7 +200,6 @@ const deleteUser = async (req, res) => {
     });
 };
 
-
 const getEmployeePayslips = async (req, res) => {
   try {
     const employee = await User.findById(req.params.id);

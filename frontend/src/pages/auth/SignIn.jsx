@@ -120,7 +120,7 @@ export default function SignIn() {
       // dispatch(showLoading());
       API.get(AUTH_ENDPOINTS.authenticate)
         .then((response) => {
-          const { password, ...temp } = response.data;
+          const { password, ...temp } = response;
           dispatch(setUser(temp));
           handleRoutes(temp);
         })

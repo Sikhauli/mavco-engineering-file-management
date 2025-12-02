@@ -192,11 +192,11 @@ const learnerSchema = new mongoose.Schema(
       },
       uifExempt: {
         type: Boolean,
-        default: false
+        default: true
       },
       sdlExempt: {
         type: Boolean,
-        default: false
+        default: true
       }
     },
     wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // For trade test payments

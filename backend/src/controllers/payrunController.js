@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Payrun = require("../models/Payrun");
+const Company = require("../models/Company");
 const User = require("../models/user");
 const Learner = require("../models/learner");
 const Payslip = require("../models/Payslip");
@@ -64,8 +65,7 @@ async function manualPopulateEmployees(payrun) {
 const getPayruns = async (req, res) => {
   try {
     const { page = 1, limit = 10, status, year, month } = req.query;
-    
-    const query = { company: req.user.company };
+    const query = {  };
     
     if (status) {
       query.status = status;
@@ -145,8 +145,16 @@ const getPayrun = async (req, res) => {
 };
 
 const createPayrun = async (req, res) => {
+ 
   try {
     const { name, payPeriod, employeeIds, frequency = 'monthly', payDay } = req.body;
+    const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+     // Fetch company
+     const user = await User.findById(req.user._id);
+     if (!user) {
+       return res.status(404).json({ message: 'User not found' });
+     }
 
     // Validate input
     if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
@@ -169,13 +177,20 @@ const createPayrun = async (req, res) => {
     // Validate payday based on frequency
     const startDate = new Date(payPeriod.startDate);
     const payDate = new Date(calculatedPayDate);
-    
+    let resolvedPayDay;
+
     if (frequency === 'weekly' || frequency === 'biweekly') {
-      const dayOfWeek = payDate.getDay();
+
+        const dayOfWeek = payDate.getDay();
+        // Save weekday name (Monday–Friday)
+        resolvedPayDay = WEEKDAYS[dayOfWeek];
       if (dayOfWeek === 0 || dayOfWeek === 6) {
         return res.status(400).json({ 
           message: `For ${frequency} frequency, payday must be Monday to Friday` 
         });
+      } else {
+        // Monthly or other frequencies → save numeric payDay provided by user
+        resolvedPayDay = payDay;
       }
     }
 
@@ -246,7 +261,7 @@ const createPayrun = async (req, res) => {
     }
 
     const conflicting = await Payrun.find({
-      company: req.user.company,
+      company: user.company,
       status: { $in: ['draft', 'pending_approval', 'approved', 'processed', 'paid'] },
       'employees.employee': { $in: employeeIds },
       'payPeriod.startDate': { $lte: end },
@@ -289,12 +304,11 @@ const createPayrun = async (req, res) => {
         conflictingEmployees,
       });
     }
-
     const payrun = new Payrun({
-      company: req.user.company,
+      company: user.company,
       name,
       frequency,
-      payDay: payDay, // Store the payDay configuration
+      payDay: resolvedPayDay, // Store the payDay configuration
       payPeriod: {
         ...payPeriod,
         payDate: calculatedPayDate
@@ -334,21 +348,96 @@ const createPayrun = async (req, res) => {
 
 const calculatePayrun = async (req, res) => {
   try {
-    let payrun = await Payrun.findById(req.params.id)
-      .populate('company')
-      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
-
-    await ensureEmployeesPopulated(payrun);
-    await manualPopulateEmployees(payrun);
+    let payrun = await Payrun.findById(req.params.id);
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
     }
 
+    for (let i = 0; i < payrun.employees.length; i++) {
+      const empData = payrun.employees[i];
+      const employeeId = empData.employee;
+      
+      let employee = await mongoose.model('User').findById(employeeId)
+        .select('firstName lastName email type employmentDetails personalDetails dateOfBirth taxDetails identityNumber idNumber');
+      
+      if (!employee) {
+        employee = await mongoose.model('Learner').findById(employeeId)
+          .select('learnerName surname email type employmentDetails dateOfBirth taxDetails tradeDescription idNumber identityNumber');
+      }
+      
+      if (employee) {
+        payrun.employees[i].employee = employee;
+        
+        const currentSalary = employee.employmentDetails?.salary || 0;
+        const currentStipend = employee.employmentDetails?.stipendAmount || 0;
+        const currentEarningsAmount = empData.earnings?.reduce((sum, earning) => sum + (earning.amount || 0), 0) || 0;
+        
+        let expectedAmount = 0;
+        if (employee.type === 'LEARNER') {
+          expectedAmount = currentStipend;
+        } else {
+          expectedAmount = currentSalary;
+        }
+        
+        if (currentEarningsAmount !== expectedAmount && expectedAmount > 0) {
+          payrun.employees[i].earnings = [];
+          
+          if (employee.type === 'LEARNER') {
+            payrun.employees[i].earnings.push({
+              type: 'stipend',
+              amount: currentStipend,
+              description: 'Monthly Stipend',
+              currency: 'ZAR'
+            });
+          } else {
+            payrun.employees[i].earnings.push({
+              type: 'basic',
+              amount: currentSalary,
+              description: 'Basic Salary',
+              currency: 'ZAR'
+            });
+          }
+          
+          payrun.employees[i].totals = {
+            gross: 0,
+            deductions: 0,
+            net: 0,
+            employerContributions: 0,
+            employerRelief: 0
+          };
+          payrun.employees[i].deductions = payrun.employees[i].deductions.filter(d => 
+            !['tax', 'uif', 'sdl', 'leave'].includes((d?.type || '').toLowerCase())
+          );
+        }
+      } else {
+        payrun.employees[i].employee = { _id: employeeId, notFound: true };
+      }
+    }
+
+    payrun.totals = {
+      totalGross: 0,
+      totalDeductions: 0,
+      totalNet: 0,
+      totalEmployer: 0,
+      totalEmployerRelief: 0,
+      employeeCount: payrun.employees.length
+    };
+
+    await ensureEmployeesPopulated(payrun);
+    await manualPopulateEmployees(payrun);
+
     const calculator = new PayrollCalculator();
     const calculatedPayrun = await calculator.calculatePayrun(payrun);
 
     await calculatedPayrun.save();
+    
+    // Ensure payrun status is correct
+    if (payrun.totals?.totalNet === 0) {
+      return res.status(400).json({
+        message: `Payrun must be re-calculated again. Current status: ${payrun.status}`,
+      });
+    }
 
     const populatedPayrun = await Payrun.findById(calculatedPayrun._id)
       .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
@@ -358,6 +447,7 @@ const calculatePayrun = async (req, res) => {
       payrun: populatedPayrun 
     });
   } catch (error) {
+    console.error('Payrun calculation error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -370,6 +460,13 @@ const submitForApproval = async (req, res) => {
       return res.status(404).json({ message: 'Payrun not found' });
     }
 
+    // Ensure payrun status is correct
+    if (payrun.totals?.totalNet === 0) {
+      return res.status(400).json({
+        message: `Payrun must be calculated before submit. Current status: ${payrun.status}`,
+      });
+    }
+
     if (payrun.status !== 'draft') {
       return res.status(400).json({ message: 'Payrun can only be submitted from draft status' });
     }
@@ -377,7 +474,7 @@ const submitForApproval = async (req, res) => {
     payrun.status = 'pending_approval';
     await payrun.save();
 
-    await AuditLog.create({ action: 'payrun_submitted', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
+    await AuditLog.create({ action: 'payrun_submitted', user: req.user._id, details: { payrunId: payrun._id } });
 
     // Return fully populated payrun for UI convenience
     const populated = await Payrun.findById(payrun._id)
@@ -400,6 +497,13 @@ const approvePayrun = async (req, res) => {
       return res.status(404).json({ message: 'Payrun not found' });
     }
 
+    // Ensure payrun status is correct
+    if (payrun.totals?.totalNet === 0) {
+      return res.status(400).json({
+        message: `Payrun must be re-calculated again. Current status: ${payrun.status}`,
+      });
+    }
+
     if (payrun.status !== 'pending_approval') {
       return res.status(400).json({ message: 'Payrun is not pending approval' });
     }
@@ -416,7 +520,7 @@ const approvePayrun = async (req, res) => {
     calculated.approvedAt = new Date();
     await calculated.save();
 
-    await AuditLog.create({ action: 'payrun_approved', user: req.user._id, company: req.user.company, details: { payrunId: calculated._id } });
+    await AuditLog.create({ action: 'payrun_approved', user: req.user._id, details: { payrunId: calculated._id } });
 
     // Return fully populated payrun for UI convenience
     const populated = await Payrun.findById(calculated._id)
@@ -432,7 +536,6 @@ const approvePayrun = async (req, res) => {
 const processPayrun = async (req, res) => {
   try {
     let payrun = await Payrun.findById(req.params.id)
-      .populate('company')
       .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
 
     await ensureEmployeesPopulated(payrun);
@@ -440,6 +543,13 @@ const processPayrun = async (req, res) => {
 
     if (!payrun) {
       return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    // Ensure payrun status is correct
+    if (payrun.totals?.totalNet === 0) {
+      return res.status(400).json({
+        message: `Payrun must be re-calculated again. Current status: ${payrun.status}`,
+      });
     }
 
     if (payrun.status !== 'approved') {
@@ -472,7 +582,7 @@ const processPayrun = async (req, res) => {
     payrun.processedAt = new Date();
     await payrun.save();
 
-    await AuditLog.create({ action: 'payrun_processed', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
+    await AuditLog.create({ action: 'payrun_processed', user: req.user._id, details: { payrunId: payrun._id } });
     res.json({ message: 'Payrun processed successfully', payrun });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -651,7 +761,10 @@ const exportEFT = async (req, res) => {
   try {
     let payrun = await Payrun.findById(req.params.id)
       .populate('company')
-      .populate({ path: 'employees.employee', select: EMP_POPULATE_SELECT });
+      .populate({ 
+        path: 'employees.employee', 
+        select: EMP_POPULATE_SELECT 
+      });
 
     await ensureEmployeesPopulated(payrun);
     await manualPopulateEmployees(payrun);
@@ -662,11 +775,14 @@ const exportEFT = async (req, res) => {
     }
 
     const svc = new PaymentService();
-    const eft = svc.generateBankEFT(payrun, 'standard');
+    const eft = await svc.generateBankEFT(payrun, 'standard');
 
     res.setHeader('Content-Disposition', `attachment; filename=${eft.filename}`);
     res.setHeader('Content-Type', 'text/plain');
-    return res.send(eft.content);
+    return res.json({
+      filename: eft.filename,
+      content: eft.content
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -688,31 +804,84 @@ const exportBatchCSV = async (req, res) => {
     }
 
     const svc = new PaymentService();
-    const csv = svc.generateBatchPaymentCSV(payrun);
+    const csv = await svc.generateBatchPaymentCSV(payrun);
 
     res.setHeader('Content-Disposition', `attachment; filename=${csv.filename}`);
     res.setHeader('Content-Type', 'text/csv');
-    return res.send(csv.content);
+    return res.json({
+      filename: csv.filename,
+      content: csv.content
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Disburse wallet payments for wallet method employees
 const disburseWallets = async (req, res) => {
   try {
-    const payrun = await Payrun.findById(req.params.id)
-      .populate('company')
-      .populate('employees.employee', 'firstName lastName learnerName surname employmentDetails personalDetails');
-    if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
-    if (payrun.status !== 'processed') return res.status(400).json({ message: 'Payrun must be processed' });
+    // Validate payrun ID
+    const payrunId = req.params.id;
+    if (!payrunId) {
+      return res.status(400).json({ message: 'Payrun ID is required' });
+    }
+
+    // Fetch company
+    const company = await Company.findOne();
+    if (!company) {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+
+    // Fetch payrun
+    const payrun = await Payrun.findById(payrunId)
+      .populate(
+        'employees.employee',
+        'firstName lastName learnerName surname employmentDetails personalDetails'
+      );
+
+    if (!payrun) {
+      return res.status(404).json({ message: 'Payrun not found' });
+    }
+
+    // Ensure payrun status is correct
+    if (payrun.status !== 'processed') {
+      return res.status(400).json({
+        message: `Payrun must be processed. Current status: ${payrun.status}`,
+      });
+    }
+
+    // Ensure user is authenticated
+    if (!req.user?._id) {
+      return res.status(401).json({ message: 'User not authenticated' });
+    }
+
+    // Correct IP extraction logic
+    const ipAddress =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      '0.0.0.0';
 
     const svc = new PaymentService();
-    const result = await svc.disburseToWallet(payrun);
 
-    return res.json(result);
+    // Pass user ID + real IP
+    const result = await svc.processDisbursement(
+      payrun,
+      req.user._id,
+      ipAddress
+    );
+
+    // Update company last payrun reference
+    company.recentPayrun = payrun.name;
+    await company.save();
+
+    return res.json({
+      message: 'Disbursement processed successfully',
+      ...result,
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`Error in disburseWallets controller: ${error.stack}`);
+    res.status(500).json({
+      message: 'A server error occurred while processing the disbursement.',
+    });
   }
 };
 
@@ -725,7 +894,7 @@ const markPaid = async (req, res) => {
 
     payrun.status = 'paid';
     await payrun.save();
-    await AuditLog.create({ action: 'payrun_paid', user: req.user._id, company: req.user.company, details: { payrunId: payrun._id } });
+    await AuditLog.create({ action: 'payrun_paid', user: req.user._id, details: { payrunId: payrun._id } });
 
     // Return fully populated payrun for UI convenience
     const populated = await Payrun.findById(payrun._id)

@@ -46,22 +46,22 @@ const ExamResultsDashboard = ({ examDetails, questions }) => {
     try {
       dispatch(showLoading());
       const response = await API.get(`${EXAM_ENDPOINTS.get}${id}`);
-      setExamData(response.data);
+      setExamData(response);
       
       // Set the results for filtering
-      setFilteredResults(response.data.results || []);
+      setFilteredResults(response.results || []);
       
       // Calculate stats
-      if (response.data.results && response.data.results.length > 0) {
-        const total = response.data.completed || response.data.results.length;
-        const totalScore = response.data.results.reduce((sum, result) => sum + result.score, 0);
-        const passed = response.data.results.filter(result => result.score >= response.data.passingScore).length;
-        const highestScore = Math.max(...response.data.results.map(result => result.score));
+      if (response.results && response.results.length > 0) {
+        const total = response.completed || response.results.length;
+        const totalScore = response.results.reduce((sum, result) => sum + result.score, 0);
+        const passed = response.results.filter(result => result.score >= response.passingScore).length;
+        const highestScore = Math.max(...response.results.map(result => result.score));
         
         setStats({
           totalParticipants: total,
-          averageScore: Math.round(totalScore / response.data.results.length),
-          passRate: Math.round((passed / response.data.results.length) * 100),
+          averageScore: Math.round(totalScore / response.results.length),
+          passRate: Math.round((passed / response.results.length) * 100),
           topScore: highestScore
         });
       }

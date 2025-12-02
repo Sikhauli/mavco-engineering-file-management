@@ -109,7 +109,7 @@ const StudentExamInterface = () => {
       const response = await API.get(`${EXAM_ENDPOINTS.get}${id}`);
       setExamDetails(response);
       setQuestions(response.questions);
-      const userResult = response.data.results?.find(result => result.student === currentUser._id);
+      const userResult = response.results?.find(result => result.student === currentUser._id);
       const status = userResult?.status
       if(status === 'completed'){
         setSelectedAnswers(userResult.answers)

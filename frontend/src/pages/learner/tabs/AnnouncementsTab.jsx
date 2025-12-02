@@ -45,7 +45,7 @@ const AnnouncementsTab = () => {
       dispatch(showLoading());
       API.get(LEARNER_ENDPOINTS.get)
         .then((response) => {
-          setAnnouncements(response.data);
+          setAnnouncements(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

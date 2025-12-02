@@ -21,6 +21,7 @@ import Employee from "./pages/employee"
 import LearnerProfile from "./pages/learner-profile"
 import EmployeeProfile from "./pages/employeeProfile"
 import Learners from "./pages/learner"
+import CompanySettings from "./pages/companySettings"
 import AddLearners from "./pages/learner/insertLearnersData"
 import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
@@ -54,7 +55,7 @@ import EmployeeDetail from './pages/Payroll/EmployeeDetail.jsx'
 import Payruns from './pages/Payroll/Payruns.jsx'
 import PayrunDetail from './pages/Payroll/PayrunDetail.jsx'
 import PayrunCreate from './pages/Payroll/PayrunCreate.jsx'
-import Filing from './pages/Payroll/Filing.jsx'
+import Filing from './pages/Payroll/Filing/index.jsx'
 import Reports from './pages/Payroll/Reports.jsx'
 import SettingsPage from './pages/Payroll/Settings.jsx'
 import EmployeePortal from './pages/Payroll/EmployeePortal.jsx'
@@ -106,7 +107,7 @@ const router = createBrowserRouter([
     path: "/",
     element: <DocsLayout />,
     children: [
-      // Top-level routes
+      // Top-level routes  
       {
         path: "dashboard",
         element: <Dashboard />,
@@ -145,6 +146,10 @@ const router = createBrowserRouter([
       {
         path: "profile",
         element: <Profile />,
+      },
+      {
+        path: "company-settings",
+        element: <CompanySettings />,
       },
       {
         path: "settings",

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
 const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
+  
   const initialFromEmployee = (emp) => {
     const isLearner = (emp?.type || '').toUpperCase() === 'LEARNER';
     const employment = emp?.employmentDetails || {};
@@ -9,7 +10,7 @@ const AddPayrollData = ({ employee, isOpen, onClose, onSave }) => {
     const tax = emp?.taxDetails || emp?.taxInformation || {};
 
     return {
-      basicSalary: (isLearner ? emp?.stipendAmount : employment?.salary) || '',
+      basicSalary: (isLearner ? emp?.employmentDetails?.stipendAmount : employment?.salary) || '',
       salaryType:  (isLearner ? emp?.stipendType : employment?.salaryType) || 'monthly',
       paymentMethod: employment?.paymentMethod || 'bank',
       housingAllowance: '',

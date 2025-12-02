@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiMoreHorizontal } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiMoreHorizontal, FiRefreshCw } from 'react-icons/fi';
 import { useDispatch, useSelector } from "react-redux";
 
 import { isAdmin } from '../helpers/constants'
@@ -11,11 +11,15 @@ const DataTable = ({
   itemsPerPage = 10,
   enableSorting = true,
   onRowClick,
-  rowActions = []
+  rowActions = [],
+  totalItems = 0,
+  currentPage = 1,
+  onPageChange,
+  onReload,
+  isLoading = false
 }) => {
   // State for sorting and pagination
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  const [currentPage, setCurrentPage] = useState(1);
   const currentUser = useSelector((state) => state.user.value);
 
   // Sort functionality
@@ -41,17 +45,43 @@ const DataTable = ({
     return 0;
   });
 
-  // Pagination
-  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
-  const paginatedData = enablePagination 
-    ? sortedData.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-      )
-    : sortedData;
+  // Calculate total pages based on totalItems from server
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    if (onPageChange) {
+      onPageChange(page);
+    }
+  };
+
+  // Handle reload
+  const handleReload = () => {
+    if (onReload) {
+      onReload();
+    } else if (onPageChange) {
+      // If no reload handler, just refetch current page
+      onPageChange(currentPage);
+    }
+  };
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200">
+      {/* Reload Button */}
+      <div className="flex justify-between items-center p-4 border-b border-gray-200">
+        <div className="text-sm text-gray-600">
+          Total: {totalItems} records
+        </div>
+        <button
+          onClick={handleReload}
+          disabled={isLoading}
+          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 transition-colors"
+        >
+          <FiRefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          Reload Data
+        </button>
+      </div>
+
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
@@ -86,8 +116,8 @@ const DataTable = ({
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {paginatedData.length > 0 ? (
-              paginatedData.map((item, index) => (
+            {sortedData.length > 0 ? (
+              sortedData.map((item, index) => (
                 <tr 
                   key={item.id || index} 
                   className={`hover:bg-gray-50 ${onRowClick ? 'cursor-pointer' : ''}`}
@@ -102,7 +132,6 @@ const DataTable = ({
                     </td>
                   ))}
                   {rowActions.length > 0 && (
-                    // Update the row actions container to this:
                     <td className="px-2 py-2 whitespace-nowrap text-right">
                       <div className="flex justify-end gap-0">
                         {isAdmin(currentUser) &&  
@@ -132,7 +161,7 @@ const DataTable = ({
             ) : (
               <tr>
                 <td colSpan={columns.length + (rowActions.length > 0 ? 1 : 0)} className="px-4 py-6 text-center text-sm text-gray-500">
-                  No records found
+                  {isLoading ? 'Loading...' : 'No records found'}
                 </td>
               </tr>
             )}
@@ -140,20 +169,20 @@ const DataTable = ({
         </table>
       </div>
 
-      {/* Pagination - Only show if enabled and needed */}
+      {/* Pagination - Updated for server-side pagination */}
       {enablePagination && totalPages > 1 && (
         <div className="bg-white px-4 py-3 border-t border-gray-200 flex items-center justify-between">
           <div className="flex-1 flex justify-between sm:hidden">
             <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
+              onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1 || isLoading}
               className="relative inline-flex items-center px-2 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
               Previous
             </button>
             <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
+              onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages || isLoading}
               className="ml-3 relative inline-flex items-center px-2 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
               Next
@@ -164,24 +193,24 @@ const DataTable = ({
               <p className="text-sm text-gray-700">
                 Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
                 <span className="font-medium">
-                  {Math.min(currentPage * itemsPerPage, data.length)}
+                  {Math.min(currentPage * itemsPerPage, totalItems)}
                 </span>{' '}
-                of <span className="font-medium">{data.length}</span> results
+                of <span className="font-medium">{totalItems}</span> results
               </p>
             </div>
             <div>
               <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
                 <button
-                  onClick={() => setCurrentPage(1)}
-                  disabled={currentPage === 1}
+                  onClick={() => handlePageChange(1)}
+                  disabled={currentPage === 1 || isLoading}
                   className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="sr-only">First</span>
                   <FiChevronsLeft className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
+                  onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1 || isLoading}
                   className="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="sr-only">Previous</span>
@@ -202,28 +231,29 @@ const DataTable = ({
                   return (
                     <button
                       key={pageNum}
-                      onClick={() => setCurrentPage(pageNum)}
+                      onClick={() => handlePageChange(pageNum)}
+                      disabled={isLoading}
                       className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
                         pageNum === currentPage
                           ? 'z-10 bg-green-50 border-green-500 text-green-600'
                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                      }`}
+                      } ${isLoading ? 'opacity-50' : ''}`}
                     >
                       {pageNum}
                     </button>
                   );
                 })}
                 <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
+                  onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages || isLoading}
                   className="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="sr-only">Next</span>
                   <FiChevronRight className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => setCurrentPage(totalPages)}
-                  disabled={currentPage === totalPages}
+                  onClick={() => handlePageChange(totalPages)}
+                  disabled={currentPage === totalPages || isLoading}
                   className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="sr-only">Last</span>

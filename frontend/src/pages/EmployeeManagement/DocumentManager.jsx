@@ -53,7 +53,7 @@ const DocumentManager = () => {
       dispatch(showLoading());
       API.get(`${UPLOAD_ENDPOINTS.owner}?id=${currentUser._id}`)
         .then((response) => {
-          setDocuments(response.data);
+          setDocuments(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

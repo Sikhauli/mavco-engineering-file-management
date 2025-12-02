@@ -1,0 +1,123 @@
+import React from 'react';
+import { useQuery } from 'react-query';
+import { useSnackbar } from "notistack";
+import { DocumentArrowDownIcon, CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline';
+
+import { API, getAxiosError } from '../../../../helpers/constants';
+
+const FilingHistory = () => {
+  const { enqueueSnackbar } = useSnackbar();
+
+  const { data: historyData, isLoading } = useQuery(
+    'filingHistory',
+    async () => {
+      try {
+        const response = await API.get('/filing/filings');
+        return response.filings || [];
+      } catch (err) {
+        enqueueSnackbar(getAxiosError(err), { variant: "error" });
+        return [];
+      }
+    }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-32">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="px-4 py-3 border-b border-gray-200">
+        <div className="flex items-center">
+          <div className="p-1.5 bg-green-50 rounded-md">
+            <span className="text-sm">📋</span>
+          </div>
+          <div className="ml-2">
+            <h3 className="text-sm font-semibold text-gray-900">Filing History</h3>
+            <p className="text-xs text-gray-600">All submitted filings and certificates</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Type
+              </th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Period
+              </th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Date
+              </th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {historyData?.map((filing) => (
+              <tr key={filing._id} className="hover:bg-gray-50">
+                <td className="px-3 py-2.5">
+                  <span className="text-xs font-medium text-gray-900">
+                    {filing.type}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  <span className="text-xs text-gray-900">
+                    {filing.period || filing.taxYear}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                    filing.status === 'submitted' 
+                      ? 'bg-green-100 text-green-800' 
+                      : 'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {filing.status === 'submitted' ? (
+                      <CheckCircleIcon className="h-3 w-3 mr-0.5" />
+                    ) : (
+                      <ClockIcon className="h-3 w-3 mr-0.5" />
+                    )}
+                    {filing.status}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  <span className="text-xs text-gray-900">
+                    {new Date(filing.submittedAt || filing.generatedAt).toLocaleDateString()}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  <a
+                    href={`/api/filing/${filing.type.toLowerCase()}/download?${filing.type === 'EMP201' ? `period=${filing.period}` : `employeeId=${filing.employee}&taxYear=${filing.taxYear}`}`}
+                    className="inline-flex items-center text-green-600 hover:text-green-800 text-xs"
+                  >
+                    <DocumentArrowDownIcon className="h-3 w-3 mr-0.5" />
+                    Download
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        
+        {(!historyData || historyData.length === 0) && (
+          <div className="text-center py-8">
+            <p className="text-xs text-gray-500">No filing history found</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default FilingHistory;

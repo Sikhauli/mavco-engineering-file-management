@@ -43,7 +43,8 @@ const EmployeeModal = ({ category, data, onClose }) => {
           email: getValue('email'),
           jobTitle: getValue('jobTitle'),
           phoneNumber: getValue('phoneNumber'),
-          department: getValue('department')
+          department: getValue('department'),
+          identityNumber: getValue('identityNumber')
         };
       } else if (category === 'address') {
         payload = {
@@ -116,6 +117,7 @@ const EmployeeModal = ({ category, data, onClose }) => {
             <InputField label="Job Title" name="jobTitle" defaultValue={data.jobTitle} />
             <InputField label="Phone" name="phoneNumber" defaultValue={data.phoneNumber} />
             <InputField label="Department" name="department" defaultValue={data.department} />
+            <InputField label="identityNumber" name="identityNumber" defaultValue={data.identityNumber} /> 
           </div>
         );
       case 'address':

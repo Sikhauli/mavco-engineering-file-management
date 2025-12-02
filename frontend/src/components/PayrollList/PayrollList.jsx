@@ -41,10 +41,10 @@ const PayrollList = () => {
       };
       
       const response = await API.get(PAYROLL_ENDPOINTS.get, { params });
-      setPayrolls(response.data.data);
-      setPagination(response.data.pagination);
+      setPayrolls(response.data);
+      setPagination(response.pagination);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load payrolls');
+      setError(err.response?.error || 'Failed to load payrolls');
     } finally {
       setLoading(false);
     }

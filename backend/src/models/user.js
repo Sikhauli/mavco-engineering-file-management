@@ -175,11 +175,11 @@ const userSchema = new mongoose.Schema(
       },
       uifExempt: {
         type: Boolean,
-        default: false
+        default: true
       },
       sdlExempt: {
         type: Boolean,
-        default: false
+        default: true
       }
     },
     address: {
@@ -225,14 +225,6 @@ const userSchema = new mongoose.Schema(
           "Pending",
         ],
       }
-    },
-    department: {
-      type: String,
-      uppercase: true,
-      validate: {
-        validator: (value) => ["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].includes(value),
-        message: () => `Invalid department. Valid options are: ${["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].join(", ")}`
-      },
     },
     position: {
       type: String,

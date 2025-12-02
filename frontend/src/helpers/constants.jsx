@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // Prefer env, fall back to local dev; remove trailing slashes
-export const API_URL = "http://localhost:5000/api" 
+export const API_URL = "http://localhost:5000/api" || "https://mavco-test-api.onrender.com/api"
 
 export const COMPANY_NAME = "Mavco Engineering";
 

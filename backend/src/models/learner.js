@@ -150,8 +150,6 @@ const learnerSchema = new mongoose.Schema(
         ref: "User",
         required: [true, "Editor id is required."],
     },
-<<<<<<< HEAD
-=======
     employmentDetails: {
       employmentType: {
         type: String,
@@ -204,7 +202,6 @@ const learnerSchema = new mongoose.Schema(
     wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // For trade test payments
     kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
     riskScore: { type: Number, default: 0 } 
->>>>>>> main
   },
   { timestamps: true }
 );

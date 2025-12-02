@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { LEAVE_ENDPOINTS, API, getAxiosError, PAYSLIP_ENDPOINTS, USER_ENDPOINTS } from '../../helpers/constants';
 import { CheckCircleIcon, XCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import Calendar from '../../components/calender';

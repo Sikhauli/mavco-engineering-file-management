@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { API, getAxiosError } from '../../helpers/constants';
 
 export default function AttendanceAdmin() {

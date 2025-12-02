@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { PlusIcon, MagnifyingGlassIcon, UsersIcon, CheckCircleIcon, XCircleIcon, EyeIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
 import { EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';

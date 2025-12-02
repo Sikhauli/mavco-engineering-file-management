@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
 import {

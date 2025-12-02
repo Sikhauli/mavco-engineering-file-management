@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation } from 'react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { API, EMPLOYEE_ENDPOINTS, LEARNER_ENDPOINTS, getAxiosError } from '../../helpers/constants';
 import { useDispatch, useSelector } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";

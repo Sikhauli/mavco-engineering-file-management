@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { 
   UsersIcon, 
   CurrencyDollarIcon, 
@@ -48,16 +48,15 @@ const StatCard = ({ title, value, icon: Icon, change, changeType, to, gradient }
 const Dashboard = () => {
 
   const [notification, setNotification] = React.useState(null);
-  // const [statsLoading, setStatsLoading] = React.useState();
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data: stats, isLoading: statsLoading } = useQuery(
-    ['companyStats'],
-    async () => {
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['companyStats'],
+    queryFn: async () => {
       try {
         const response = await COMPANY_ENDPOINTS.get();
         return response;
@@ -65,16 +64,14 @@ const Dashboard = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
-
-  const { data: recentPayruns, isLoading: payrunsLoading } = useQuery(
-    ['recentPayruns'],
-    async () => {
+  });
+  
+  const { data: recentPayruns, isLoading: payrunsLoading } = useQuery({
+    queryKey: ['recentPayruns'],
+    queryFn: async () => {
       try {
         const response = await PAYRUN_ENDPOINTS.getPayruns({ limit: 5, page: 1 });
         return response; // axios interceptor already returns data
@@ -82,16 +79,14 @@ const Dashboard = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
-
-  const { data: employees, isLoading: employeesLoading } = useQuery(
-    ['recentEmployees'],
-    async () => {
+  });
+  
+  const { data: employees, isLoading: employeesLoading } = useQuery({
+    queryKey: ['recentEmployees'],
+    queryFn: async () => {
       try {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response;
@@ -99,13 +94,11 @@ const Dashboard = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
-  
+  });
+    
 // Calculate stats from your existing data and precise about the month
 const statsData = React.useMemo(() => {
   const payruns = recentPayruns?.payruns || [];

@@ -79,13 +79,6 @@ const uploadForOwnerController = async (req, res) => {
         owner: owner,
         name: req.body.imageName,        
       });
-<<<<<<< HEAD
-
-      console.log("post :", post)
-      console.log("body :", req.body)
-
-=======
->>>>>>> main
       await post.save();
       uploadedFiles.push(post);
 

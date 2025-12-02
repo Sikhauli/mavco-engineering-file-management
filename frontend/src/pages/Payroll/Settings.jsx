@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuery, useMutation } from 'react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { SETTINGS_ENDPOINTS } from '../../helpers/constants';
 
 export default function PayrollSettings() {

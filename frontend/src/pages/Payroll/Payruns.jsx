@@ -1,5 +1,5 @@
 import React, { useState,  } from 'react';
-import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { useSelector } from 'react-redux';
@@ -44,9 +44,10 @@ const Payruns = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data, isLoading, error, refetch } = useQuery(
-    ['payruns', { status: statusFilter, page }],
-    async () => {
+  // useQuery for payruns
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['payruns', { status: statusFilter, page }],
+    queryFn: async () => {
       try {
         const response = await API.get('/payruns', {
           params: { status: statusFilter, page, limit: 10 }
@@ -56,65 +57,59 @@ const Payruns = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      keepPreviousData: true,
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    keepPreviousData: true,
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
+  });
 
-  const calculateMutation = useMutation(
-    (payrunId) => API.post(`/payruns/${payrunId}/calculate`),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('payruns');
-        showNotification('Payrun calculated successfully!');
-      },
-      onError: (err) => {
-        showNotification(getAxiosError(err), 'error');
-      }
+  // useMutation for calculating a payrun
+  const calculateMutation = useMutation({
+    mutationFn: (payrunId) => API.post(`/payruns/${payrunId}/calculate`),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payruns']);
+      showNotification('Payrun calculated successfully!');
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
+  });
 
-  const submitMutation = useMutation(
-    (payrunId) => API.post(`/payruns/${payrunId}/submit`),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('payruns');
-        showNotification('Payrun submitted for approval!');
-      },
-      onError: (err) => {
-        showNotification(getAxiosError(err), 'error');
-      }
+  // useMutation for submitting a payrun
+  const submitMutation = useMutation({
+    mutationFn: (payrunId) => API.post(`/payruns/${payrunId}/submit`),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payruns']);
+      showNotification('Payrun submitted for approval!');
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
+  });
 
-  const approveMutation = useMutation(
-    (payrunId) => API.post(`/payruns/${payrunId}/approve`),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('payruns');
-        showNotification('Payrun approved successfully!');
-      },
-      onError: (err) => {
-        showNotification(getAxiosError(err), 'error');
-      }
+  // useMutation for approving a payrun
+  const approveMutation = useMutation({
+    mutationFn: (payrunId) => API.post(`/payruns/${payrunId}/approve`),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payruns']);
+      showNotification('Payrun approved successfully!');
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
+  });
 
-  const processMutation = useMutation(
-    (payrunId) => API.post(`/payruns/${payrunId}/process`),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('payruns');
-        showNotification('Payrun processed successfully!');
-      },
-      onError: (err) => {
-        showNotification(getAxiosError(err), 'error');
-      }
+  // useMutation for processing a payrun
+  const processMutation = useMutation({
+    mutationFn: (payrunId) => API.post(`/payruns/${payrunId}/process`),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payruns']);
+      showNotification('Payrun processed successfully!');
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
+  });
 
   const handleAction = (payrun, action) => {
     const actions = {

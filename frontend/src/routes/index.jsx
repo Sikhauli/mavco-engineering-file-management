@@ -113,11 +113,6 @@ const menuItems = {
           label: "Reports",
           icon: <ChartBarIcon className="w-4 h-4" />, 
         },
-        { 
-          path: "/payroll/settings", 
-          label: "Settings",
-          icon: <TfiWrite className="w-4 h-4" />, 
-        },
       ]
     },
     // { 

@@ -15,20 +15,20 @@ const Filing = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const { enqueueSnackbar } = useSnackbar();
 
-  const { data: filingData, isLoading, refetch } = useQuery(
-    ['filingPeriods', selectedYear],
-    async () => {
+  const { data: filingData, isLoading, refetch } = useQuery({
+    queryKey: ['filingPeriods', selectedYear],
+    queryFn: async () => {
       try {
         const response = await API.get('/filing/periods', {
           params: { year: selectedYear }
         });
         return response;
       } catch (err) {
-        enqueueSnackbar(getAxiosError(err), { variant: "error" });
+        enqueueSnackbar(getAxiosError(err), { variant: 'error' });
         throw err;
       }
     }
-  );
+  });  
 
   const tabs = [
     { id: 'dashboard', name: 'Dashboard', icon: '📊' },

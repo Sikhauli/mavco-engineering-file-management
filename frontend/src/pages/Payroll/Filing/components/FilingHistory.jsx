@@ -8,19 +8,19 @@ import { API, getAxiosError } from '../../../../helpers/constants';
 const FilingHistory = () => {
   const { enqueueSnackbar } = useSnackbar();
 
-  const { data: historyData, isLoading } = useQuery(
-    'filingHistory',
-    async () => {
+  const { data: historyData, isLoading } = useQuery({
+    queryKey: ['filingHistory'],
+    queryFn: async () => {
       try {
         const response = await API.get('/filing/filings');
         return response.filings || [];
       } catch (err) {
-        enqueueSnackbar(getAxiosError(err), { variant: "error" });
+        enqueueSnackbar(getAxiosError(err), { variant: 'error' });
         return [];
       }
     }
-  );
-
+  });
+  
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-32">

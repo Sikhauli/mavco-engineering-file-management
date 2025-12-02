@@ -4,20 +4,38 @@ import { API, getAxiosError } from '../../helpers/constants';
 
 export default function AttendanceAdmin() {
   const qc = useQueryClient();
+
   const [reason, setReason] = React.useState('');
   const [activeId, setActiveId] = React.useState(null);
-  const { data, isLoading, error } = useQuery(['pendingCheckins'], async () => {
-    try {
-      return await API.get('/checkin/pending');
-    } catch (err) {
-      throw new Error(getAxiosError(err));
+  
+  // Pending check-ins query
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['pendingCheckins'],
+    queryFn: async () => {
+      try {
+        return await API.get('/checkin/pending');
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
   });
 
-  const process = useMutation(
-    ({ requestId, action }) => API.patch(`/checkin/${requestId}/${action}`, { reason }),
-    { onSuccess: () => { qc.invalidateQueries('pendingCheckins'); setActiveId(null); setReason(''); } }
-  );
+  // Process check-in mutation
+  const process = useMutation({
+    mutationFn: ({ requestId, action }) => 
+      API.patch(`/checkin/${requestId}/${action}`, { reason }),
+    onSuccess: () => {
+      qc.invalidateQueries(['pendingCheckins']);
+      setActiveId(null);
+      setReason('');
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
 
   if (isLoading) return <div className="p-4 text-xs">Loading...</div>;
   if (error) return <div className="p-4 text-xs text-red-600">{error.message}</div>;

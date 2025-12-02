@@ -57,7 +57,6 @@ import PayrunDetail from './pages/Payroll/PayrunDetail.jsx'
 import PayrunCreate from './pages/Payroll/PayrunCreate.jsx'
 import Filing from './pages/Payroll/Filing/index.jsx'
 import Reports from './pages/Payroll/Reports.jsx'
-import SettingsPage from './pages/Payroll/Settings.jsx'
 import EmployeePortal from './pages/Payroll/EmployeePortal.jsx'
 import AttendanceAdmin from './pages/Payroll/AttendanceAdmin.jsx'
 import EmployeePayrollEditor from './pages/Payroll/EmployeePayrollEditor.jsx'
@@ -140,7 +139,7 @@ const router = createBrowserRouter([
           { path: "attendance-admin", element: <AttendanceAdmin /> },
           { path: "filing", element: <Filing /> },
           { path: "reports", element: <Reports /> },
-          { path: "settings", element: <SettingsPage /> },
+          // { path: "settings", element: <SettingsPage /> },
         ],
       },
       {
@@ -151,10 +150,10 @@ const router = createBrowserRouter([
         path: "company-settings",
         element: <CompanySettings />,
       },
-      {
-        path: "settings",
-        element: <Settings />,
-      },
+      // {
+      //   path: "settings",
+      //   element: <Settings />,
+      // },
 
       // Employee routes
       {

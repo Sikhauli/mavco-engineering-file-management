@@ -24,18 +24,20 @@ export default function EmployeePayrollEditor() {
     setTimeout(() => setNotify(null), 4000);
   };
 
-  // Use appropriate endpoint based on type
-  const { data, isLoading, error } = useQuery(
-    [type, id], 
-    () => {
+  const { data, isLoading, error } = useQuery({
+    queryKey: [type, id],
+    queryFn: () => {
       if (type === 'learner') {
-        return API.get(`${LEARNER_ENDPOINTS.get}${id}`)
+        return API.get(`${LEARNER_ENDPOINTS.get}${id}`);
       } else {
         return EMPLOYEE_ENDPOINTS.getEmployee(id);
       }
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
-
+  });
+  
   const user = data;
 
   const [form, setForm] = React.useState({

@@ -109,23 +109,25 @@ export default function PayrunCreate() {
     setTimeout(() => setNotification(null), 4000);
   };
 
-  const { data: employees, isLoading: employeesLoading } = useQuery(
-    ['recentEmployees'],
-    async () => {
+  const { data: employees, isLoading: employeesLoading } = useQuery({
+    queryKey: ['recentEmployees'],
+    queryFn: async () => {
       try {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response;
       } catch (err) {
         const errorMessage = getAxiosError(err);
-        throw new Error(typeof errorMessage === 'string' ? errorMessage : errorMessage?.message || 'Failed to load employees');
+        throw new Error(
+          typeof errorMessage === 'string'
+            ? errorMessage
+            : errorMessage?.message || 'Failed to load employees'
+        );
       }
     },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
+  });  
 
   const allEmployees = useMemo(() => Array.isArray(employees) ? employees : (employees?.users || []), [employees]);
 

@@ -38,7 +38,7 @@ const StatsOverview = ({ periods = [] }) => {
         <div key={stat.name} className="bg-white overflow-hidden shadow-xs rounded-lg border border-gray-200">
           <div className="p-3">
             <div className="flex items-center">
-              <div className="flex-shrink-0">
+              <div className="shrink-0">
                 <div className={`h-7 w-7 rounded-md flex items-center justify-center ${getColorClasses(stat.color)}`}>
                   {stat.icon ? (
                     <stat.icon className="h-3.5 w-3.5" />

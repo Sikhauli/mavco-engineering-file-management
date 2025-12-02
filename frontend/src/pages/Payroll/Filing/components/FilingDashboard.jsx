@@ -13,8 +13,8 @@ const FilingDashboard = ({ periods, selectedYear, onRefetch }) => {
   const { enqueueSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
 
-  const generateEMP201Mutation = useMutation(
-    async (period) => {
+  const generateEMP201Mutation = useMutation({
+    mutationFn: async (period) => {
       setGenerating(true);
       try {
         const response = await API.post('/filing/emp201/generate', { period });
@@ -25,17 +25,16 @@ const FilingDashboard = ({ periods, selectedYear, onRefetch }) => {
         setGenerating(false);
       }
     },
-    {
-      onSuccess: (data) => {
-        enqueueSnackbar('EMP201 generated successfully!', { variant: "success" });
-        queryClient.invalidateQueries('filingPeriods');
-      },
-      onError: (error) => {
-        console.log("getAxiosError :", getAxiosError(error))
-        enqueueSnackbar(getAxiosError(error), { variant: "error" });
-      }
+    onSuccess: (data) => {
+      enqueueSnackbar('EMP201 generated successfully!', { variant: 'success' });
+      queryClient.invalidateQueries('filingPeriods');
+    },
+    onError: (error) => {
+      console.log('getAxiosError:', getAxiosError(error));
+      enqueueSnackbar(getAxiosError(error), { variant: 'error' });
     }
-  );
+  });
+  
 
   const handleGenerateEMP201 = (period) => {
     confirmAlert({

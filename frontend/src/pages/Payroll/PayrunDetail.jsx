@@ -36,131 +36,140 @@ export default function PayrunDetail() {
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
 
-  // 1) Hooks: queries & mutations
-  const {
-    data,
-    isLoading,
-    error,
-    refetch
-  } = useQuery(['payrun', id], () => PAYRUN_ENDPOINTS.getPayrun(id));
-
-  const calculate = useMutation(() => PAYRUN_ENDPOINTS.calculatePayrun(id), {
-    onSuccess: () => {
-      refetch();
-      enqueueSnackbar("Payrun calculated successfully!", { variant: "success" });
-    },
-    onError: (error) => {
+  // Hooks: queries & mutations
+  // Fetch payrun by ID
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['payrun', id],
+    queryFn: () => PAYRUN_ENDPOINTS.getPayrun(id),
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to calculate payrun", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to fetch payrun',
+        { variant: 'error' }
       );
     }
   });
 
-  const submit = useMutation(() => PAYRUN_ENDPOINTS.submitForApproval(id), {
+  // Payrun actions
+  const calculate = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.calculatePayrun(id),
     onSuccess: () => {
       refetch();
-      enqueueSnackbar("Payrun submitted for approval!", { variant: "success" });
+      enqueueSnackbar('Payrun calculated successfully!', { variant: 'success' });
     },
-    onError: (error) => {
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to submit payrun", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to calculate payrun',
+        { variant: 'error' }
       );
     }
   });
 
-  const approve = useMutation(() => PAYRUN_ENDPOINTS.approvePayrun(id), {
+  const submit = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.submitForApproval(id),
     onSuccess: () => {
       refetch();
-      enqueueSnackbar("Payrun approved successfully!", { variant: "success" });
+      enqueueSnackbar('Payrun submitted for approval!', { variant: 'success' });
     },
-    onError: (error) => {
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to approve payrun", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to submit payrun',
+        { variant: 'error' }
       );
     }
   });
 
-  const process = useMutation(() => PAYRUN_ENDPOINTS.processPayrun(id), {
+  const approve = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.approvePayrun(id),
     onSuccess: () => {
       refetch();
-      enqueueSnackbar("Payrun processed successfully!", { variant: "success" });
+      enqueueSnackbar('Payrun approved successfully!', { variant: 'success' });
     },
-    onError: (error) => {
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to process payrun", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to approve payrun',
+        { variant: 'error' }
       );
     }
   });
 
-  const disburse = useMutation(() => PAYRUN_ENDPOINTS.disburseWallets(id), {
+  const process = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.processPayrun(id),
     onSuccess: () => {
       refetch();
-      enqueueSnackbar("Wallets disbursed successfully!", { variant: "success" });
+      enqueueSnackbar('Payrun processed successfully!', { variant: 'success' });
     },
-    onError: (error) => {
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to disburse wallets", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to process payrun',
+        { variant: 'error' }
       );
     }
   });
 
-  const markPaid = useMutation(() => PAYRUN_ENDPOINTS.markPaid(id), {
+  const disburse = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.disburseWallets(id),
     onSuccess: () => {
       refetch();
-      enqueueSnackbar("Payrun marked as paid!", { variant: "success" });
+      enqueueSnackbar('Wallets disbursed successfully!', { variant: 'success' });
     },
-    onError: (error) => {
+    onError: (err) => {
       enqueueSnackbar(
-        error.response?.data?.message || "Failed to mark payrun as paid", 
-        { variant: "error" }
+        err.response?.data?.message || 'Failed to disburse wallets',
+        { variant: 'error' }
       );
     }
   });
 
-  const earningAdd = useMutation(
-    ({ empId, payload }) =>
-      API.post(`/payruns/${id}/employees/${empId}/earnings`, payload),
-    { onSuccess: () => refetch() }
-  );
-  const earningUpdate = useMutation(
-    ({ empId, earningId, payload }) =>
-      API.put(
-        `/payruns/${id}/employees/${empId}/earnings/${earningId}`,
-        payload
-      ),
-    { onSuccess: () => refetch() }
-  );
-  const earningDelete = useMutation(
-    ({ empId, earningId }) =>
+  const markPaid = useMutation({
+    mutationFn: () => PAYRUN_ENDPOINTS.markPaid(id),
+    onSuccess: () => {
+      refetch();
+      enqueueSnackbar('Payrun marked as paid!', { variant: 'success' });
+    },
+    onError: (err) => {
+      enqueueSnackbar(
+        err.response?.data?.message || 'Failed to mark payrun as paid',
+        { variant: 'error' }
+      );
+    }
+  });
+
+  // Earnings mutations
+  const earningAdd = useMutation({
+    mutationFn: ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/earnings`, payload),
+    onSuccess: () => refetch()
+  });
+
+  const earningUpdate = useMutation({
+    mutationFn: ({ empId, earningId, payload }) =>
+      API.put(`/payruns/${id}/employees/${empId}/earnings/${earningId}`, payload),
+    onSuccess: () => refetch()
+  });
+
+  const earningDelete = useMutation({
+    mutationFn: ({ empId, earningId }) =>
       API.delete(`/payruns/${id}/employees/${empId}/earnings/${earningId}`),
-    { onSuccess: () => refetch() }
-  );
+    onSuccess: () => refetch()
+  });
 
-  const deductionAdd = useMutation(
-    ({ empId, payload }) =>
-      API.post(`/payruns/${id}/employees/${empId}/deductions`, payload),
-    { onSuccess: () => refetch() }
-  );
-  const deductionUpdate = useMutation(
-    ({ empId, deductionId, payload }) =>
-      API.put(
-        `/payruns/${id}/employees/${empId}/deductions/${deductionId}`,
-        payload
-      ),
-    { onSuccess: () => refetch() }
-  );
-  const deductionDelete = useMutation(
-    ({ empId, deductionId }) =>
-      API.delete(
-        `/payruns/${id}/employees/${empId}/deductions/${deductionId}`
-      ),
-    { onSuccess: () => refetch() }
-  );
+  // Deductions mutations
+  const deductionAdd = useMutation({
+    mutationFn: ({ empId, payload }) => API.post(`/payruns/${id}/employees/${empId}/deductions`, payload),
+    onSuccess: () => refetch()
+  });
+
+  const deductionUpdate = useMutation({
+    mutationFn: ({ empId, deductionId, payload }) =>
+      API.put(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`, payload),
+    onSuccess: () => refetch()
+  });
+
+  const deductionDelete = useMutation({
+    mutationFn: ({ empId, deductionId }) =>
+      API.delete(`/payruns/${id}/employees/${empId}/deductions/${deductionId}`),
+    onSuccess: () => refetch()
+  });
+
 
   const download = async (type) => {
     try {

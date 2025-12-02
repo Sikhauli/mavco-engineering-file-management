@@ -31,23 +31,23 @@ const IRP5Management = ({ selectedYear }) => {
   const { enqueueSnackbar } = useSnackbar();
 
   // Fetch employees with filtering
-  const { data: employees, isLoading: employeesLoading, refetch: refetchEmployees } = useQuery(
-    ['employees', selectedYear],
-    async () => {
+  const { data: employees, isLoading: employeesLoading, refetch: refetchEmployees } = useQuery({
+    queryKey: ['employees', selectedYear],
+    queryFn: async () => {
       try {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({});
         return response.users || [];
       } catch (err) {
-        enqueueSnackbar(getAxiosError(err), { variant: "error" });
+        enqueueSnackbar(getAxiosError(err), { variant: 'error' });
         return [];
       }
     }
-  );
+  });
 
   // Fetch existing IRP5 filings to show status
-  const { data: existingFilings, refetch: refetchFilings } = useQuery(
-    ['irp5Filings', selectedYear],
-    async () => {
+  const { data: existingFilings, refetch: refetchFilings } = useQuery({
+    queryKey: ['irp5Filings', selectedYear],
+    queryFn: async () => {
       try {
         const response = await API.get('/filing/filings', {
           params: { type: 'IRP5', taxYear: selectedYear }
@@ -58,7 +58,7 @@ const IRP5Management = ({ selectedYear }) => {
         return [];
       }
     }
-  );
+  });
 
   // Helper function to get employee display name with null checking
   const getEmployeeDisplayName = (employee) => {
@@ -182,14 +182,11 @@ const IRP5Management = ({ selectedYear }) => {
   }, [employees, searchTerm, showGeneratedOnly, employeeTypeFilter, employeesWithFilings, activeTab]);
 
   // Individual IRP5 generation
-  const generateIndividualIRP5Mutation = useMutation(
-    async ({ employeeId, taxYear }) => {
+  const generateIndividualIRP5Mutation = useMutation({
+    mutationFn: async ({ employeeId, taxYear }) => {
       setGenerating(true);
       try {
-        const response = await API.post('/filing/irp5/generate', { 
-          employeeId, 
-          taxYear 
-        });
+        const response = await API.post('/filing/irp5/generate', { employeeId, taxYear });
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -197,27 +194,22 @@ const IRP5Management = ({ selectedYear }) => {
         setGenerating(false);
       }
     },
-    {
-      onSuccess: (data) => {
-        enqueueSnackbar('IRP5 generated successfully!', { variant: "success" });
-        setSelectedEmployeeId(null);
-        refetchFilings();
-      },
-      onError: (error) => {
-        enqueueSnackbar(error.message, { variant: "error" });
-      }
+    onSuccess: (data) => {
+      enqueueSnackbar('IRP5 generated successfully!', { variant: 'success' });
+      setSelectedEmployeeId(null);
+      refetchFilings();
+    },
+    onError: (error) => {
+      enqueueSnackbar(error.message, { variant: 'error' });
     }
-  );
+  });
 
   // Bulk IRP5 generation
-  const bulkGenerateIRP5Mutation = useMutation(
-    async ({ employeeIds, taxYear }) => {
+  const bulkGenerateIRP5Mutation = useMutation({
+    mutationFn: async ({ employeeIds, taxYear }) => {
       setGenerating(true);
       try {
-        const response = await API.post('/filing/irp5/bulk-generate', { 
-          employeeIds,
-          taxYear 
-        });
+        const response = await API.post('/filing/irp5/bulk-generate', { employeeIds, taxYear });
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
@@ -225,25 +217,23 @@ const IRP5Management = ({ selectedYear }) => {
         setGenerating(false);
       }
     },
-    {
-      onSuccess: (data) => {
-        const successCount = data.results?.successful?.length || 0;
-        const failCount = data.results?.failed?.length || 0;
-        
-        if (failCount === 0) {
-          enqueueSnackbar(`Successfully generated ${successCount} IRP5 certificates!`, { variant: "success" });
-        } else {
-          enqueueSnackbar(`Generated ${successCount} IRP5s, ${failCount} failed. Check the list for details.`, { variant: "warning" });
-        }
-        
-        setSelectedEmployees([]);
-        refetchFilings();
-      },
-      onError: (error) => {
-        enqueueSnackbar(error.message, { variant: "error" });
+    onSuccess: (data) => {
+      const successCount = data.results?.successful?.length || 0;
+      const failCount = data.results?.failed?.length || 0;
+
+      if (failCount === 0) {
+        enqueueSnackbar(`Successfully generated ${successCount} IRP5 certificates!`, { variant: 'success' });
+      } else {
+        enqueueSnackbar(`Generated ${successCount} IRP5s, ${failCount} failed. Check the list for details.`, { variant: 'warning' });
       }
+
+      setSelectedEmployees([]);
+      refetchFilings();
+    },
+    onError: (error) => {
+      enqueueSnackbar(error.message, { variant: 'error' });
     }
-  );
+  });
 
   // Download individual IRP5
   const downloadIRP5 = (employee) => {

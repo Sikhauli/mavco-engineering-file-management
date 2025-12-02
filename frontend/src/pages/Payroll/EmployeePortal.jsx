@@ -16,10 +16,10 @@ const EmployeePortal = () => {
     setTimeout(() => setNotification(null), 5000);
   };
   
-  
-  const { data: employeeData } = useQuery(
-    'employeeProfile',
-    async () => {
+  // Employee profile query
+  const { data: employeeData } = useQuery({
+    queryKey: ['employeeProfile'],
+    queryFn: async () => {
       try {
         const response = await API.get(USER_ENDPOINTS.get + 'profile');
         return response; // interceptor already returns data
@@ -27,14 +27,19 @@ const EmployeePortal = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
+  });
 
-  const { data: payslips } = useQuery(['employeePayslips'], () => PAYSLIP_ENDPOINTS.getMyPayslips({ page: 1, limit: 12 }));
+  // Employee payslips query
+  const { data: payslips } = useQuery({
+    queryKey: ['employeePayslips'],
+    queryFn: () => PAYSLIP_ENDPOINTS.getMyPayslips({ page: 1, limit: 12 }),
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
 
   const downloadPayslipPdf = async (payslipId) => {
     try {
@@ -73,32 +78,41 @@ const EmployeePortal = () => {
     }
   };
 
-  const { data: leaveBalance } = useQuery(
-    'leaveBalance',
-    async () => {
+ // Leave balance query
+  const { data: leaveBalance } = useQuery({
+    queryKey: ['leaveBalance'],
+    queryFn: async () => {
       try {
         const response = await LEAVE_ENDPOINTS.getLeaveBalance('me');
         return response; // interceptor already returns data
       } catch (err) {
-        return null;
+        return null; // keep original behavior
       }
+    },
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
     }
-  );
+  });
 
-  const { data: myLeaves } = useQuery(
-    'myLeaves',
-    async () => {
+  // My leaves query
+  const { data: myLeaves } = useQuery({
+    queryKey: ['myLeaves'],
+    queryFn: async () => {
       try {
         const response = await LEAVE_ENDPOINTS.getMyLeaves();
         return response; // interceptor already returns data
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
+    },
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
+  });
 
-  const applyForLeaveMutation = useMutation(
-    async (leaveData) => {
+  // Apply for leave mutation
+  const applyForLeaveMutation = useMutation({
+    mutationFn: async (leaveData) => {
       try {
         const response = await LEAVE_ENDPOINTS.applyForLeave(leaveData);
         return response; // interceptor already returns data
@@ -106,23 +120,22 @@ const EmployeePortal = () => {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('myLeaves');
-        queryClient.invalidateQueries('leaveBalance');
-        showNotification('Leave application submitted!');
-        setLeaveForm({
-          leaveType: 'annual',
-          startDate: '',
-          endDate: '',
-          reason: ''
-        });
-      },
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    onSuccess: () => {
+      queryClient.invalidateQueries(['myLeaves']);
+      queryClient.invalidateQueries(['leaveBalance']);
+      showNotification('Leave application submitted!');
+      setLeaveForm({
+        leaveType: 'annual',
+        startDate: '',
+        endDate: '',
+        reason: ''
+      });
+    },
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
+  });
+
 
   const [leaveForm, setLeaveForm] = useState({
     leaveType: 'annual',

@@ -41,20 +41,32 @@ const Reports = () => {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const { data: summaryData, isLoading: summaryLoading } = useQuery(
-    ['payrollSummary', dateRange],
-    () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange)
-  );
+  // Payroll summary
+  const { data: summaryData, isLoading: summaryLoading, error: summaryError } = useQuery({
+    queryKey: ['payrollSummary', dateRange],
+    queryFn: () => REPORTS_ENDPOINTS.getPayrollSummary(dateRange),
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
 
-  const { data: employeeEarnings, isLoading: earningsLoading } = useQuery(
-    ['employeeEarnings'],
-    () => REPORTS_ENDPOINTS.getEmployeeEarnings()
-  );
+  // Employee earnings
+  const { data: employeeEarnings, isLoading: earningsLoading, error: earningsError } = useQuery({
+    queryKey: ['employeeEarnings'],
+    queryFn: () => REPORTS_ENDPOINTS.getEmployeeEarnings(),
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
 
-  const { data: taxLiability, isLoading: taxLoading } = useQuery(
-    ['taxLiability'],
-    () => REPORTS_ENDPOINTS.getTaxLiability()
-  );
+  // Tax liability
+  const { data: taxLiability, isLoading: taxLoading, error: taxError } = useQuery({
+    queryKey: ['taxLiability'],
+    queryFn: () => REPORTS_ENDPOINTS.getTaxLiability(),
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
 
   const payrollChartData = {
     labels: summaryData?.summary?.monthlyBreakdown?.map(m => 

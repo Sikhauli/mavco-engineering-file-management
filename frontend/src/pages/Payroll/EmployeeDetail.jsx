@@ -9,7 +9,6 @@ export default function EmployeeDetail() {
 
   const { id } = useParams();
   const currentUser = useSelector((state) => state.user.value);
-  const { data, isLoading, error, refetch } = useQuery(['employee', id], () => EMPLOYEE_ENDPOINTS.getEmployee(id));
   const [showPayroll, setShowPayroll] = React.useState(false);
   const [notify, setNotify] = React.useState(null);
 
@@ -21,9 +20,17 @@ export default function EmployeeDetail() {
   if (isLoading) return <div className="p-6">Loading...</div>;
   if (error) return <div className="p-6 text-red-600">{error.message}</div>;
   if (!canViewPayroll) return <div className="p-6 text-red-600">Access denied. You don't have permission to view this employee's details.</div>;
+    
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['employee', id],
+    queryFn: () => EMPLOYEE_ENDPOINTS.getEmployee(id),
+    onError: (err) => {
+      showNotification(getAxiosError(err), 'error');
+    }
+  });
   
   const employee = data?.user || data; // fallback
-  
+
   const savePayroll = useMutation(
     async (payload) => {
       const mapped = {

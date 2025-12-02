@@ -16,29 +16,27 @@ const PayrollEmployees = () => {
     setTimeout(() => setNotification(null), 5000);
   };
   
-  const { data: employeesData, isLoading, error } = useQuery(
-    ['employees', { search: debouncedSearch, page, type: typeFilter }],
-    async () => {
+  const { data: employeesData, isLoading, error } = useQuery({
+    queryKey: ['employees', { search: debouncedSearch, page, type: typeFilter }],
+    queryFn: async () => {
       try {
         const response = await EMPLOYEE_ENDPOINTS.getEmployees({
           keyword: debouncedSearch,
-          page, 
+          page,
           dataPerPage: 10,
-          type: typeFilter, 
+          type: typeFilter,
         });
         return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
     },
-    {
-      enabled: debouncedSearch.length === 0 || debouncedSearch.length > 3,
-      onError: (err) => {
-        showNotification(err.message, 'error');
-      }
+    enabled: debouncedSearch.length === 0 || debouncedSearch.length > 3,
+    onError: (err) => {
+      showNotification(err.message, 'error');
     }
-  );
-
+  });
+  
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(1);

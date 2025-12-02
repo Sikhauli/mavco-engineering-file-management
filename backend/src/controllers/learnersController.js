@@ -13,16 +13,6 @@ const jwt = require('jsonwebtoken');
 
 require("dotenv").config();
 
-<<<<<<< HEAD
-async function getLearners(req, res) {
-    try {
-        const learners = await Learner.find().populate("editor");
-        res.status(200).json(learners);
-    } catch (error) {
-        routeErrors(res, error);
-    }
-}
-=======
 const getLearners = async (req, res) => {
   const page = req.query.page ? Number(req.query.page) - 1 : 0;
   const keyword = req.query.keyword || "";
@@ -61,7 +51,6 @@ const getLearners = async (req, res) => {
     routeErrors(res, error, "Unable to get learners!");
   }
 };
->>>>>>> main
 
 async function uploadLearners(req, res) {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
@@ -283,8 +272,6 @@ async function exportLearners(req, res){
   }
 };
 
-<<<<<<< HEAD
-=======
 const updateLearnerPayrollData = async (req, res) => {
   try {
     const { id } = req.params;
@@ -396,7 +383,6 @@ const updateLearnerPayrollData = async (req, res) => {
   }
 };
 
->>>>>>> main
 module.exports = {
     getLearners,
     addLearner,
@@ -405,10 +391,7 @@ module.exports = {
     completeLearnerUpdate,
     getLearner,
     updateLearner,
-<<<<<<< HEAD
-=======
     updateLearnerPayrollData,
->>>>>>> main
     deleteLearner,
     uploadLearners,
     exportLearners

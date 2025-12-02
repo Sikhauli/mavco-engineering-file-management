@@ -52,7 +52,6 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an Invalid status.",
       },
     },
-<<<<<<< HEAD
     leaveDaysLeft: {
       type: Number, 
       default: 0
@@ -66,8 +65,6 @@ const userSchema = new mongoose.Schema(
       type: String, 
       enum: ['paid', 'unpaid'], 
     },
-=======
->>>>>>> main
     type: {
       type: String,
       trim: true,
@@ -135,8 +132,6 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an invalid permission.",
       },
     },
-<<<<<<< HEAD
-=======
     maritalStatus: {
       type: String,
       enum: ['single', 'married', 'divorced', 'widowed']
@@ -200,7 +195,6 @@ const userSchema = new mongoose.Schema(
         default: true
       }
     },
->>>>>>> main
     address: {
       street: {
           type: String,
@@ -235,83 +229,6 @@ const userSchema = new mongoose.Schema(
     department: {
       type: String, // Optional: Department the employee works in
     },
-<<<<<<< HEAD
-    // Salary Information (optional)
-    salary: {
-      baseSalary: {
-        type: Number,
-      },
-      bonus: {
-        type: Number,
-      },
-      overtime: {
-        type: Number,
-      },
-      deductions: {
-        healthInsurance: {
-          type: Number,
-          default: 0,
-        },
-        retirementFund: {
-          type: Number,
-          default: 0,
-        },
-        uif: {
-          type: Number,
-          default: 0,
-        },
-        medicalAid: {
-          type: Number,
-          default: 0,
-        },
-        sdl: {
-          type: Number,
-          default: 0,
-        },
-      },
-      netSalary: {
-        type: Number,
-      },
-      status: {
-        type: String,
-        default: 'Pending',
-        enum: {
-          values: [
-            "Paid",
-            "Pending",
-          ],
-        }
-      }
-    },
-    // Tax Information (optional)
-    taxInformation: {
-      taxNumber: { 
-        type: Number, 
-      },
-      taxRate: { 
-        type: Number 
-      },
-      monthlyTax: { 
-        type: Number 
-      },
-      taxAmount: { 
-        type: Number 
-      },
-      taxFilingStatus: {
-        type: String,
-        default: "SINGLE",
-        enum: ["SINGLE", "MARRIED", "DIVORCED", 'DIVORCE'],
-        uppercase: true
-      }
-    },
-    department: {
-      type: String,
-      uppercase: true,
-      validate: {
-        validator: (value) => ["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].includes(value),
-        message: () => `Invalid department. Valid options are: ${["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].join(", ")}`
-      },
-=======
     SalaryStatus: {
       type: String,
       default: 'Pending',
@@ -321,49 +238,10 @@ const userSchema = new mongoose.Schema(
           "Pending",
         ],
       }
->>>>>>> main
     },
     position: {
       type: String,
     },
-<<<<<<< HEAD
-    documents: [
-      {
-        name: String,
-        url: String,
-        type: String,
-      },
-    ],
-    payslips: [
-      {
-        payslipId: { 
-          type: mongoose.Schema.Types.ObjectId, 
-          ref: "Payslip" 
-        },
-        dateIssued: Date,
-        grossSalary: Number,
-        netSalary: Number,
-        fileURL: String,
-      },
-    ],
-    bankingDetails: {
-      bankName: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-      branchCode: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-      bankAccountNumber: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-    }     
-=======
     wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // Auto-link on create
     kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }, // For payments
     riskScore: { type: Number, default: 0 }, // Fraud baseline
@@ -373,7 +251,6 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Company'
     },    
->>>>>>> main
   },
   { timestamps: true }
 );

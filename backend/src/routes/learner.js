@@ -6,10 +6,7 @@ const {
     completeLearnerUpdate,
     getLearner,
     updateLearner,
-<<<<<<< HEAD
-=======
     updateLearnerPayrollData,
->>>>>>> main
     deleteLearner,
     uploadLearners,
     exportLearners
@@ -24,18 +21,11 @@ const {
     userAuthentication,
   } = require("../Middleware/authVerification");
   
-<<<<<<< HEAD
-  router.get("/", 
-      userAuthentication,
-     getLearners
-    );
-=======
   router.get(
     "/", 
     userAuthentication,
     getLearners
   );
->>>>>>> main
     
   router.post(
     "/add",
@@ -80,15 +70,12 @@ const {
     userAuthentication,
     updateLearner
   );
-<<<<<<< HEAD
-=======
 
   router.patch(
     "/:id/payroll-data",
     userAuthentication,
     updateLearnerPayrollData
   );
->>>>>>> main
   
   router.delete("/:id",
     adminAuthentication,

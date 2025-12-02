@@ -1,8 +1,4 @@
 const { COOKIE_MAX_AGE, USERS, ADMIN_PERMISSIONS } = require("../utils/constants");
-<<<<<<< HEAD
-const PayrollCalculator = require('../services/payrollCalculator');
-=======
->>>>>>> main
 const JWT = require("jsonwebtoken");
 const Learner = require('../models/learner') 
 const Company = require('../models/Company')
@@ -30,10 +26,6 @@ const sendCookie = (res, token, maxAge) => {
 
 const createToken = (user, userType) => {
   const payload = { _id: user._id, type: userType };
-<<<<<<< HEAD
-
-=======
->>>>>>> main
   return JWT.sign(payload, process.env.ACCESS_TOKEN, {
     expiresIn: "1h", //removing that, means the token does not expire
   });
@@ -676,148 +668,6 @@ function calculateNextPaymentDate(paymentDay) {
   return paymentDate;
 }
 
-<<<<<<< HEAD
-// Helper function to calculate the totals
-async function calculatePayrollTotals() {
-  try {
-    // Fetch all employees (you could add a filter to restrict this, e.g., only "EMPLOYEE" type)
-    const employees = await User.find();
-    const company = await Company.findOne(); // Assuming you need company tax rates
-
-    let totalBaseSalary = 0;
-    let totalOvertimeHours = 0;
-    let totalOvertimePay = 0;
-    let totalHealthInsuranceDeductions = 0;
-    let totalRetirementFundDeductions = 0;
-    let totalPAYE = 0;
-    let totalUIF = 0;
-    let totalSDL = 0;
-    let totalBonuses = 0;
-    let totalLoans = 0;
-    let activeEmployeeCount = 0;
-
-    // Get company tax rates (with defaults if not set)
-    const uifRate = company?.taxSettings?.uifRate / 100 || 0.01;
-    const sdlRate = company?.taxSettings?.sdlRate / 100 || 0.005;
-    const overtimeRate = company?.compensationSettings?.overtimeRate || 1.5;
-
-    // Loop through all employees and accumulate the totals
-    employees.forEach((employee) => {
-      // Only count active employees in our totals
-      if (employee.situation !== 'Active') return;
-
-      activeEmployeeCount++;
-
-      // Salary components
-      const baseSalary = employee.salary?.baseSalary || 0;
-      const overtimeHours = employee.salary?.overtime || 0;
-      const bonus = employee.salary?.bonus || 0;
-      
-      // Calculate overtime pay (hours * hourly rate)
-      // Assuming baseSalary is monthly, we calculate hourly rate as (baseSalary / 160) - standard 160 working hours/month
-      const hourlyRate = baseSalary / 160;
-      const overtimePay = overtimeHours * hourlyRate * overtimeRate;
-
-      // Add to totals
-      totalBaseSalary += baseSalary;
-      totalOvertimeHours += overtimeHours;
-      totalOvertimePay += overtimePay;
-      totalBonuses += bonus;
-
-      // Deductions
-      totalHealthInsuranceDeductions += employee.salary?.deductions?.healthInsurance || 0;
-      totalRetirementFundDeductions += employee.salary?.deductions?.retirementFund || 0;
-      totalLoans += employee.salary?.deductions?.loans || 0;
-      totalPAYE += employee.taxInformation?.monthlyTax || 0;
-
-      // Calculate statutory deductions
-      const gross = baseSalary + overtimePay + bonus;
-      totalUIF += gross * uifRate;
-      totalSDL += gross * sdlRate;
-    });
-
-    // Calculate total deductions (all types)
-    const totalStatutoryDeductions = totalUIF + totalSDL;
-    const totalVoluntaryDeductions = totalHealthInsuranceDeductions + totalRetirementFundDeductions;
-    const totalDeductions = totalStatutoryDeductions + totalVoluntaryDeductions + totalPAYE + totalLoans;
-
-    // Calculate gross and net totals
-    const totalGross = totalBaseSalary + totalOvertimePay + totalBonuses;
-    const totalNet = totalGross - totalDeductions;
-
-    return {
-      // Employee counts
-      totalEmployees: employees.length,
-      activeEmployeeCount,
-
-      // Salary components
-      totalBaseSalary: parseFloat(totalBaseSalary.toFixed(2)),
-      totalOvertimeHours: parseFloat(totalOvertimeHours.toFixed(2)),
-      totalOvertimePay: parseFloat(totalOvertimePay.toFixed(2)),
-      totalBonuses: parseFloat(totalBonuses.toFixed(2)),
-      totalGross: parseFloat(totalGross.toFixed(2)),
-
-      // Deductions breakdown
-      totalPAYE: parseFloat(totalPAYE.toFixed(2)),
-      totalUIF: parseFloat(totalUIF.toFixed(2)),
-      totalSDL: parseFloat(totalSDL.toFixed(2)),
-      totalHealthInsuranceDeductions: parseFloat(totalHealthInsuranceDeductions.toFixed(2)),
-      totalRetirementFundDeductions: parseFloat(totalRetirementFundDeductions.toFixed(2)),
-      totalLoans: parseFloat(totalLoans.toFixed(2)),
-      totalStatutoryDeductions: parseFloat(totalStatutoryDeductions.toFixed(2)),
-      totalVoluntaryDeductions: parseFloat(totalVoluntaryDeductions.toFixed(2)),
-      totalDeductions: parseFloat(totalDeductions.toFixed(2)),
-
-      // Net pay
-      totalNet: parseFloat(totalNet.toFixed(2)),
-
-      // Averages
-      averageGross: activeEmployeeCount > 0 ? parseFloat((totalGross / activeEmployeeCount).toFixed(2)) : 0,
-      averageNet: activeEmployeeCount > 0 ? parseFloat((totalNet / activeEmployeeCount).toFixed(2)) : 0
-    };
-  } catch (error) {
-    console.error("Error calculating payroll totals:", error);
-    throw error; 
-  }
-}
-
-// Helper function to re-calculate User Salary 
-const recalculateUserSalary = async (user, companySettings) => {
-  try {
-    if (!user.salary) return user;
-    
-    const oldSalary = user.salary;
-    const baseSalary = parseFloat(oldSalary.baseSalary || 0);
-    const bonus = parseFloat(oldSalary.bonus || 0);
-    const overtime = parseFloat(oldSalary.overtime || 0);
-    const grossSalary = baseSalary + bonus + overtime;
-
-    const payrollCalculation = PayrollCalculator.calculatePayroll(
-      grossSalary,
-      companySettings,
-      oldSalary.payrollCalculation
-    );
-
-    user.salary = {
-      ...oldSalary,
-      deductions: payrollCalculation.deductions,
-      netSalary: payrollCalculation.netSalary,
-      payrollCalculation
-    };
-
-    if (payrollCalculation.requiresRecalculation) {
-      user.requiresPayrollReview = true;
-    }
-
-    return user;
-  } catch (error) {
-    console.error(`Error recalculating salary for user ${user._id}:`, error);
-    return user;
-  }
-};
-
-=======
->>>>>>> main
 module.exports = {
   getLoggedinUser,
   isSuperAdmin,
@@ -831,10 +681,5 @@ module.exports = {
   formatDate,
   generatePayrollExcel,
   calculateNextPaymentDate,
-<<<<<<< HEAD
-  calculatePayrollTotals,
-  recalculateUserSalary,
-=======
->>>>>>> main
   generateEmployeePdfPayslip
 };

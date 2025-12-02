@@ -1,17 +1,3 @@
-<<<<<<< HEAD
-const dotenv = require("dotenv");
-const express = require("express");
-
-const { Server } = require('socket.io');
-const { createServer } = require('http');
-
-const cookieParser = require("cookie-parser");
-const cors = require("cors");
-const multer = require("multer");
-const mongoose = require("mongoose");
-
-// import routes
-=======
 'use strict'; 
 const dotenv = require("dotenv");
 const express = require("express");
@@ -27,19 +13,12 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 
 // general routes
->>>>>>> main
 const userRoute = require("./routes/user");
 const authRoute = require("./routes/auth");
 const folderRoute = require("./routes/folder");
 const uploadRoute = require("./routes/upload")
 const learnersRoute = require("./routes/learner")
 const checkInRoute = require("./routes/checkIn")
-<<<<<<< HEAD
-const payrollRoute = require("./routes/payroll")
-const leaveRoute = require("./routes/leave")
-const examRoute = require("./routes/exam")
-
-=======
 const examRoute = require("./routes/exam")
 
 // Payroll routes
@@ -54,7 +33,6 @@ const webhooksRoute = require('./routes/webhooks');
 const payrollRoutes = require('./routes/payroll');
 
 
->>>>>>> main
 dotenv.config();
 const app = express();
 const server = createServer(app);
@@ -64,13 +42,6 @@ const testWebsite = process.env.TEST_WEBSITE
 const clientWebsite = process.env.CLIENT_WEBSITE || "http://localhost:5173";
 const productionWebsite = process.env.PRODUCTION_WEBSITE
 
-<<<<<<< HEAD
-//connect to DB
-//listen after db connection has been est
-mongoose
-  .connect(process.env.DB_CONNECT)
-  .then((results) => {
-=======
 // Mongoose connection diagnostics
 mongoose.connection.on('connected', () => console.log('MongoDB connected'));
 mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected'));
@@ -96,14 +67,10 @@ const mongoOptions = {
 mongoose
   .connect(process.env.DB_CONNECT, mongoOptions)
   .then(() => {
->>>>>>> main
     app.listen(port, () => {
       console.log(`Server is listening on port ${port}`);
     });
   })
-<<<<<<< HEAD
-  .catch((error) => console.log(error));
-=======
   .catch((error) => {
     console.error('Failed to connect to MongoDB:', error?.message || error);
     process.exitCode = 1;
@@ -131,7 +98,6 @@ app.use(hpp());
 app.use(mongoSanitize());
 
 app.set('trust proxy', true);
->>>>>>> main
 
 // middlewares
 app.use(express.json());
@@ -151,33 +117,6 @@ app.use("/api/folder", folderRoute);
 app.use("/api/upload", uploadRoute);
 app.use("/api/learner", learnersRoute);
 app.use("/api/checkin", checkInRoute);
-<<<<<<< HEAD
-app.use("/api/payroll", payrollRoute);
-app.use("/api/leave", leaveRoute);
-app.use("/api/exam", examRoute);
-
-
-//this middleware should be after all other middlewares ALWAYS!!!
-app.use((error, req, res, next) => {
-  if (error instanceof multer.MulterError) {
-    console.log(error?.message);
-    switch (error.code) {
-      case "LIMIT_FILE_SIZE":
-        return res.status(400).send("File size is too large.");
-      case "LIMIT_FILE_COUNT":
-        return res.status(400).send("File limit reached.");
-      case "LIMIT_UNEXPECTED_FILE":
-        return res.status(400).send("Invalid file format.");
-      default: {
-        return res.status(400).send("internal error occured!");
-      }
-    }
-  }
-
-  console.error("general error caughting: ", error);
-  return res.status(400).send(error.message);
-});
-=======
 app.use("/api/exam", examRoute);
 
 
@@ -203,14 +142,10 @@ app.use(notFoundHandler);
 
 // Global error handler
 app.use(errorHandler);
->>>>>>> main
 
 app.get("/", (req, res) => {
   res.send("<h3>Oops!!! You took a wrong turn...</h3>");
 });
-<<<<<<< HEAD
-=======
 
 
 
->>>>>>> main

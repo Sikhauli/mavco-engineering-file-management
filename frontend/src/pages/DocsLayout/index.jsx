@@ -87,6 +87,7 @@ export default function Dashboard() {
           dispatch(setUser(userData));
         })
         .catch((error) => {
+          navigate("/auth/signin");
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
           if (
             error?.response?.status === 401 ||

@@ -1,12 +1,8 @@
 const User = require("../models/user");
-<<<<<<< HEAD
 const Company = require('../models/Company');
 const PayrollCalculator = require('../services/payrollCalculator');
 const taxUtils = require('../utils/taxUtils');
-=======
 const Payslip = require("../models/Payslip");
-const Company = require('../models/Company');
->>>>>>> main
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");
 const {
@@ -34,10 +30,10 @@ const getUsers = async (req, res) => {
 
   try {
     const filters = {
-      $and: [
-        { type: { $ne: "SUPER-ADMIN" } },
-        { type: { $regex: type, $options: "i" } }
-      ],
+      type: {
+        $ne: "SUPER-ADMIN",
+        ...(type && { $regex: type, $options: "i" })
+      },
       status: { $regex: status, $options: "i" },
       $or: [
         { firstName: { $regex: keyword, $options: "i" } },
@@ -48,7 +44,7 @@ const getUsers = async (req, res) => {
         { permission: { $regex: keyword, $options: "i" } },
       ],
     };
-
+    
     const numUsers = await User.countDocuments(filters);
 
     const users = await User.find(filters)
@@ -206,8 +202,6 @@ const deleteUser = async (req, res) => {
     });
 };
 
-<<<<<<< HEAD
-=======
 const getEmployeePayslips = async (req, res) => {
   try {
     const employee = await User.findById(req.params.id);
@@ -241,7 +235,6 @@ const getEmployeePayslips = async (req, res) => {
   }
 };
 
->>>>>>> main
 // for data persistance
 const authenticateUser = async (req, res) => {
   try {
@@ -275,8 +268,6 @@ const authenticateUser = async (req, res) => {
   }
 };
 
-<<<<<<< HEAD
-=======
 const updateUserPayrollData = async (req, res) => {
   try {
     const { id } = req.params;
@@ -395,20 +386,16 @@ const updateUserPayrollData = async (req, res) => {
   }
 };
 
->>>>>>> main
 module.exports = {
   getUser,
   addUser,
   deleteUser,
   updateUser,
-<<<<<<< HEAD
   getUsers,
   InviteUser,
-=======
   updateUserPayrollData,
   getUsers,
   InviteUser,
   getEmployeePayslips,
->>>>>>> main
   authenticateUser,
 };

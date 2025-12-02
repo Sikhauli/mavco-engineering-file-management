@@ -298,26 +298,26 @@ function LearnerManagement() {
         }
       })
         .then((response) => {
-          setUsersData(response.learners);
-          setTotalUsers(response.numLearners);
-          setCurrentPage(page)
+          setUsersData(response);
+          setTotalUsers(response.length);
+          setCurrentPage(1)
           // Update stats when data is fetched
           setStats([
             {
               ...stats[0],
-              total: response.numLearners
+              total: response.length
             },
             {
               ...stats[1],
-              total: response.learners.filter(u => u.status === 'ACTIVE').length
+              total: response.filter(u => u.status === 'ACTIVE').length
             },
             {
               ...stats[2],
-              total: response.learners.filter(u => u.status === 'COMPLETE').length
+              total: response.filter(u => u.status === 'COMPLETE').length
             },
             {
               ...stats[3],
-              total: response.learners.filter(u => u.status === 'DROPPED-OUT').length
+              total: response.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
         })

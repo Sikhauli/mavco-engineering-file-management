@@ -147,63 +147,61 @@ export default function PayrunCreate() {
       .catch(() => setUnavailableIds(new Set()));
   }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
 
-  const create = useMutation(async () => {
-    // Prepare payload with payday configuration (not calculated dates)
-    const preparePayrunData = (data, isGroup = false) => {
-      let employeeIds;
-      if (isGroup) {
-        employeeIds = data.selected.map(e => e._id);
-      } else {
-        employeeIds = selectedEmployees.map(e => e._id);
-      }
+  const create = useMutation({
+    mutationFn: async () => {
+      const preparePayrunData = (data, isGroup = false) => {
+        let employeeIds;
+        if (isGroup) {
+          employeeIds = data.selected.map(e => e._id);
+        } else {
+          employeeIds = selectedEmployees.map(e => e._id);
+        }
   
-      const baseData = {
-        name: data.name,
-        frequency: data.frequency,
-        payPeriod: data.payPeriod,
-        employeeIds: employeeIds
+        const baseData = {
+          name: data.name,
+          frequency: data.frequency,
+          payPeriod: data.payPeriod,
+          employeeIds: employeeIds
+        };
+  
+        switch (data.frequency) {
+          case 'monthly':
+            return {
+              ...baseData,
+              payDay: data.monthlyPayDay || '25' // Send DD format
+            };
+          case 'weekly':
+            return {
+              ...baseData,
+              payDay: data.weeklyPayDay || 'monday' // Send weekday name
+            };
+          case 'biweekly':
+            return {
+              ...baseData,
+              payDay: 'friday' // Always send 'friday' for bi-weekly
+            };
+          default:
+            return baseData;
+        }
       };
   
-      // Add frequency-specific payday configuration (send as-is, not calculated)
-      switch (data.frequency) {
-        case 'monthly':
-          return {
-            ...baseData,
-            payDay: data.monthlyPayDay || '25' // Send DD format
-          };
-        case 'weekly':
-          return {
-            ...baseData,
-            payDay: data.weeklyPayDay || 'monday' // Send weekday name
-          };
-        case 'biweekly':
-          return {
-            ...baseData,
-            payDay: 'friday' // Always send 'friday' for bi-weekly
-          };
-        default:
-          return baseData;
+      // Multi-payrun grouping: create one payrun per group
+      const payloads = groups
+        .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.selected.length)
+        .map(g => preparePayrunData(g, true)); // true indicates it's a group
+      
+      if (payloads.length === 0) {
+        // fallback to single form - pass false to indicate it's not a group
+        payloads.push(preparePayrunData(form, false));
+      }    
+      const results = [];
+      for (const p of payloads) {
+        // eslint-disable-next-line no-await-in-loop
+        const created = await PAYRUN_ENDPOINTS.createPayrun(p);
+        results.push(created);
       }
-    };
-  
-    // Multi-payrun grouping: create one payrun per group
-    const payloads = groups
-      .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.selected.length)
-      .map(g => preparePayrunData(g, true)); // true indicates it's a group
-    
-    if (payloads.length === 0) {
-      // fallback to single form - pass false to indicate it's not a group
-      payloads.push(preparePayrunData(form, false));
-    }    
-    const results = [];
-    for (const p of payloads) {
-      // eslint-disable-next-line no-await-in-loop
-      const created = await PAYRUN_ENDPOINTS.createPayrun(p);
-      results.push(created);
-    }
-    return results;
-  },
-   {
+      return results;
+    },
     onSuccess: (res) => {
       const first = Array.isArray(res) ? res[0] : res;
       const payrun = first?.payrun || first;

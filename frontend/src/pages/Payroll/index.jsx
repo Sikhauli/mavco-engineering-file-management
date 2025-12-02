@@ -176,7 +176,7 @@ const statsData = React.useMemo(() => {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <Link
             to="/payroll/payruns"
-            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all group"
+            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-linear-to-br from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all group"
           >
             <CurrencyDollarIcon className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 sm:mr-3 mb-2 sm:mb-0" />
             <div className="text-center sm:text-left">
@@ -187,7 +187,7 @@ const statsData = React.useMemo(() => {
 
           <Link
             to="/payroll/reports"
-            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all group"
+            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-linear-to-br from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all group"
           >
             <ChartBarIcon className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 sm:mr-3 mb-2 sm:mb-0" />
             <div className="text-center sm:text-left">
@@ -198,7 +198,7 @@ const statsData = React.useMemo(() => {
 
           <Link
             to="/payroll/filing"
-            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg border border-purple-200 hover:shadow-md transition-all group"
+            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-linear-to-br from-purple-50 to-purple-100 rounded-lg border border-purple-200 hover:shadow-md transition-all group"
           >
             <svg className="h-6 w-6 sm:h-8 sm:w-8 text-purple-600 sm:mr-3 mb-2 sm:mb-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -211,7 +211,7 @@ const statsData = React.useMemo(() => {
 
           <Link
             to="/payroll/portal"
-            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all group"
+            className="flex flex-col sm:flex-row items-center p-3 sm:p-4 bg-linear-to-br from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all group"
           >
             <svg className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 sm:mr-3 mb-2 sm:mb-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -265,8 +265,8 @@ const statsData = React.useMemo(() => {
               <Link to={`/payroll/payruns/${payrun._id}`} className="block">
                 <div className="px-4 py-3 sm:py-4 flex items-center justify-between sm:px-6">
                   <div className="flex items-center flex-1 min-w-0">
-                    <div className="flex-shrink-0">
-                      <div className="h-10 w-10 sm:h-12 sm:w-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-sm">
+                    <div className="shrink-0">
+                      <div className="h-10 w-10 sm:h-12 sm:w-12 bg-linear-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-sm">
                         <span className="text-white text-sm sm:text-lg font-bold">
                           {payrun.name?.charAt(0) || 'P'}
                         </span>
@@ -281,7 +281,7 @@ const statsData = React.useMemo(() => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
+                  <div className="flex items-center space-x-2 sm:space-x-4 shrink-0">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                       payrun.status === 'processed' ? 'bg-green-100 text-green-800' :
                       payrun.status === 'approved' ? 'bg-blue-100 text-blue-800' :
@@ -360,17 +360,17 @@ const statsData = React.useMemo(() => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs sm:text-sm text-gray-600 truncate mr-2">Next Payroll</span>
-              <span className="text-xs sm:text-sm font-medium text-gray-900 flex-shrink-0">
+              <span className="text-xs sm:text-sm font-medium text-gray-900 shrink-0">
                 {formatNextPayrollDate(25)}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs sm:text-sm text-gray-600 truncate mr-2">EMP201 Due</span>
-              <span className="text-xs sm:text-sm font-medium text-gray-900 flex-shrink-0">7th next month</span>
+              <span className="text-xs sm:text-sm font-medium text-gray-900 shrink-0">7th next month</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs sm:text-sm text-gray-600 truncate mr-2">Pending</span>
-              <span className="text-xs sm:text-sm font-medium text-yellow-600 flex-shrink-0">
+              <span className="text-xs sm:text-sm font-medium text-yellow-600 shrink-0">
                 {recentPayruns?.payruns?.filter(p => p.status === 'pending_approval').length || 0} items
               </span>
             </div>

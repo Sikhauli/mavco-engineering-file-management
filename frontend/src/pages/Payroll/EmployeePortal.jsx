@@ -206,7 +206,7 @@ const EmployeePortal = () => {
 
         {/* Quick Stats */}
         <div className="grid grid-cols-1 gap-3 sm:gap-5 sm:grid-cols-3">
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 overflow-hidden shadow-lg rounded-lg">
+          <div className="bg-linear-to-br from-blue-500 to-blue-600 overflow-hidden shadow-lg rounded-lg">
             <div className="px-4 py-4 sm:px-6 sm:py-5">
               <dt className="text-xs sm:text-sm font-medium text-blue-100 truncate">
                 Annual Leave
@@ -220,7 +220,7 @@ const EmployeePortal = () => {
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-green-500 to-green-600 overflow-hidden shadow-lg rounded-lg">
+          <div className="bg-linear-to-br from-green-500 to-green-600 overflow-hidden shadow-lg rounded-lg">
             <div className="px-4 py-4 sm:px-6 sm:py-5">
               <dt className="text-xs sm:text-sm font-medium text-green-100 truncate">
                 Sick Leave
@@ -234,7 +234,7 @@ const EmployeePortal = () => {
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 overflow-hidden shadow-lg rounded-lg">
+          <div className="bg-linear-to-br from-purple-500 to-purple-600 overflow-hidden shadow-lg rounded-lg">
             <div className="px-4 py-4 sm:px-6 sm:py-5">
               <dt className="text-xs sm:text-sm font-medium text-purple-100 truncate">
                 Payslips
@@ -301,7 +301,7 @@ const EmployeePortal = () => {
                                 </div>
                               </div>
                             </div>
-                            <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+                            <div className="flex gap-1 sm:gap-2 shrink-0">
                               <button className="inline-flex items-center px-2 sm:px-3 py-1 border border-transparent text-xs font-medium rounded text-green-700 bg-green-100 hover:bg-green-200" onClick={() => PAYSLIP_ENDPOINTS.emailPayslip(payslip._id).then(()=>showNotification('Payslip emailed'))}>
                                 Email
                               </button>

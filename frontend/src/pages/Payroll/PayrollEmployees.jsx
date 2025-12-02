@@ -3,12 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { PlusIcon, MagnifyingGlassIcon, UsersIcon, CheckCircleIcon, XCircleIcon, EyeIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
 import { EMPLOYEE_ENDPOINTS, getAxiosError } from '../../helpers/constants';
+import AddEmployee from '../../pages/employee/addEmployee';
 
 const PayrollEmployees = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState('');
   const [notification, setNotification] = useState(null);
+  const [showNewEmployeeModal, setShowNewEmployeeModal] = useState(false);
+
   const debouncedSearch = useDebounce(search, 500);
 
   const showNotification = (message, type = 'success') => {
@@ -386,13 +389,13 @@ const PayrollEmployees = () => {
               {search || typeFilter ? 'Try adjusting your search or filter criteria' : 'Get started by adding your first employee to the system'}
             </p>
             <div className="mt-6">
-              <Link
-                to="/users/invite"
+              <button
+                onClick={() => setShowNewEmployeeModal(true)}
                 className="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-200"
               >
                 <PlusIcon className="h-4 w-4 mr-1.5" />
                 Add Employee
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -427,6 +430,11 @@ const PayrollEmployees = () => {
           </div>
         )}
       </div>
+        {/* Modals */}
+        <AddEmployee 
+          isOpen={showNewEmployeeModal} 
+          onClose={() => setShowNewEmployeeModal(false)}
+        />
     </div>
   );
 };

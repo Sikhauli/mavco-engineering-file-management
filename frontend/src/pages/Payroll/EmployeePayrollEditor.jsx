@@ -14,10 +14,9 @@ export default function EmployeePayrollEditor() {
   const type = searchParams.get('type') || 'employee'; // 'employee' or 'learner'
   const [notify, setNotify] = React.useState(null);
 
-
-    // Hooks
-    const dispatch = useDispatch();
-    const { enqueueSnackbar } = useSnackbar();
+  // Hooks
+  const dispatch = useDispatch();
+  const { enqueueSnackbar } = useSnackbar();
 
   const show = (msg, type = 'success') => {
     setNotify({ msg, type });
@@ -90,16 +89,14 @@ export default function EmployeePayrollEditor() {
     }
   }, [user, type]);
 
-  const save = useMutation(
-    async () => {
+  const save = useMutation({
+    mutationFn: async () => {
       try {
-
         dispatch(showLoading());
         let payload;
         let endpoint;
         
         if (type === 'learner') {
-          // For learners, use payroll data endpoint
           payload = {
             stipendAmount: Number(form.stipendAmount || 0),
             stipendType: 'monthly',
@@ -115,7 +112,6 @@ export default function EmployeePayrollEditor() {
           };
           endpoint = `/learner/${id}/payroll-data`;
         } else {
-          // For employees, use payroll data endpoint
           payload = {
             basicSalary: Number(form.salary || 0),
             salaryType: form.salaryType,
@@ -132,19 +128,24 @@ export default function EmployeePayrollEditor() {
           };
           endpoint = `/users/${id}/payroll-data`;
         }
-
-        await API.patch(endpoint, payload);
-        dispatch(hideLoading());
-        enqueueSnackbar('Payroll details saved successfully!', { variant: "success" });
-        show('Payroll details saved successfully!');
+  
+        const response = await API.patch(endpoint, payload);
+        return response.data;
       } catch (err) {
         throw new Error(getAxiosError(err));
+      } finally {
+        dispatch(hideLoading());
       }
     },
-    {
-      onError: (err) => show(err.message, 'error'),
+    onSuccess: () => {
+      enqueueSnackbar('Payroll details saved successfully!', { variant: "success" });
+      show('Payroll details saved successfully!');
+    },
+    onError: (err) => {
+      show(err.message, 'error');
+      enqueueSnackbar(err.message, { variant: "error" });
     }
-  );
+  });
 
   if (isLoading) return (
     <div className="flex items-center justify-center p-8">

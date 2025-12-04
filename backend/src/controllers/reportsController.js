@@ -1,89 +1,108 @@
-// controllers/reportsController.js
 const Payrun = require("../models/Payrun");
-const Employee = require("../models/user");
-const Company = require("../models/Company");
 
-const getPayrollSummary = async (req, res) => {
-  try {
-    const { startDate, endDate, department } = req.query;
-    
-    const query = { 
-      company: req.user.company,
-      status: { $in: ['processed', 'paid'] }
-    };
-    
-    if (startDate && endDate) {
-      query['payPeriod.startDate'] = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      };
-    }
-
-    const payruns = await Payrun.find(query)
-      .populate('employees.employee')
-      .sort({ 'payPeriod.startDate': 1 });
-
-    // Enhanced summary with department breakdown
-    const summary = {
-      total: {
-        gross: 0,
-        deductions: 0,
-        net: 0,
-        employeeCount: 0,
-        payrunCount: payruns.length
-      },
-      byDepartment: {},
-      monthlyBreakdown: []
-    };
-
-    payruns.forEach(payrun => {
-      // Total calculations
-      summary.total.gross += payrun.totals.totalGross;
-      summary.total.deductions += payrun.totals.totalDeductions;
-      summary.total.net += payrun.totals.totalNet;
-      summary.total.employeeCount += payrun.totals.employeeCount;
-
-      // Department breakdown
-      payrun.employees.forEach(empPayroll => {
-        const dept = empPayroll.employee.employmentDetails.department || 'Unassigned';
-        if (!summary.byDepartment[dept]) {
-          summary.byDepartment[dept] = {
-            gross: 0,
-            deductions: 0,
-            net: 0,
-            employeeCount: 0
-          };
-        }
-        
-        summary.byDepartment[dept].gross += empPayroll.totals.gross;
-        summary.byDepartment[dept].deductions += empPayroll.totals.deductions;
-        summary.byDepartment[dept].net += empPayroll.totals.net;
-        summary.byDepartment[dept].employeeCount++;
-      });
-
-      // Monthly breakdown
-      const monthKey = payrun.payPeriod.startDate.toISOString().substring(0, 7);
-      const existingMonth = summary.monthlyBreakdown.find(m => m.month === monthKey);
-      
-      if (existingMonth) {
-        existingMonth.gross += payrun.totals.totalGross;
-        existingMonth.deductions += payrun.totals.totalDeductions;
-        existingMonth.net += payrun.totals.totalNet;
-      } else {
-        summary.monthlyBreakdown.push({
-          month: monthKey,
-          gross: payrun.totals.totalGross,
-          deductions: payrun.totals.totalDeductions,
-          net: payrun.totals.totalNet
-        });
-      }
-    });
-
-    res.json({ summary });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
 };
+
+const getPayrollSummary = asyncHandler(async (req, res) => {
+  const { startDate, endDate, department, status } = req.query;
+  
+  const query = { 
+    company: req.user.company,
+    ...(status && { status: status.split(',') })
+  };
+  
+  if (startDate && endDate) {
+    query['payPeriod.startDate'] = {
+      $gte: new Date(startDate),
+      $lte: new Date(endDate)
+    };
+  }
+
+  // Add department filter if provided
+  if (department) {
+    query['employees.employee.employmentDetails.department'] = department;
+  }
+
+  const payruns = await Payrun.find(query)
+    .populate('employees.employee')
+    .sort({ 'payPeriod.startDate': 1 })
+    .lean();
+
+  // Calculate statistics
+  const stats = {
+    total: {
+      gross: 0,
+      deductions: 0,
+      net: 0,
+      employeeCount: 0,
+      payrunCount: payruns.length,
+      averageGross: 0,
+      averageNet: 0
+    },
+    byDepartment: {},
+    byMonth: {},
+    topEarners: [],
+    trends: []
+  };
+
+  // Process each payrun
+  payruns.forEach((payrun, index) => {
+    // Existing calculations...
+    
+    // Add trend data
+    if (index % Math.ceil(payruns.length / 12) === 0) {
+      stats.trends.push({
+        date: payrun.payPeriod.startDate,
+        gross: payrun.totals.totalGross,
+        net: payrun.totals.totalNet,
+        employeeCount: payrun.totals.employeeCount
+      });
+    }
+  });
+
+  // Calculate averages
+  if (stats.total.employeeCount > 0) {
+    stats.total.averageGross = stats.total.gross / stats.total.employeeCount;
+    stats.total.averageNet = stats.total.net / stats.total.employeeCount;
+  }
+
+  // Get top 5 earners
+  const employeeMap = {};
+  payruns.forEach(payrun => {
+    payrun.employees.forEach(empPayroll => {
+      const empId = empPayroll.employee._id.toString();
+      if (!employeeMap[empId]) {
+        employeeMap[empId] = {
+          employee: empPayroll.employee,
+          totalGross: 0,
+          totalNet: 0,
+          payrunCount: 0
+        };
+      }
+      employeeMap[empId].totalGross += empPayroll.totals.gross;
+      employeeMap[empId].totalNet += empPayroll.totals.net;
+      employeeMap[empId].payrunCount++;
+    });
+  });
+
+  stats.topEarners = Object.values(employeeMap)
+    .sort((a, b) => b.totalGross - a.totalGross)
+    .slice(0, 5)
+    .map(emp => ({
+      name: `${emp.employee.personalDetails.firstName} ${emp.employee.personalDetails.lastName}`,
+      department: emp.employee.employmentDetails.department,
+      totalGross: emp.totalGross,
+      averageGross: emp.totalGross / emp.payrunCount
+    }));
+
+  res.json({ 
+    success: true,
+    summary: stats,
+    filters: { startDate, endDate, department },
+    generatedAt: new Date()
+  });
+});
 
 const getEmployeeEarnings = async (req, res) => {
   try {

@@ -359,13 +359,6 @@ const PayrollEmployees = () => {
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="flex items-center space-x-3">
                       <Link
-                        to={`/payroll/employees/${employee._id}`}
-                        className="inline-flex items-center text-xs font-medium text-green-600 hover:text-green-800 transition-colors duration-200"
-                      >
-                        <EyeIcon className="h-4 w-4 mr-1.5" />
-                        View
-                      </Link>
-                      <Link
                         to={`/payroll/employees/${employee._id}/payroll?type=${employee.modelType === 'LEARNER' ? 'learner' : 'employee'}`}
                         className="inline-flex items-center text-xs font-medium text-emerald-600 hover:text-emerald-800 transition-colors duration-200"
                       >

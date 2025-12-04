@@ -11,7 +11,10 @@ const userInvitationSchema = new mongoose.Schema(
       required: [true, "Please enter your email."],
       validate: [validator.isEmail, "Invalid email."],
     },
-    expiresAt: { type: Date, default: Date.now + 7 * 24 * 60 * 60 * 1000 }, // 7 days
+    expiresAt: { 
+      type: Date, 
+      default: () => Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+    },
     type: {
       type: String,
       trim: true,
@@ -19,10 +22,11 @@ const userInvitationSchema = new mongoose.Schema(
       required: [true, "Please enter user type."],
       enum: {
         values: [
-          "LEARNER",
           "EMPLOYEE",
           "SUPER-ADMIN",
           "ADMIN",
+          "FINANCE",
+          "HR"
         ],
         message: "{VALUE} is an Invalid user type.",
       },

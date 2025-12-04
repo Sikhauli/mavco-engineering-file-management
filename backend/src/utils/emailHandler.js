@@ -21,5 +21,5 @@ async function sendEmail(email, subject, html, attachments = []) {
     attachments
   });
 }
-
 module.exports = sendEmail;
+

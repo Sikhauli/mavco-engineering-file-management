@@ -73,7 +73,8 @@ export default function InviteEmployeeModal({ isOpen, handleOpen, onClose }) {
         .then((response) => {
           enqueueSnackbar("Invite email will be received in 5 minutes!", {
             variant: "success",
-          });        })
+          });       
+         })
         .catch((error) =>
         enqueueSnackbar(getAxiosError(error), {
           variant: "error",
@@ -82,7 +83,7 @@ export default function InviteEmployeeModal({ isOpen, handleOpen, onClose }) {
         .finally(() => {
           setEmails([]);
           dispatch(hideLoading());
-          handleOpen();
+          onClose();
         })
     };
 

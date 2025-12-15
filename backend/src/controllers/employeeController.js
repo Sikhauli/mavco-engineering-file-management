@@ -1,5 +1,7 @@
 const User = require("../models/user");
 const Learner = require("../models/learner");
+const {routeErrors} = require("../helpers/helper")
+
 
 const getEmployees = async (req, res) => {
   const page = req.query.page ? Number(req.query.page) - 1 : 0;
@@ -68,7 +70,6 @@ const getEmployees = async (req, res) => {
         .populate('editor', 'firstName lastName');
 
     const [users, learners] = await Promise.all([userPromise, learnerPromise]);
-
     // Format results with consistent structure
     const formatUser = (user) => ({
       _id: user._id,

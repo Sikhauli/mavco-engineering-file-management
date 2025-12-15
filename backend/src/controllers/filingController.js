@@ -22,58 +22,131 @@ const validateSubmitEMP201 = [
 ];
 
 // Utility Functions
+
+/**
+ * Calculates the aggregated totals needed for the SARS EMP201 declaration 
+ * from a list of approved pay runs for a specific month.
+ * 
+ * @param {Array<Object>} payruns - Array of payrun objects, each containing an employees array.
+ * @returns {Object} An object containing all necessary EMP201 totals.
+ */
 const calculateEMP201Totals = (payruns) => {
+  // Define SARS constants (verify these against current tax laws if used in production)
+  const UIF_MONTHLY_CAP = 17712.00;
+  const UIF_RATE = 0.01;
+  const SDL_RATE = 0.01;
+  
+  // Initialize accumulator object
   const totals = {
-    totalEmployees: new Set(),
+    uniqueEmployeeIds: new Set(),
     totalGross: 0,
     totalPAYE: 0,
-    totalUIF: 0,
-    totalSDL: 0,
+    totalUIF: 0, // Employee UIF
+    totalSDL: 0, // Employee SDL (uncommon)
     totalEmployerUIF: 0,
     totalEmployerSDL: 0,
     totalNet: 0,
-    totalLiability: 0
+    totalLiability: 0,
+    totalEmployeesCount: 0,
   };
 
-  payruns.forEach(payrun => {
-    payrun.employees.forEach(emp => {
-      totals.totalEmployees.add(emp.employee._id.toString());
-      totals.totalGross += emp.totals.gross || 0;
-      totals.totalNet += emp.totals.net || 0;
-      
-      emp.deductions?.forEach(deduction => {
-        switch (deduction.type) {
-          case 'tax':
-            totals.totalPAYE += deduction.amount || 0;
-            break;
-          case 'uif':
-            totals.totalUIF += deduction.amount || 0;
-            break;
-          case 'sdl':
-            totals.totalSDL += deduction.amount || 0;
-            break;
-        }
-      });
-      
-      // Employer contributions (1% each for UIF and SDL)
-      const employerUIF = emp.totals.gross * 0.01;
-      const employerSDL = emp.totals.gross * 0.01;
-      totals.totalEmployerUIF += employerUIF;
-      totals.totalEmployerSDL += employerSDL;
-    });
-  });
+  // Iterate over every pay run in the period
+  for (const payrun of payruns) {
+    // Iterate over every employee within each pay run
+    for (const emp of payrun.employees) {
+      const gross = emp.totals?.gross || 0;
+      const net   = emp.totals?.net   || 0;
 
-  totals.totalEmployees = totals.totalEmployees.size;
-  totals.totalLiability = totals.totalPAYE + totals.totalUIF + totals.totalSDL + 
-                          totals.totalEmployerUIF + totals.totalEmployerSDL;
+      // Track unique employees for the month
+      totals.uniqueEmployeeIds.add(emp.employee._id.toString());
+      
+      // Accumulate primary financial totals
+      totals.totalGross += gross;
+      totals.totalNet   += net;
+
+      // Calculate the capped remuneration base for UIF
+      const uifRemuneration = Math.min(gross, UIF_MONTHLY_CAP);
+
+      // Process Employee Deductions loop
+      for (const deduction of emp.deductions ?? []) {
+        const amount = deduction.amount || 0;
+
+        if (deduction.type === 'tax') totals.totalPAYE += amount;
+        if (deduction.type === 'uif') totals.totalUIF  += amount;
+        if (deduction.type === 'sdl') totals.totalSDL  += amount;
+      }
+
+      // Calculate and accumulate Employer Contributions
+      totals.totalEmployerUIF += uifRemuneration * UIF_RATE;
+      totals.totalEmployerSDL += gross * SDL_RATE;
+    }
+  }
+
+  // Finalize counts and liability calculation after all iterations
+  totals.totalEmployeesCount = totals.uniqueEmployeeIds.size;
   
+  totals.totalLiability =
+    totals.totalPAYE +
+    totals.totalUIF +
+    totals.totalSDL +
+    totals.totalEmployerUIF +
+    totals.totalEmployerSDL;
+
+  // Remove the temporary Set from the final return object
+  delete totals.uniqueEmployeeIds;
+
   return totals;
 };
 
-const getTaxYearDates = (taxYear) => {
-  const startDate = new Date(`${taxYear}-03-01`);
-  const endDate = new Date(`${parseInt(taxYear) + 1}-02-28`);
-  return { startDate, endDate };
+// ------------------ Helpers ------------------
+const SARS_SOURCE_CODES = {
+  TAX_PAYE: '4102',
+  UIF: '4141',
+  PENSION_FUND: '4001',
+  MEDICAL_AID_CONTRIB: '4005',
+  INCOME_SALARY: '3601',
+  BONUS: '3605',
+  ALLOWANCES: '3610', // Example: travel, housing etc.
+  OTHER_TAXABLE: '3615',
+};
+
+
+/**
+ * Determines the start and end dates (UTC) for the current South African tax year.
+ * The SA tax year runs from March 1st to the last day of February.
+ */
+const getTaxYearDates = () => {
+  const today = new Date();
+  const currentYear = today.getUTCFullYear();
+  
+  // SA fiscal year starts March 1st (month index 2)
+  // Check if "today" is before March 1st of the current calendar year.
+  const startOfCurrentCalYearFiscal = new Date(Date.UTC(currentYear, 2, 1));
+
+  let taxYearStartDate;
+  let taxYearEndDate;
+
+  if (today < startOfCurrentCalYearFiscal) {
+      // If before March 1st (e.g., Jan or Feb 2025), 
+      // we are in the previous fiscal year (Mar 2024 - Feb 2025)
+      taxYearStartDate = new Date(Date.UTC(currentYear - 1, 2, 1));
+      taxYearEndDate = new Date(Date.UTC(currentYear, 2, 0)); // 0th day of March = last day of Feb
+  } else {
+      // If on or after March 1st (e.g., Dec 2025), 
+      // we are in the current fiscal year (Mar 2025 - Feb 2026)
+      taxYearStartDate = new Date(Date.UTC(currentYear, 2, 1));
+      taxYearEndDate = new Date(Date.UTC(currentYear + 1, 2, 0)); // Last day of Feb next year
+  }
+  
+  return { startDate: taxYearStartDate, endDate: taxYearEndDate };
+};
+
+const calculateRetirementDeduction = (grossIncome, pensionTotal) => {
+  const SARS_ANNUAL_CAP = 350000.00;
+  const maxDeductionPercentage = grossIncome * 0.275;
+  
+  // The allowable deduction is the lowest of these three values
+  return Math.min(pensionTotal, maxDeductionPercentage, SARS_ANNUAL_CAP);
 };
 
 const updateFilingStatus = async (filingId, status, additionalData = {}) => {
@@ -87,7 +160,6 @@ const updateFilingStatus = async (filingId, status, additionalData = {}) => {
 };
 
 // ===== MAIN CONTROLLER FUNCTIONS =====
-
 const getFilingPeriods = async (req, res) => {
   try {
     const { year = new Date().getFullYear() } = req.query;
@@ -108,6 +180,9 @@ const getFilingPeriods = async (req, res) => {
     ];
 
     const company = await Company.findOne({})
+    if (!company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
 
     // Check existing filings
     const existingFilings = await Filing.find({
@@ -149,7 +224,9 @@ const generateEMP201 = async (req, res) => {
     const endDate = new Date(year, month, 0);
     
     const company = await Company.findOne({})
-
+    if (!company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
     const payruns = await Payrun.find({
       'payPeriod.startDate': { $gte: startDate, $lte: endDate },
       status: 'paid',
@@ -194,7 +271,6 @@ const generateEMP201 = async (req, res) => {
     res.json({ 
       message: 'EMP201 generated successfully', 
       filing,
-      downloadUrl: `/api/filing/emp201/download?period=${period}`
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -204,44 +280,133 @@ const generateEMP201 = async (req, res) => {
 const generateIRP5 = async (req, res) => {
   try {
     const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     const { employeeId, taxYear } = req.body;
-    
+
     const company = await Company.findOne({});
-    if (!company) {
-      return res.status(404).json({ message: 'Company not found' });
-    }
+    if (!company) return res.status(404).json({ message: 'Company not found' });
 
-    let employee = await mongoose.model('User').findById(employeeId);
-    let employeeType = 'USER';
-    
-    if (!employee) {
-      employee = await mongoose.model('Learner').findById(employeeId);
-      employeeType = 'LEARNER';
-    }
+    let employee =
+      (await mongoose.model('User').findById(employeeId)) ||
+      (await mongoose.model('Learner').findById(employeeId));
 
-    if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
-    }
+    if (!employee) return res.status(404).json({ message: 'Employee not found' });
 
     const { startDate, endDate } = getTaxYearDates(taxYear);
 
     const payslips = await Payslip.find({
       employee: employeeId,
-      'period.startDate': {
-        $gte: startDate,
-        $lte: endDate
-      }
+      $or: [
+        { 'period.startDate': { $gte: startDate, $lte: endDate } },
+        { 'period.endDate': { $gte: startDate, $lte: endDate } },
+        {
+          'period.startDate': { $lt: startDate },
+          'period.endDate': { $gt: endDate }
+        }
+      ]
     }).populate('payrun');
-
-    if (payslips.length === 0) {
+    
+    if (!payslips.length)
       return res.status(400).json({ message: 'No payslips found for this tax year' });
-    }
 
-    // Calculate annual totals
+    // ------------------ Parse stringified arrays ------------------
+    const parseStringifiedArray = (array) => {
+      if (!Array.isArray(array)) return [];
+      if (array.length === 0) return [];
+      
+      // If already objects, return as-is
+      if (typeof array[0] === 'object' && array[0] !== null) {
+        return array;
+      }
+      
+      // If strings, parse them
+      const result = [];
+      for (const item of array) {
+        if (typeof item !== 'string') {
+          result.push(item);
+          continue;
+        }
+        
+        try {
+          // First, fix the ObjectId syntax
+          let cleaned = item;
+          
+          // Replace new ObjectId("...") with just the ID string
+          cleaned = cleaned.replace(/new ObjectId\("([^"]+)"\)/g, '"$1"');
+          cleaned = cleaned.replace(/ObjectId\("([^"]+)"\)/g, '"$1"');
+          
+          // Now handle the single quotes - we need to carefully convert them
+          // First, remove all whitespace including newlines
+          cleaned = cleaned.replace(/\s+/g, ' ');
+          cleaned = cleaned.trim();
+          
+          // Replace single quotes with double quotes, but be careful with escaped quotes
+          // We'll use a more robust approach - parse as JavaScript object
+          // Remove the surrounding braces if present
+          if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+            cleaned = cleaned.substring(1, cleaned.length - 1);
+          }
+          
+          // Split by commas and parse each key-value pair
+          const pairs = cleaned.split(',').map(pair => pair.trim());
+          const obj = {};
+          
+          for (const pair of pairs) {
+            const [key, ...valueParts] = pair.split(':');
+            if (key && valueParts.length > 0) {
+              let keyName = key.trim();
+              let value = valueParts.join(':').trim();
+              
+              // Remove quotes from key
+              if (keyName.startsWith("'") && keyName.endsWith("'")) {
+                keyName = keyName.substring(1, keyName.length - 1);
+              } else if (keyName.startsWith('"') && keyName.endsWith('"')) {
+                keyName = keyName.substring(1, keyName.length - 1);
+              }
+              
+              // Parse value
+              if (value.startsWith("'") && value.endsWith("'")) {
+                value = value.substring(1, value.length - 1);
+              } else if (value.startsWith('"') && value.endsWith('"')) {
+                value = value.substring(1, value.length - 1);
+              } else if (!isNaN(Number(value))) {
+                value = Number(value);
+              } else if (value === 'true' || value === 'false') {
+                value = value === 'true';
+              }
+              
+              obj[keyName] = value;
+            }
+          }
+          
+          result.push(obj);
+        } catch (error) {
+          console.error('Error parsing string:', item.substring(0, 100), error);
+          // Try alternative parsing method
+          try {
+            // Simple regex replacement for single quotes
+            const simpleClean = item
+              .replace(/\n/g, '')
+              .replace(/\s+/g, ' ')
+              .replace(/'/g, '"')
+              .replace(/new ObjectId\("([^"]+)"\)/g, '"$1"')
+              .replace(/ObjectId\("([^"]+)"\)/g, '"$1"');
+            
+            const parsed = JSON.parse(simpleClean);
+            result.push(parsed);
+          } catch (e2) {
+            console.error('Alternative parsing also failed:', e2.message);
+            // Return null to be filtered out
+            result.push(null);
+          }
+        }
+      }
+      
+      return result.filter(item => item !== null);
+    };
+
+    // ------------------ Aggregate totals ------------------
     const annualTotals = {
       grossIncome: 0,
       taxableIncome: 0,
@@ -249,55 +414,116 @@ const generateIRP5 = async (req, res) => {
       totalUIF: 0,
       totalPension: 0,
       totalMedical: 0,
-      totalDeductions: 0,
-      netIncome: 0
+      totalBonus: 0,
+      totalAllowances: 0,
+      netIncome: 0,
+      sarsCodeTotals: new Map(),
     };
 
-    payslips.forEach(payslip => {
-      annualTotals.grossIncome += payslip.totals.gross || 0;
-      annualTotals.taxableIncome += payslip.totals.gross || 0;
-      annualTotals.netIncome += payslip.totals.net || 0;
+    // Initialize all SARS codes with 0
+    Object.values(SARS_SOURCE_CODES).forEach(code => {
+      annualTotals.sarsCodeTotals.set(code, 0);
+    });
+
+    payslips.forEach((ps) => {
+      const gross = ps.totals?.gross || 0;
+      const net = ps.totals?.net || 0;
+      annualTotals.grossIncome += gross;
+      annualTotals.netIncome += net;
+
+      // Map gross salary to 3601
+      const prevSalary = annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.INCOME_SALARY) || 0;
+      annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.INCOME_SALARY, prevSalary + gross);
+
+      // Parse deductions if they're strings
+      const deductions = parseStringifiedArray(ps.deductions || []);
       
-      payslip.deductions?.forEach(deduction => {
-        switch (deduction.type) {
+      // Handle payslip deductions
+      deductions?.forEach((d) => {
+        if (!d || typeof d !== 'object') return;
+        
+        const amt = d.amount || 0;
+        const type = d.type || '';
+                
+        switch (type) {
           case 'tax':
-            annualTotals.totalPAYE += deduction.amount || 0;
+            annualTotals.totalPAYE += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.TAX_PAYE, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.TAX_PAYE) || 0));
             break;
           case 'uif':
-            annualTotals.totalUIF += deduction.amount || 0;
+            annualTotals.totalUIF += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.UIF, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.UIF) || 0));
             break;
           case 'pension':
-            annualTotals.totalPension += deduction.amount || 0;
+            annualTotals.totalPension += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.PENSION_FUND, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.PENSION_FUND) || 0));
             break;
           case 'medical':
-            annualTotals.totalMedical += deduction.amount || 0;
+            annualTotals.totalMedical += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.MEDICAL_AID_CONTRIB, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.MEDICAL_AID_CONTRIB) || 0));
             break;
+          case 'bonus':
+            annualTotals.totalBonus += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.BONUS, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.BONUS) || 0));
+            break;
+          case 'allowance':
+            annualTotals.totalAllowances += amt;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.ALLOWANCES, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.ALLOWANCES) || 0));
+            break;
+          default:
+            // Other taxable income if needed
+            const prevOther = annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.OTHER_TAXABLE) || 0;
+            annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.OTHER_TAXABLE, prevOther + amt);
         }
+      });
+
+      // Also check earnings for bonus and allowances
+      const earnings = parseStringifiedArray(ps.earnings || []);
+      
+      earnings?.forEach((e) => {
+        if (!e || typeof e !== 'object') return;
+        
+        const amt = e.amount || 0;
+        const type = e.type || '';
+                
+        if (type === 'bonus') {
+          annualTotals.totalBonus += amt;
+          annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.BONUS, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.BONUS) || 0));
+        } else if (type === 'allowance') {
+          annualTotals.totalAllowances += amt;
+          annualTotals.sarsCodeTotals.set(SARS_SOURCE_CODES.ALLOWANCES, amt + (annualTotals.sarsCodeTotals.get(SARS_SOURCE_CODES.ALLOWANCES) || 0));
+        }
+        // Basic salary is already accounted for in gross income
       });
     });
 
-    annualTotals.totalDeductions = annualTotals.totalPAYE + annualTotals.totalUIF + 
-                                  annualTotals.totalPension + annualTotals.totalMedical;
+    // ------------------ Taxable income ------------------
+    // Taxable income = gross income minus allowable retirement contributions (capped at 27.5%)
+    const retirementDeduction = calculateRetirementDeduction(
+      annualTotals.grossIncome,
+      annualTotals.totalPension
+    );
+    annualTotals.taxableIncome = annualTotals.grossIncome - retirementDeduction;
 
-    let employeeData = {};
-    
-    if (employeeType === 'USER') {
-      // User schema data extraction
-      employeeData = {
-        name: `${employee.firstName || ''} ${employee.lastName || ''}`.trim(),
-        idNumber: employee.identityNumber || '',
-        taxNumber: employee.taxDetails?.taxNumber || '',
-        address: employee.address || {}
-      };
-    } else {
-      // Learner schema data extraction
-      employeeData = {
-        name: `${employee.learnerName || ''} ${employee.surname || ''}`.trim(),
-        idNumber: employee.idNumber || '',
-        taxNumber: employee.taxDetails?.taxNumber || '',
-        address: employee.address || {}
-      };
-    }
+    // ------------------ Employee Data ------------------
+    const employeeData = {
+      name: `${employee.firstName || employee.learnerName || ''} ${employee.lastName || employee.surname || ''}`.trim(),
+      idNumber: employee.identityNumber || employee.idNumber || '',
+      taxNumber: employee.taxDetails?.taxNumber || '',
+      address: employee.address || {},
+    };
+
+    // ------------------ Prepare IRP5 ------------------
+    // Convert Map to plain object for storage
+    const sarsBreakdown = {};
+    annualTotals.sarsCodeTotals.forEach((value, key) => {
+      if (value > 0) {
+        sarsBreakdown[key] = value;
+      }
+    });
+
+    // Remove sarsCodeTotals from annualTotals for clean storage
+    const { sarsCodeTotals, ...cleanTotals } = annualTotals;
 
     const irp5Data = {
       employee: employeeId,
@@ -307,44 +533,54 @@ const generateIRP5 = async (req, res) => {
       data: {
         employee: employeeData,
         employer: {
-          name: company.name || 'Unknown Company',
-          taxNumber: company.taxNumber || '',
-          address: company.address || {}
+          name: company.name,
+          taxNumber: company.taxNumber,
+          address: company.address,
         },
-        taxYear: `${taxYear}-03-01 to ${parseInt(taxYear)+1}-02-28`,
-        annualTotals,
-        payslips: payslips.map(ps => ({
-          period: ps.period,
-          gross: ps.totals.gross || 0,
-          deductions: ps.deductions || []
-        }))
+        taxYearPeriod: `${startDate.toISOString().slice(0, 10)} to ${endDate.toISOString().slice(0, 10)}`,
+        annualTotals: cleanTotals,
+        sarsBreakdown: sarsBreakdown,
+        payslips: payslips.map((ps) => {
+          const deductions = parseStringifiedArray(ps.deductions || []);
+          const earnings = parseStringifiedArray(ps.earnings || []);
+          
+          return {
+            period: ps.period,
+            payrun: ps.payrun?._id || null,
+            gross: ps.totals?.gross || 0,
+            net: ps.totals?.net || 0,
+            deductions: deductions,
+            earnings: earnings,
+            totals: ps.totals || {}
+          };
+        }),
       },
       generatedAt: new Date(),
-      status: 'generated'
+      status: 'generated',
     };
 
-    // Find existing IRP5 or create new one
-    let irp5 = await Filing.findOne({
-      employee: employeeId,
-      taxYear,
-      type: 'IRP5'
-    });
-        
-    if (irp5) {
-      irp5 = await Filing.findByIdAndUpdate(irp5._id, irp5Data, { new: true });
-    } else {
-      irp5 = new Filing(irp5Data);
-      await irp5.save();
-    }
-    
-    res.json({ 
+    const upsertedFiling = await Filing.findOneAndUpdate(
+      { employee: employeeId, taxYear, type: 'IRP5' },
+      { $set: irp5Data },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+
+    return res.json({ 
       message: 'IRP5 generated successfully', 
-      irp5,
-      downloadUrl: `/api/filings/irp5/download?employeeId=${employeeId}&taxYear=${taxYear}`
+      irp5: upsertedFiling,
+      summary: {
+        taxYear,
+        employeeName: employeeData.name,
+        grossIncome: cleanTotals.grossIncome,
+        taxableIncome: cleanTotals.taxableIncome,
+        totalPAYE: cleanTotals.totalPAYE,
+        totalUIF: cleanTotals.totalUIF,
+        payslipCount: payslips.length
+      }
     });
-  } catch (error) {
-    console.error('IRP5 generation error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+  } catch (err) {
+    console.error('IRP5 generation error:', err);
+    return res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
 
@@ -391,6 +627,9 @@ const getFilingHistory = async (req, res) => {
   try {
     const { type, year, status } = req.query;
     const company = await Company.findOne({})
+    if (!company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
 
     const query = { company: company._id };
     if (type) query.type = type;
@@ -398,11 +637,26 @@ const getFilingHistory = async (req, res) => {
     if (status) query.status = status;
 
     const filings = await Filing.find(query)
-      .populate('employee', 'personalDetails.firstName personalDetails.lastName personalDetails.idNumber')
-      .populate('company', 'name taxNumber')
+      .populate('company')
       .sort({ createdAt: -1 });
 
     res.json({ filings });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const getSingleFiling = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const filing = await Filing.findById(id).populate('company')
+    
+    if (!filing) {
+      return res.status(404).json({ message: "Filing not found" });
+    }
+
+    res.json({ filing });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -741,6 +995,7 @@ module.exports = {
   downloadIRP5,
   submitEMP201,
   getFilingHistory,
+  getSingleFiling,
   deleteFiling,
   
   // Additional functions

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
 
@@ -9,6 +9,7 @@ import HelpSection from './HelpSection';
 import ConfirmationModal from './ConfirmationModal';
 
 const FilingDashboard = ({ periods, selectedYear, onRefetch }) => {
+
   const [generating, setGenerating] = useState(false);
   const { enqueueSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
@@ -35,6 +36,18 @@ const FilingDashboard = ({ periods, selectedYear, onRefetch }) => {
     }
   });
   
+  const { data: downloadData, isLoading } = useQuery({
+    queryKey: ['filingDownload'],
+    queryFn: async () => {
+      try {
+        const response = await API.get('/filing/filings');
+        return response.filings || [];
+      } catch (err) {
+        enqueueSnackbar(getAxiosError(err), { variant: 'error' });
+        return [];
+      }
+    }
+  });
 
   const handleGenerateEMP201 = (period) => {
     confirmAlert({

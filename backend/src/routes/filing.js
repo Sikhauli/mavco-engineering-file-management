@@ -7,6 +7,7 @@ const {
   downloadEMP201,
   downloadIRP5,
   submitEMP201,
+  getSingleFiling,
   getFilingHistory,
   
   // Employee-specific functions
@@ -44,6 +45,7 @@ router.get('/my/filings', userAuthentication, getMyFilingHistory);
 
 // ===== MANAGER ROUTES =====
 router.get('/filings', adminAuthentication, getFilingHistory);
+router.get('/filings/:id', userAuthentication, getSingleFiling);
 router.get('/emp201/download', adminAuthentication, downloadEMP201);
 router.get('/irp5/download', adminAuthentication, downloadIRP5);
 

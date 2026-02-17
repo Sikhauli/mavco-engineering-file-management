@@ -1,4 +1,4 @@
-'use strict'; // Moved to the top of the file
+'use strict';
 
 const Transaction = require('../models/Transaction');
 const User = require('../models/user');

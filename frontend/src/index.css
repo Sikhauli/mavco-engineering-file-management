@@ -83,8 +83,33 @@ button:focus-visible {
   display: none;  /* Chrome, Safari and Opera */
 }
 
-/*  */
+/* 
+disabling the use of smaller devices. 
+we believe it is more efficient to use dashboard apps on devices with bigger screens 
+*/
+@media (max-width: 639px) {
+  body {
+    position: relative;
+  }
 
+  body::after {
+    content: "We discourage using our dashboard webapps in smaller devices. We believe it is more efficient to use dashboard apps on devices with bigger screens. The minimum width size of your device should be at least 640px.";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    text-align: center;
+    padding: 30px;
+    z-index: 1000;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: white;
+  }
+}
+
+/*  */
 
 .react-confirm-alert-overlay {
   background: rgba(0, 0, 0, 0.5) !important;

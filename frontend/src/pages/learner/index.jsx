@@ -306,19 +306,19 @@ function LearnerManagement() {
           setStats([
             {
               ...stats[0],
-              total: users.length
+              total: response.numLearners
             },
             {
               ...stats[1],
-              total: users.filter(u => u.status === 'ACTIVE').length
+              total: response.learners?.filter(u => u.status === 'ACTIVE').length
             },
             {
               ...stats[2],
-              total: users.filter(u => u.status === 'COMPLETE').length
+              total: response.learners?.filter(u => u.status === 'COMPLETE').length
             },
             {
               ...stats[3],
-              total: users.filter(u => u.status === 'DROPPED-OUT').length
+              total: response.learners?.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
         })

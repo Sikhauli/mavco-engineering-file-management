@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -30,12 +30,25 @@ import {
   FiUsers,
   FiDollarSign,
   FiBriefcase,
-  FiTrendingUp
+  FiTrendingUp,
+  FiHome,
+  FiSearch
 } from "react-icons/fi";
 import {
   PiGraduationCapLight
 } from "react-icons/pi"
 import { FaUser, FaMoneyCheck } from "react-icons/fa";
+
+// Dashboard Icons
+import { 
+  Users, GraduationCap, DollarSign, TrendingUp, 
+  AlertCircle, FileText, Settings, Download,
+  PlusCircle, CreditCard, Clock, CheckCircle,
+  TrendingDown, UserPlus, BookOpen, Calendar,
+  Bell, Menu, X, ChevronRight as ChevronRightIcon,
+  BarChart3, PieChart, Activity, Upload,
+  Lock, LogOut, Home
+} from 'lucide-react';
 
 import Icon from "../../assets/mavco_new_dark.png";
 // import Icon from "../../assets/bizpilot_logo.png";
@@ -50,9 +63,51 @@ export default function Dashboard() {
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
 
+  const [dashboardAlerts, setDashboardAlerts] = useState([
+    { id: 1, type: 'invoice', message: '5 invoices overdue', severity: 'high' },
+    { id: 2, type: 'payroll', message: 'Payroll pending approval', severity: 'medium' },
+    { id: 3, type: 'contract', message: '3 contracts expiring soon', severity: 'medium' },
+    { id: 4, type: 'document', message: '2 employees missing documents', severity: 'low' }
+  ]);
+
+  // Mock data for admin dashboard
+  const metrics = {
+    employees: { total: 156, active: 142, newHires: 8 },
+    learners: { total: 89, active: 67, completions: 23 },
+    payroll: { cycle: 'Mar 1-15', amount: 245000, pending: 3 },
+    finances: { revenue: 520000, expenses: 380000, profit: 140000 },
+    invoices: { paid: 45, pending: 12, overdue: 5 }
+  };
+
   const rawRole = currentUser?.type?.toLowerCase();
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
   const menuItems = menuItemsByRole[normalizedRole] || [];
+
+  // Check if current path is admin dashboard
+  const isAdminDashboard = location.pathname === '/dashboard' || location.pathname === '/dashboard/';
+
+  // Animation variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: "spring",
+        stiffness: 100
+      }
+    }
+  };
 
   // Find active menu item with sub-items support
   const findActiveItem = (path) => {
@@ -76,7 +131,6 @@ export default function Dashboard() {
       dispatch(setCurrentPage(activeItem.label));
     }
   }, [location, dispatch]);
-
 
   useEffect(() => {
     if (!currentUser) {
@@ -152,8 +206,8 @@ export default function Dashboard() {
             <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
           </div>
 
-           {/* Navigation */}
-           <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
+          {/* Navigation */}
+          <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
             {menuItems.map((item, index) => {
               const isActive = location.pathname.includes(item.path.split('/')[1]);
               const hasSubItems = item.subItems && item.subItems.length > 0;
@@ -166,7 +220,7 @@ export default function Dashboard() {
                 >
                   <div
                     onClick={() => navigate(item.path)}
-                    className={`flex items-center p-3 rounded-lg transition-all ${
+                    className={`flex items-center p-3 rounded-lg transition-all cursor-pointer ${
                       isActive
                         ? 'bg-white/10 text-white shadow-lg'
                         : 'text-white/70 hover:bg-white/5 hover:text-white'
@@ -176,7 +230,7 @@ export default function Dashboard() {
                       {item.icon}
                     </div>
                     <div className="flex-1 flex items-center">
-                      <span className="text-sm font-medium cursor-pointer">{item.label}</span>
+                      <span className="text-sm font-medium">{item.label}</span>
                       {/* Badge */}
                       {item.badge && (
                         <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
@@ -212,7 +266,7 @@ export default function Dashboard() {
                               : 'text-white/60 hover:bg-white/5 hover:text-white'
                           }`}
                         >
-                          <span className="flex items-center justify-between gap-2 text-sm text-white cursor-pointer capitalize font-medium">
+                          <span className="flex items-center justify-between gap-2 text-sm text-white capitalize font-medium">
                           {subItem?.icon}{subItem.label}
                           </span>
                         </div>
@@ -246,7 +300,7 @@ export default function Dashboard() {
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-full bg-transparent text-gray-800  hover:text-white hover:bg-white/10 transition-colors"
+                className="p-2 rounded-full bg-transparent text-gray-800 hover:text-white hover:bg-white/10 transition-colors"
                 title="Logout"
               >
                 <FiLogOut size={22} className='text-red-500'/>
@@ -265,7 +319,7 @@ export default function Dashboard() {
             <div className="flex items-center space-x-4">
               <div>
                 <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
-                  <span className='mt-2'> {findActiveItem(location.pathname)?.label || ''} </span>
+                  <span className='mt-2'> {findActiveItem(location.pathname)?.label || 'Dashboard'} </span>
                 </h1>
                 <p className="text-sm text-gray-500 mt-1 capitalize">Welcome back, {` `} 
                   {isLearner(currentUser) ? ( 
@@ -277,23 +331,34 @@ export default function Dashboard() {
               </div> 
             </div>
             <div className="flex items-center space-x-3 mt-3 sm:mt-0">
+              {/* Search Bar */}
+              <div className="relative hidden md:block">
+                <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={14} />
+                <input 
+                  type="text"
+                  placeholder="Search..."
+                  className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+              </div>
               <div className="hidden md:block text-right">
                 <p className="text-[11px] text-gray-500">Today is</p>
                 <p className="text-xs font-medium text-gray-800">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
               </div>
-              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors relative">
                 <FiBell size={14} className="text-gray-600" />
+                {dashboardAlerts.length > 0 && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                )}
               </button>
               <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
                 <FiMail size={14} className="text-gray-600" />
               </button>
             </div>
           </div>
-
-    
         </header>
+
         {/* Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto bg-gray-50">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -301,8 +366,393 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
+              className="h-full"
             >
-              <Outlet />
+              {isAdminDashboard && normalizedRole === 'admin' ? (
+                /* Admin Dashboard Content */
+                <div className="p-6">
+                  {/* Alerts Section */}
+                  {dashboardAlerts.length > 0 && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: -20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mb-6"
+                    >
+                      <div className="bg-red-50 border-l-4 border-red-500 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <AlertCircle className="w-5 h-5 text-red-500" />
+                            <span className="text-red-700 font-medium">Real-time Alerts:</span>
+                          </div>
+                          <button className="text-sm text-red-600 hover:text-red-800">View All</button>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {dashboardAlerts.map(alert => (
+                            <motion.span
+                              key={alert.id}
+                              whileHover={{ scale: 1.02 }}
+                              className={`px-3 py-1 rounded-full text-sm cursor-pointer ${
+                                alert.severity === 'high' ? 'bg-red-100 text-red-700' :
+                                alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                                'bg-blue-100 text-blue-700'
+                              }`}
+                            >
+                              {alert.message}
+                            </motion.span>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* Quick Action Buttons */}
+                  <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="mb-6 flex flex-wrap gap-3"
+                  >
+                    {[
+                      { icon: UserPlus, label: 'Add Employee', color: 'green' },
+                      { icon: BookOpen, label: 'Add Learner', color: 'green' },
+                      { icon: DollarSign, label: 'Run Payroll', color: 'green' },
+                      { icon: Upload, label: 'Upload File', color: 'green' },
+                      { icon: FileText, label: 'Create Invoice', color: 'green' },
+                    ].map((action, index) => (
+                      <motion.button
+                        key={index}
+                        variants={itemVariants}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                      >
+                        <action.icon className="w-4 h-4" />
+                        <span className="text-sm font-medium">{action.label}</span>
+                      </motion.button>
+                    ))}
+                  </motion.div>
+
+                  {/* Metrics Grid */}
+                  <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
+                  >
+                    {/* Employee Card */}
+                    <motion.div 
+                      variants={itemVariants}
+                      whileHover={{ y: -5 }}
+                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
+                      onClick={() => navigate('/dashboard/employees')}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="p-3 bg-green-100 rounded-lg">
+                          <Users className="w-6 h-6 text-green-600" />
+                        </div>
+                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <h3 className="text-3xl font-bold text-gray-800">{metrics.employees.total}</h3>
+                      <p className="text-gray-500 text-sm">Total Employees</p>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <span className="text-green-600">{metrics.employees.active} Active</span>
+                        <span className="text-blue-600">+{metrics.employees.newHires} New</span>
+                      </div>
+                    </motion.div>
+
+                    {/* Learners Card */}
+                    <motion.div 
+                      variants={itemVariants}
+                      whileHover={{ y: -5 }}
+                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
+                      onClick={() => navigate('/dashboard/learners')}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="p-3 bg-green-100 rounded-lg">
+                          <GraduationCap className="w-6 h-6 text-green-600" />
+                        </div>
+                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <h3 className="text-3xl font-bold text-gray-800">{metrics.learners.total}</h3>
+                      <p className="text-gray-500 text-sm">Total Learners</p>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <span className="text-green-600">{metrics.learners.active} Enrolled</span>
+                        <span className="text-blue-600">{metrics.learners.completions} Completed</span>
+                      </div>
+                    </motion.div>
+
+                    {/* Payroll Card */}
+                    <motion.div 
+                      variants={itemVariants}
+                      whileHover={{ y: -5 }}
+                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
+                      onClick={() => navigate('/dashboard/payroll')}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="p-3 bg-green-100 rounded-lg">
+                          <DollarSign className="w-6 h-6 text-green-600" />
+                        </div>
+                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <h3 className="text-3xl font-bold text-gray-800">${(metrics.payroll.amount/1000).toFixed(1)}K</h3>
+                      <p className="text-gray-500 text-sm">Current Payroll Cycle</p>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <span className="text-gray-600">{metrics.payroll.cycle}</span>
+                        <span className="text-yellow-600">{metrics.payroll.pending} Pending</span>
+                      </div>
+                    </motion.div>
+
+                    {/* Financial Card */}
+                    <motion.div 
+                      variants={itemVariants}
+                      whileHover={{ y: -5 }}
+                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
+                      onClick={() => navigate('/dashboard/accounting')}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="p-3 bg-green-100 rounded-lg">
+                          <TrendingUp className="w-6 h-6 text-green-600" />
+                        </div>
+                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <h3 className="text-3xl font-bold text-gray-800">${(metrics.finances.profit/1000).toFixed(1)}K</h3>
+                      <p className="text-gray-500 text-sm">Net Profit/Loss</p>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <span className="text-green-600">${(metrics.finances.revenue/1000).toFixed(1)}K Rev</span>
+                        <span className="text-red-600">${(metrics.finances.expenses/1000).toFixed(1)}K Exp</span>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+
+                  {/* Charts Section */}
+                  <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6"
+                  >
+                    {/* Revenue vs Expenses Chart */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6"
+                    >
+                      <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-semibold text-gray-800">Revenue vs Expenses</h3>
+                        <BarChart3 className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <div className="h-64 flex items-end justify-between space-x-2">
+                        {[65, 45, 75, 55, 85, 70, 60].map((height, index) => (
+                          <div key={index} className="flex-1 flex flex-col items-center space-y-2">
+                            <div className="w-full space-y-1">
+                              <motion.div 
+                                initial={{ height: 0 }}
+                                animate={{ height: height * 0.8 }}
+                                className="w-full bg-green-500 rounded-t"
+                                style={{ height: `${height * 0.8}%` }}
+                              />
+                              <motion.div 
+                                initial={{ height: 0 }}
+                                animate={{ height: height * 0.6 }}
+                                className="w-full bg-red-400 rounded-t"
+                                style={{ height: `${height * 0.6}%` }}
+                              />
+                            </div>
+                            <span className="text-xs text-gray-500">Day {index + 1}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 flex justify-center space-x-6">
+                        <div className="flex items-center space-x-2">
+                          <div className="w-3 h-3 bg-green-500 rounded"></div>
+                          <span className="text-sm text-gray-600">Revenue</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-3 h-3 bg-red-400 rounded"></div>
+                          <span className="text-sm text-gray-600">Expenses</span>
+                        </div>
+                      </div>
+                    </motion.div>
+
+                    {/* Invoice Status Chart */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6"
+                    >
+                      <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-semibold text-gray-800">Invoice Status</h3>
+                        <PieChart className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <div className="flex items-center justify-center h-48">
+                        <div className="relative w-40 h-40">
+                          <svg className="w-full h-full" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" strokeWidth="15" />
+                            <motion.circle 
+                              initial={{ strokeDashoffset: 251.2 }}
+                              animate={{ strokeDashoffset: 251.2 * (1 - metrics.invoices.paid/62) }}
+                              cx="50" cy="50" r="40" fill="none" stroke="#10B981" strokeWidth="15"
+                              strokeDasharray="251.2"
+                              transform="rotate(-90 50 50)"
+                            />
+                            <motion.circle 
+                              initial={{ strokeDashoffset: 251.2 }}
+                              animate={{ strokeDashoffset: 251.2 * (1 - (metrics.invoices.paid + metrics.invoices.pending)/62) }}
+                              cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" strokeWidth="15"
+                              strokeDasharray="251.2"
+                              transform="rotate(-90 50 50)"
+                            />
+                          </svg>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-2xl font-bold text-gray-800">{metrics.invoices.paid + metrics.invoices.pending + metrics.invoices.overdue}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                          <div className="text-sm font-medium text-green-600">${metrics.invoices.paid}K</div>
+                          <div className="text-xs text-gray-500">Paid</div>
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-yellow-600">${metrics.invoices.pending}K</div>
+                          <div className="text-xs text-gray-500">Pending</div>
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-red-600">${metrics.invoices.overdue}K</div>
+                          <div className="text-xs text-gray-500">Overdue</div>
+                        </div>
+                      </div>
+                    </motion.div>
+
+                    {/* Payroll Trends */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6"
+                    >
+                      <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-semibold text-gray-800">Payroll Trends</h3>
+                        <Activity className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <div className="h-48 flex items-end justify-between">
+                        {[45, 52, 48, 58, 62, 55, 65].map((value, index) => (
+                          <div key={index} className="flex-1 flex flex-col items-center">
+                            <motion.div 
+                              initial={{ height: 0 }}
+                              animate={{ height: value }}
+                              className="w-8 bg-green-500 rounded-t"
+                              style={{ height: `${value}%` }}
+                            />
+                            <span className="text-xs text-gray-500 mt-2">W{index + 1}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+
+                    {/* Learner Growth */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6"
+                    >
+                      <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-semibold text-gray-800">Learner Growth</h3>
+                        <TrendingUp className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <div className="h-48 flex items-end justify-between">
+                        {[30, 42, 38, 45, 52, 58, 67].map((value, index) => (
+                          <div key={index} className="flex-1 flex flex-col items-center">
+                            <motion.div 
+                              initial={{ height: 0 }}
+                              animate={{ height: value }}
+                              className="w-8 bg-green-500 rounded-t"
+                              style={{ height: `${value}%` }}
+                            />
+                            <span className="text-xs text-gray-500 mt-2">Month {index + 1}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </motion.div>
+
+                  {/* Recent Activity & Reports */}
+                  <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+                  >
+                    {/* Recent Invoices */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6 lg:col-span-2"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-semibold text-gray-800">Recent Invoices</h3>
+                        <button className="text-sm text-green-600 hover:text-green-700">View All</button>
+                      </div>
+                      <div className="space-y-3">
+                        {[1, 2, 3, 4].map((item) => (
+                          <div key={item} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                            <div className="flex items-center space-x-3">
+                              <FileText className="w-5 h-5 text-gray-400" />
+                              <div>
+                                <p className="text-sm font-medium text-gray-800">Invoice #{2024}{item}</p>
+                                <p className="text-xs text-gray-500">Due in {item} days</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                              <span className="text-sm font-medium">$2,{item}50</span>
+                              <span className={`text-xs px-2 py-1 rounded-full ${
+                                item % 3 === 0 ? 'bg-green-100 text-green-700' :
+                                item % 3 === 1 ? 'bg-yellow-100 text-yellow-700' :
+                                'bg-red-100 text-red-700'
+                              }`}>
+                                {item % 3 === 0 ? 'Paid' : item % 3 === 1 ? 'Pending' : 'Overdue'}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+
+                    {/* Quick Reports */}
+                    <motion.div 
+                      variants={itemVariants}
+                      className="bg-white rounded-xl shadow-sm p-6"
+                    >
+                      <h3 className="font-semibold text-gray-800 mb-4">Quick Reports</h3>
+                      <div className="space-y-3">
+                        {[
+                          { icon: Download, label: 'Export Financial Report' },
+                          { icon: Download, label: 'Download Payroll Summary' },
+                          { icon: Download, label: 'Export Employee List' },
+                          { icon: Download, label: 'Training Completion Report' },
+                        ].map((item, index) => (
+                          <motion.button
+                            key={index}
+                            whileHover={{ x: 5 }}
+                            className="w-full flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg"
+                          >
+                            <item.icon className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm text-gray-600">{item.label}</span>
+                          </motion.button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </motion.div>
+
+                  {/* Footer with Security Badge */}
+                  <footer className="mt-6 bg-white border-t border-gray-200 px-6 py-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-gray-500">© 2024 AdminHub. All rights reserved.</p>
+                      <div className="flex items-center space-x-2">
+                        <Lock className="w-4 h-4 text-green-600" />
+                        <span className="text-sm text-gray-600">High Security Mode</span>
+                      </div>
+                    </div>
+                  </footer>
+                </div>
+              ) : (
+                /* Regular module content */
+                <Outlet />
+              )}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -310,839 +760,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-// import React, { useEffect, useState, useCallback } from 'react';
-// import { useNavigate, useLocation, Outlet } from "react-router-dom";
-// import { useDispatch, useSelector } from 'react-redux';
-// import { motion, AnimatePresence } from 'framer-motion';
-
-// // MUI Components
-// import {
-//   Box,
-//   Drawer,
-//   AppBar,
-//   Toolbar,
-//   IconButton,
-//   Typography,
-//   useTheme,
-//   useMediaQuery,
-//   MenuItem,
-//   ListItemIcon,
-//   ListItemText,
-//   Badge,
-//   Avatar,
-//   Chip,
-//   alpha,
-//   styled,
-// } from '@mui/material';
-// import {
-//   Menu as MenuIcon,
-//   Notifications as NotificationsIcon,
-//   Email as EmailIcon,
-//   Logout as LogoutIcon,
-// } from '@mui/icons-material';
-
-// import { 
-//   API,
-//   AUTH_ENDPOINTS,
-//   getAxiosError,
-//   isLearner
-// } from "../../helpers/constants";
-
-// import { setCurrentPage } from '../../redux/slices/currentPageSlice';
-// import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
-// import { setUser } from "../../redux/slices/userSlice";
-// import { useSnackbar } from "notistack";
-// import { confirmAlert } from "react-confirm-alert";
-// import "react-confirm-alert/src/react-confirm-alert.css";
-// import menuItemsByRole from "../../routes"
-// import { menuFeatures } from "../../routes";
-
-// // Icons
-// import { FaUser } from "react-icons/fa";
-
-// import Icon from "../../assets/mavco_new_dark.png";
-
-// // Styled Components
-// const StyledMenuItem = styled(MenuItem)(({ theme }) => ({
-//   borderRadius: theme.spacing(1),
-//   marginBottom: theme.spacing(0.5),
-//   transition: 'all 0.2s ease-in-out',
-//   position: 'relative',
-//   overflow: 'hidden',
-//   '&::before': {
-//     content: '""',
-//     position: 'absolute',
-//     left: 0,
-//     top: 0,
-//     height: '100%',
-//     width: '3px',
-//     backgroundColor: '#4caf50',
-//     transform: 'scaleY(0)',
-//     transition: 'transform 0.2s ease-in-out',
-//   },
-//   '&:hover::before': {
-//     transform: 'scaleY(1)',
-//   },
-//   '&.active::before': {
-//     transform: 'scaleY(1)',
-//     backgroundColor: 'white',
-//   },
-// }));
-
-// const StyledBadge = styled(Badge)(({ theme }) => ({
-//   '& .MuiBadge-badge': {
-//     right: -3,
-//     top: 13,
-//     border: `2px solid ${theme.palette.background.paper}`,
-//     padding: '0 4px',
-//     fontSize: '0.65rem',
-//     minWidth: '18px',
-//     height: '18px',
-//   },
-// }));
-
-// // Green theme colors
-// const greenTheme = {
-//   primary: '#2e7d32',
-//   light: '#4caf50',
-//   dark: '#1b5e20',
-//   lightBg: '#f1f8e9',
-//   extraLight: '#f8fdf5',
-// };
-
-// export default function Dashboard() {
-//   const dispatch = useDispatch();
-//   const location = useLocation();
-//   const navigate = useNavigate();
-//   const currentUser = useSelector((state) => state.user.value);
-//   const { enqueueSnackbar } = useSnackbar();
-//   const theme = useTheme();
-//   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-//   const isXS = useMediaQuery(theme.breakpoints.down('sm'));
-  
-//   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
-//   const [collapsed, setCollapsed] = useState(false);
-//   const [isHovering, setIsHovering] = useState(false);
-
-//   const rawRole = currentUser?.type?.toLowerCase();
-//   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
-//   const menuItems = menuItemsByRole[normalizedRole] || [];
-
-//   // Find active menu item with sub-items support
-//   const findActiveItem = useCallback((path) => {
-//     for (const item of menuItems) {
-//       if (item.path && path.includes(item.path.split('/')[1])) {
-//         return item;
-//       }
-//       if (item.subItems) {
-//         const subItem = item.subItems.find(sub => 
-//           sub.path && path.includes(sub.path.split('/')[1])
-//         );
-//         if (subItem) return { ...item, label: `${item.label} › ${subItem.label}` };
-//       }
-//     }
-//     return null;
-//   }, [menuItems]);
-
-//   useEffect(() => {
-//     const activeItem = findActiveItem(location.pathname);
-//     if (activeItem) {
-//       dispatch(setCurrentPage(activeItem.label));
-//     }
-//   }, [location, dispatch, findActiveItem]);
-
-//   useEffect(() => {
-//     if (!currentUser) {
-//       dispatch(showLoading());
-//       API.get(AUTH_ENDPOINTS.authenticate)
-//         .then((response) => {
-//           const { password, ...userData } = response;
-//           dispatch(setUser(userData));
-//         })
-//         .catch((error) => {
-//           enqueueSnackbar(getAxiosError(error), { variant: "error" });
-//           navigate("/auth/signin");
-//         })
-//         .finally(() => dispatch(hideLoading()));
-//     }
-//   }, [currentUser, dispatch, enqueueSnackbar, navigate]);
-
-//   useEffect(() => {
-//     if (isMobile) {
-//       setSidebarOpen(false);
-//     }
-//   }, [location.pathname, isMobile]);
-
-//   const handleLogout = () => {
-//     confirmAlert({
-//       title: "Confirm Logout",
-//       message: "Are you sure you want to log out?",
-//       buttons: [
-//         {
-//           label: "Logout",
-//           className: "bg-red-500 hover:bg-red-600",
-//           onClick: () => performLogout()
-//         },
-//         {
-//           label: "Cancel",
-//           className: "bg-gray-500 hover:bg-gray-600"
-//         }
-//       ],
-//       closeOnEscape: true,
-//       closeOnClickOutside: true,
-//     });
-//   };
-
-//   const performLogout = () => {
-//     dispatch(showLoading());
-//     API.get(AUTH_ENDPOINTS.logout)
-//       .then(() => {
-//         enqueueSnackbar("Successfully logged out!", { variant: "success" });
-//         dispatch(setUser(null));
-//         navigate("/auth/signin");
-//       })
-//       .catch((error) => {
-//         enqueueSnackbar(getAxiosError(error), { variant: "error" });
-//       })
-//       .finally(() => {
-//         dispatch(hideLoading());
-//       });
-//   };
-
-//   const toggleSidebar = () => {
-//     setSidebarOpen(prev => !prev);
-//   };
-
-//   // Toggle collapsed state on desktop
-//   const handleMouseEnter = () => {
-//     if (!isMobile && collapsed) {
-//       setIsHovering(true);
-//     }
-//   };
-
-//   const handleMouseLeave = () => {
-//     if (!isMobile && collapsed) {
-//       setIsHovering(false);
-//     }
-//   };
-
-//   const sidebarWidth = collapsed && !isHovering ? 80 : 280;
-
-//   const SidebarContent = () => (
-//     <Box
-//       sx={{
-//         height: '100vh',
-//         display: 'flex',
-//         flexDirection: 'column',
-//         background: `linear-gradient(195deg, ${greenTheme.dark} 0%, ${greenTheme.primary} 100%)`,
-//         color: 'white',
-//         boxShadow: '2px 0 20px rgba(0,0,0,0.1)',
-//       }}
-//       onMouseEnter={handleMouseEnter}
-//       onMouseLeave={handleMouseLeave}
-//     >
-//       {/* Logo Section - Hidden when sidebar is collapsed */}
-//       <Box 
-//         sx={{ 
-//           p: 2,
-//           display: 'flex', 
-//           alignItems: 'center',
-//           justifyContent: (collapsed && !isHovering) ? 'center' : 'flex-start',
-//           height: 70,
-//           borderBottom: '1px solid rgba(255,255,255,0.1)',
-//           backgroundColor: alpha(greenTheme.dark, 0.2),
-//         }}
-//       >
-//         {/* Show logo only when sidebar is expanded or hovered */}
-//         {(!collapsed || isHovering) ? (
-//           <motion.div
-//             initial={{ opacity: 0, scale: 0.9 }}
-//             animate={{ opacity: 1, scale: 1 }}
-//             transition={{ duration: 0.3 }}
-//             style={{ display: 'flex', alignItems: 'center' }}
-//           >
-//             <img 
-//               src={Icon} 
-//               alt="Company Logo"
-//               style={{ 
-//                 height: 45,
-//                 filter: 'brightness(0) invert(1)',
-//                 transition: 'all 0.2s ease-in-out'
-//               }} 
-//             />
-//           </motion.div>
-//         ) : (
-//           // Empty space when collapsed (no logo)
-//           <Box sx={{ width: 40, height: 40 }} />
-//         )}
-//       </Box>
-
-//       {/* Navigation */}
-//       <Box sx={{ flex: 1, overflow: 'auto', p: 1 }}>
-//         <AnimatePresence>
-//           {menuItems.map((item, index) => {
-//             const isActive = item.path && location.pathname.includes(item.path.split('/')[1]);
-//             const hasSubItems = item.subItems && item.subItems.length > 0;
-//             const shouldShowFull = !collapsed || isHovering;
-            
-//             return (
-//               <motion.div
-//                 key={index}
-//                 initial={{ opacity: 0, x: -20 }}
-//                 animate={{ opacity: 1, x: 0 }}
-//                 transition={{ delay: index * 0.05 }}
-//                 whileHover={{ scale: 1.02 }}
-//                 whileTap={{ scale: 0.98 }}
-//               >
-//                 <StyledMenuItem
-//                   onClick={() => item.path && navigate(item.path)}
-//                   className={isActive ? 'active' : ''}
-//                   sx={{
-//                     backgroundColor: isActive ? alpha(greenTheme.light, 0.3) : 'transparent',
-//                     color: isActive ? 'white' : alpha('#ffffff', 0.9),
-//                     '&:hover': {
-//                       backgroundColor: alpha(greenTheme.light, 0.2),
-//                       transform: 'translateX(4px)',
-//                     },
-//                     justifyContent: shouldShowFull ? 'flex-start' : 'center',
-//                     minHeight: 45,
-//                     px: shouldShowFull ? 2 : 1,
-//                   }}
-//                 >
-//                   <ListItemIcon 
-//                     sx={{ 
-//                       color: 'inherit', 
-//                       minWidth: shouldShowFull ? 40 : 'auto',
-//                       marginRight: shouldShowFull ? 1 : 0,
-//                       fontSize: shouldShowFull ? '1.25rem' : '1.1rem',
-//                     }}
-//                   >
-//                     {item.icon}
-//                   </ListItemIcon>
-                  
-//                   {shouldShowFull && (
-//                     <motion.div
-//                       initial={{ opacity: 0, width: 0 }}
-//                       animate={{ opacity: 1, width: 'auto' }}
-//                       exit={{ opacity: 0, width: 0 }}
-//                       style={{ flex: 1, overflow: 'hidden' }}
-//                     >
-//                       <Box sx={{ 
-//                         display: 'flex', 
-//                         alignItems: 'center', 
-//                         justifyContent: 'space-between',
-//                         width: '100%'
-//                       }}>
-//                         <Typography 
-//                           variant="body2" 
-//                           fontWeight="500" 
-//                           fontSize={isXS ? '0.75rem' : '0.85rem'}
-//                           sx={{ whiteSpace: 'nowrap' }}
-//                         >
-//                           {item.label}
-//                         </Typography>
-                        
-//                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-//                           {item.badge && (
-//                             <Chip
-//                               label={item.badge}
-//                               size="small"
-//                               sx={{
-//                                 backgroundColor: menuFeatures.badges[item.badge]?.color || greenTheme.light,
-//                                 color: menuFeatures.badges[item.badge]?.text || 'white',
-//                                 fontSize: isXS ? '0.5rem' : '0.55rem',
-//                                 height: 18,
-//                                 minWidth: 20,
-//                                 fontWeight: 'bold',
-//                               }}
-//                             />
-//                           )}
-                          
-//                           {item.count && (
-//                             <Box
-//                               sx={{
-//                                 backgroundColor: '#ff5722',
-//                                 color: 'white',
-//                                 borderRadius: '50%',
-//                                 width: 18,
-//                                 height: 18,
-//                                 display: 'flex',
-//                                 alignItems: 'center',
-//                                 justifyContent: 'center',
-//                                 fontSize: '0.6rem',
-//                                 fontWeight: 'bold',
-//                                 boxShadow: `0 2px 4px ${alpha('#ff5722', 0.3)}`,
-//                               }}
-//                             >
-//                               {item.count}
-//                             </Box>
-//                           )}
-                          
-//                           {isActive && (
-//                             <Box sx={{ 
-//                               width: 8,
-//                               height: 8,
-//                               borderRadius: '50%',
-//                               backgroundColor: 'white',
-//                               opacity: 0.8,
-//                               animation: 'pulse 2s infinite'
-//                             }} />
-//                           )}
-//                         </Box>
-//                       </Box>
-//                     </motion.div>
-//                   )}
-//                 </StyledMenuItem>
-
-//                 {/* Sub-items */}
-//                 {hasSubItems && isActive && shouldShowFull && (
-//                   <motion.div
-//                     initial={{ opacity: 0, height: 0 }}
-//                     animate={{ opacity: 1, height: 'auto' }}
-//                     transition={{ duration: 0.3 }}
-//                   >
-//                     <Box sx={{ ml: 1, mt: 0.5, mb: 1 }}>
-//                       {item.subItems.map((subItem, i) => (
-//                         <MenuItem
-//                           key={i}
-//                           onClick={() => subItem.path && navigate(subItem.path)}
-//                           sx={{
-//                             borderRadius: 1,
-//                             mb: 0.5,
-//                             backgroundColor: location.pathname === subItem.path 
-//                               ? alpha(greenTheme.light, 0.2) 
-//                               : 'transparent',
-//                             color: alpha('#ffffff', 0.9),
-//                             '&:hover': {
-//                               backgroundColor: alpha(greenTheme.light, 0.15),
-//                               transform: 'translateX(4px)',
-//                             },
-//                             minHeight: 36,
-//                             pl: 3,
-//                             transition: 'all 0.2s ease-in-out',
-//                           }}
-//                         >
-//                           <ListItemIcon sx={{ color: 'inherit', minWidth: 30 }}>
-//                             {subItem.icon}
-//                           </ListItemIcon>
-//                           <ListItemText 
-//                             primary={
-//                               <Typography variant="body2" fontSize={isXS ? '0.7rem' : '0.8rem'}>
-//                                 {subItem.label}
-//                               </Typography>
-//                             } 
-//                           />
-//                         </MenuItem>
-//                       ))}
-//                     </Box>
-//                   </motion.div>
-//                 )}
-//               </motion.div>
-//             );
-//           })}
-//         </AnimatePresence>
-//       </Box>
-
-//       {/* User Section */}
-//       <Box sx={{ 
-//         p: 1.5, 
-//         borderTop: '1px solid rgba(255,255,255,0.1)',
-//         backgroundColor: alpha(greenTheme.dark, 0.3),
-//       }}>
-//         {!collapsed || isHovering ? (
-//           <motion.div
-//             initial={{ opacity: 0 }}
-//             animate={{ opacity: 1 }}
-//             transition={{ duration: 0.3 }}
-//           >
-//             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-//               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-//                 <motion.div
-//                   whileHover={{ scale: 1.1 }}
-//                   whileTap={{ scale: 0.95 }}
-//                 >
-//                   <Avatar
-//                     sx={{
-//                       width: 36,
-//                       height: 36,
-//                       bgcolor: alpha(greenTheme.light, 0.8),
-//                       fontSize: '0.8rem',
-//                       fontWeight: 'bold',
-//                       border: `2px solid ${alpha('#ffffff', 0.3)}`,
-//                       cursor: 'pointer',
-//                     }}
-//                   >
-//                     {isLearner(currentUser) 
-//                       ? `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
-//                       : `${currentUser?.firstName?.charAt(0)}${currentUser?.lastName?.charAt(0)}` || <FaUser />
-//                     }
-//                   </Avatar>
-//                 </motion.div>
-//                 <Box sx={{ ml: 1.5, overflow: 'hidden' }}>
-//                   <Typography 
-//                     variant="body2" 
-//                     fontWeight="500" 
-//                     fontSize={isXS ? '0.7rem' : '0.8rem'} 
-//                     color="white"
-//                     sx={{ whiteSpace: 'nowrap' }}
-//                   >
-//                     {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
-//                   </Typography>
-//                   <Typography 
-//                     variant="caption" 
-//                     color={alpha('#ffffff', 0.7)} 
-//                     textTransform="capitalize"
-//                     fontSize={isXS ? '0.6rem' : '0.7rem'}
-//                   >
-//                     {currentUser?.type?.toLowerCase()}
-//                   </Typography>
-//                 </Box>
-//               </Box>
-//               <motion.div
-//                 whileHover={{ scale: 1.1 }}
-//                 whileTap={{ scale: 0.95 }}
-//               >
-//                 <IconButton
-//                   onClick={handleLogout}
-//                   sx={{ 
-//                     color: alpha('#ffffff', 0.7),
-//                     backgroundColor: alpha('#ffffff', 0.1),
-//                     '&:hover': { 
-//                       color: 'white',
-//                       backgroundColor: alpha('#ffffff', 0.2),
-//                     },
-//                     transition: 'all 0.2s ease-in-out',
-//                   }}
-//                   size="small"
-//                 >
-//                   <LogoutIcon fontSize="small" />
-//                 </IconButton>
-//               </motion.div>
-//             </Box>
-//           </motion.div>
-//         ) : (
-//           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-//             <motion.div
-//               whileHover={{ scale: 1.1 }}
-//               whileTap={{ scale: 0.95 }}
-//             >
-//               <Avatar
-//                 sx={{
-//                   width: 32,
-//                   height: 32,
-//                   bgcolor: alpha(greenTheme.light, 0.8),
-//                   fontSize: '0.7rem',
-//                   fontWeight: 'bold',
-//                   border: `2px solid ${alpha('#ffffff', 0.3)}`,
-//                   cursor: 'pointer',
-//                 }}
-//               >
-//                 {isLearner(currentUser) 
-//                   ? `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
-//                   : `${currentUser?.firstName?.charAt(0)}${currentUser?.lastName?.charAt(0)}` || <FaUser />
-//                 }
-//               </Avatar>
-//             </motion.div>
-//             <motion.div
-//               whileHover={{ scale: 1.1 }}
-//               whileTap={{ scale: 0.95 }}
-//             >
-//               <IconButton
-//                 onClick={handleLogout}
-//                 sx={{ 
-//                   color: alpha('#ffffff', 0.7),
-//                   backgroundColor: alpha('#ffffff', 0.1),
-//                   '&:hover': { 
-//                     color: 'white',
-//                     backgroundColor: alpha('#ffffff', 0.2),
-//                   },
-//                   transition: 'all 0.2s ease-in-out',
-//                 }}
-//                 size="small"
-//               >
-//                 <LogoutIcon fontSize="small" />
-//               </IconButton>
-//             </motion.div>
-//           </Box>
-//         )}
-//       </Box>
-//     </Box>
-//   );
-
-//   return (
-//     <Box sx={{ 
-//       display: 'flex', 
-//       height: '100vh', 
-//       overflow: 'hidden',
-//       background: 'linear-gradient(135deg, #f8fdf5 0%, #f1f8e9 100%)',
-//     }}>
-//       {/* Mobile Drawer */}
-//       <Drawer
-//         variant="temporary"
-//         open={sidebarOpen && isMobile}
-//         onClose={toggleSidebar}
-//         ModalProps={{ 
-//           keepMounted: true,
-//           sx: {
-//             '& .MuiBackdrop-root': {
-//               backgroundColor: alpha(greenTheme.dark, 0.7),
-//               backdropFilter: 'blur(4px)',
-//             }
-//           }
-//         }}
-//         sx={{
-//           display: { xs: 'block', md: 'none' },
-//           '& .MuiDrawer-paper': {
-//             boxSizing: 'border-box',
-//             width: 280,
-//             border: 'none',
-//             boxShadow: '4px 0 20px rgba(0,0,0,0.15)',
-//           },
-//         }}
-//       >
-//         <SidebarContent />
-//       </Drawer>
-
-//       {/* Desktop Sidebar */}
-//       <Drawer
-//         variant="permanent"
-//         sx={{
-//           display: { xs: 'none', md: 'block' },
-//           width: sidebarWidth,
-//           flexShrink: 0,
-//           '& .MuiDrawer-paper': {
-//             width: sidebarWidth,
-//             boxSizing: 'border-box',
-//             border: 'none',
-//             transition: theme.transitions.create('width', {
-//               easing: theme.transitions.easing.easeInOut,
-//               duration: theme.transitions.duration.standard,
-//             }),
-//             overflowX: 'hidden',
-//           },
-//         }}
-//         open
-//       >
-//         <SidebarContent />
-//       </Drawer>
-
-//       {/* Main Content */}
-//       <Box
-//         component="main"
-//         sx={{
-//           flexGrow: 1,
-//           display: 'flex',
-//           flexDirection: 'column',
-//           minWidth: 0,
-//           backgroundColor: 'transparent',
-//           position: 'relative',
-//           overflow: 'hidden',
-//           width: '100%',
-//           transition: 'margin-left 0.3s ease-in-out',
-//         }}
-//       >
-//         {/* Header */}
-//         <AppBar 
-//           position="static" 
-//           elevation={0}
-//           sx={{ 
-//             backgroundColor: 'white', 
-//             color: theme.palette.text.primary,
-//             borderBottom: '1px solid',
-//             borderColor: '#e8f5e9',
-//             minHeight: 70,
-//             backdropFilter: 'blur(10px)',
-//             background: alpha('#ffffff', 0.97),
-//             width: '100%',
-//             transition: 'all 0.3s ease-in-out',
-//           }}
-//         >
-//           <Toolbar sx={{ 
-//             minHeight: '70px !important', 
-//             px: { xs: 2, sm: 3 },
-//             gap: 2 
-//           }}>
-//             {/* Hamburger button - only visible on mobile */}
-//             {isMobile && (
-//               <IconButton
-//                 color="inherit"
-//                 onClick={toggleSidebar}
-//                 edge="start"
-//                 sx={{ 
-//                   color: greenTheme.primary,
-//                   backgroundColor: alpha(greenTheme.light, 0.1),
-//                   '&:hover': { 
-//                     backgroundColor: alpha(greenTheme.light, 0.2),
-//                   },
-//                   transition: 'all 0.3s ease-in-out',
-//                 }}
-//               >
-//                 <MenuIcon />
-//               </IconButton>
-//             )}
-
-//             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-//               <Typography 
-//                 variant="h6" 
-//                 fontWeight="600" 
-//                 color={greenTheme.dark}
-//                 fontSize={isXS ? '1rem' : '1.25rem'}
-//                 noWrap
-//               >
-//                 {findActiveItem(location.pathname)?.label || ''}
-//               </Typography>
-//               <Typography 
-//                 variant="body2" 
-//                 color={theme.palette.grey[600]}
-//                 fontSize={isXS ? '0.75rem' : '0.875rem'}
-//                 noWrap
-//               >
-//                 Welcome back, {` `} 
-//                 {isLearner(currentUser) 
-//                   ? `${currentUser?.learnerName} ${currentUser?.surname}`
-//                   : `${currentUser?.firstName} ${currentUser?.lastName}`}
-//               </Typography>
-//             </Box>
-
-//             <Box sx={{ 
-//               display: { xs: 'none', sm: 'block' }, 
-//               mr: 3, 
-//               textAlign: 'right',
-//               minWidth: { xs: 'auto', sm: 120 }
-//             }}>
-//               <Typography 
-//                 variant="caption" 
-//                 color={theme.palette.grey[500]}
-//                 fontSize={isXS ? '0.6rem' : '0.75rem'}
-//               >
-//                 Today is
-//               </Typography>
-//               <Typography 
-//                 variant="body2" 
-//                 fontWeight="500" 
-//                 color={greenTheme.dark}
-//                 fontSize={isXS ? '0.75rem' : '0.875rem'}
-//               >
-//                 {new Date().toLocaleDateString('en-US', { 
-//                   weekday: 'long', 
-//                   month: 'short', 
-//                   day: 'numeric' 
-//                 })}
-//               </Typography>
-//             </Box>
-
-//             <Box sx={{ 
-//               display: 'flex', 
-//               gap: { xs: 0.5, sm: 1 },
-//               flexShrink: 0 
-//             }}>
-//               <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.95 }}>
-//                 <IconButton 
-//                   sx={{ 
-//                     color: greenTheme.primary,
-//                     backgroundColor: alpha(greenTheme.light, 0.1),
-//                     '&:hover': { 
-//                       backgroundColor: alpha(greenTheme.light, 0.2),
-//                     }
-//                   }}
-//                 >
-//                   <StyledBadge 
-//                     badgeContent={4} 
-//                     sx={{
-//                       '& .MuiBadge-badge': {
-//                         backgroundColor: greenTheme.light,
-//                       }
-//                     }}
-//                   >
-//                     <NotificationsIcon fontSize={isXS ? 'small' : 'medium'} />
-//                   </StyledBadge>
-//                 </IconButton>
-//               </motion.div>
-              
-//               <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.95 }}>
-//                 <IconButton 
-//                   sx={{ 
-//                     color: greenTheme.primary,
-//                     backgroundColor: alpha(greenTheme.light, 0.1),
-//                     '&:hover': { 
-//                       backgroundColor: alpha(greenTheme.light, 0.2),
-//                     }
-//                   }}
-//                 >
-//                   <StyledBadge 
-//                     badgeContent={2} 
-//                     sx={{
-//                       '& .MuiBadge-badge': {
-//                         backgroundColor: greenTheme.light,
-//                       }
-//                     }}
-//                   >
-//                     <EmailIcon fontSize={isXS ? 'small' : 'medium'} />
-//                   </StyledBadge>
-//                 </IconButton>
-//               </motion.div>
-//             </Box>
-//           </Toolbar>
-//         </AppBar>
-
-//         {/* Page Content with improved animation */}
-//         <Box sx={{ 
-//           flexGrow: 1, 
-//           overflow: 'auto',
-//           // position: 'relative',
-//           p: { xs: 2, sm: 3 },
-//           width: '100%',
-//           '&::-webkit-scrollbar': {
-//             width: '8px',
-//           },
-//           '&::-webkit-scrollbar-track': {
-//             background: greenTheme.lightBg,
-//           },
-//           '&::-webkit-scrollbar-thumb': {
-//             background: alpha(greenTheme.light, 0.5),
-//             borderRadius: '4px',
-//             '&:hover': {
-//               background: greenTheme.primary,
-//             },
-//           },
-//         }}>
-//           {/* Improved animation - FIX for blank space issue */}
-//           <AnimatePresence mode="wait">
-//             <motion.div
-//               key={location.pathname}
-//               initial={{ opacity: 0, x: -10 }}
-//               animate={{ opacity: 1, x: 0 }}
-//               exit={{ opacity: 0, x: 10 }}
-//               transition={{ 
-//                 duration: 0.2,
-//                 ease: "easeInOut"
-//               }}
-//               style={{ 
-//                 height: '100%',
-//                 width: '100%',
-//                 position: 'absolute',
-//                 top: 0,
-//                 left: 0,
-//                 right: 0,
-//                 bottom: 0,
-//               }}
-//             >
-//               <Outlet />
-//             </motion.div>
-//           </AnimatePresence>
-//         </Box>
-//       </Box>
-//     </Box>
-//   );
-// }

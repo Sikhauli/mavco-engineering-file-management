@@ -137,9 +137,6 @@ const { handleMulterError, errorHandler, notFoundHandler } = require('./Middlewa
 // Handle Multer errors first
 app.use(handleMulterError);
 
-// Handle 404 - Not Found
-app.use(notFoundHandler);
-
 // Global error handler
 app.use(errorHandler);
 
@@ -147,5 +144,7 @@ app.get("/", (req, res) => {
   res.send("<h3>Oops!!! You took a wrong turn...</h3>");
 });
 
+// Handle 404 - Not Found
+app.use(notFoundHandler);
 
 

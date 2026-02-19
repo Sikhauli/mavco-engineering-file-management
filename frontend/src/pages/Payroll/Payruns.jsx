@@ -1,32 +1,357 @@
-import React, { useState,  } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusIcon } from '@heroicons/react/24/outline';
 import { useSelector } from 'react-redux';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  PlusIcon, 
+  FunnelIcon, 
+  ArrowPathIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XMarkIcon
+} from '@heroicons/react/24/outline';
 import { PAYRUN_ENDPOINTS, API, getAxiosError, isAdmin, isFinance, isHR, isEmployee, isLearner } from '../../helpers/constants';
 import { format, parseISO } from 'date-fns';
-import { AiOutlineClockCircle as Clock, AiFillCheckCircle as CheckCircle, AiOutlineCloseCircle as XCircle} from 'react-icons/ai';
 
-const statusColors = {
-  draft: 'bg-gray-100 text-gray-800 border-gray-300',
-  pending_approval: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  approved: 'bg-blue-100 text-blue-800 border-blue-300',
-  processed: 'bg-green-100 text-green-800 border-green-300',
-  paid: 'bg-purple-100 text-purple-800 border-purple-300',
-  cancelled: 'bg-red-100 text-red-800 border-red-300'
+// Icons
+import { 
+  AiOutlineClockCircle as Clock, 
+  AiFillCheckCircle as CheckCircle, 
+  AiOutlineCloseCircle as XCircle,
+  AiOutlineExclamationCircle as ExclamationCircle 
+} from 'react-icons/ai';
+import { BsCalendar3, BsPeople, BsCurrencyDollar } from 'react-icons/bs';
+import { FiRefreshCw } from 'react-icons/fi';
+
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
 };
 
-const statusIcons = {
-  draft: Clock,
-  pending_approval: Clock,
-  approved: CheckCircle,
-  processed: CheckCircle,
-  paid: CheckCircle,
-  cancelled: XCircle
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
 };
+
+// Status configuration
+const statusConfig = {
+  draft: { 
+    bg: 'bg-gray-100', 
+    text: 'text-gray-700', 
+    border: 'border-gray-200',
+    icon: Clock,
+    label: 'Draft'
+  },
+  pending_approval: { 
+    bg: 'bg-yellow-100', 
+    text: 'text-yellow-700', 
+    border: 'border-yellow-200',
+    icon: ExclamationCircle,
+    label: 'Pending Approval'
+  },
+  submitted: { 
+    bg: 'bg-yellow-100', 
+    text: 'text-yellow-700', 
+    border: 'border-yellow-200',
+    icon: ExclamationCircle,
+    label: 'Submitted'
+  },
+  approved: { 
+    bg: 'bg-blue-100', 
+    text: 'text-blue-700', 
+    border: 'border-blue-200',
+    icon: CheckCircle,
+    label: 'Approved'
+  },
+  processed: { 
+    bg: 'bg-green-100', 
+    text: 'text-green-700', 
+    border: 'border-green-200',
+    icon: CheckCircle,
+    label: 'Processed'
+  },
+  paid: { 
+    bg: 'bg-purple-100', 
+    text: 'text-purple-700', 
+    border: 'border-purple-200',
+    icon: CheckCircle,
+    label: 'Paid'
+  },
+  cancelled: { 
+    bg: 'bg-red-100', 
+    text: 'text-red-700', 
+    border: 'border-red-200',
+    icon: XCircle,
+    label: 'Cancelled'
+  }
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const config = statusConfig[status] || statusConfig.draft;
+  const Icon = config.icon;
+
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-xxs font-medium ${config.bg} ${config.text} ${config.border}`}>
+      <Icon className="w-3 h-3" />
+      {config.label}
+    </span>
+  );
+};
+
+// Stat Card Component
+const StatCard = ({ icon: Icon, label, value, color = 'green' }) => {
+  const colors = {
+    green: 'from-green-50 to-emerald-50 text-green-600 border-green-200',
+    blue: 'from-blue-50 to-indigo-50 text-blue-600 border-blue-200',
+    purple: 'from-purple-50 to-pink-50 text-purple-600 border-purple-200',
+    amber: 'from-amber-50 to-orange-50 text-amber-600 border-amber-200'
+  };
+
+  return (
+    <motion.div 
+      whileHover={{ y: -1 }}
+      className={`bg-gradient-to-br ${colors[color]} p-3 rounded-xl border shadow-sm`}
+    >
+      <div className="flex items-center gap-2">
+        <div className="p-1.5 bg-white/60 rounded-lg">
+          <Icon className="w-3.5 h-3.5" />
+        </div>
+        <div>
+          <p className="text-xxs font-medium text-gray-500 uppercase tracking-wider">{label}</p>
+          <p className="text-sm font-bold text-gray-800">{value}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+// Payrun Card Component
+const PayrunCard = ({ payrun, canViewFinancials }) => {
+  const startDate = payrun.payPeriod?.startDate ? format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy') : '';
+  const endDate = payrun.payPeriod?.endDate ? format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy') : '';
+
+  return (
+    <motion.div variants={itemVariants}>
+      <Link to={`/payroll/payruns/${payrun._id}`} className="block group">
+        <div className="px-3 py-3 hover:bg-green-50/50 transition-colors">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              {/* Avatar/Icon */}
+              <div className="shrink-0">
+                <div className="h-8 w-8 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-sm group-hover:shadow transition-shadow">
+                  <BsCurrencyDollar className="w-4 h-4 text-white" />
+                </div>
+              </div>
+
+              {/* Payrun Info */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-semibold text-gray-900 truncate group-hover:text-green-600 transition-colors">
+                    {payrun.name}
+                  </h3>
+                  <StatusBadge status={payrun.status} />
+                </div>
+                
+                <div className="flex items-center gap-2 mt-1 text-xxs text-gray-500 flex-wrap">
+                  <span className="flex items-center gap-1">
+                    <BsCalendar3 className="w-3 h-3" />
+                    {startDate} - {endDate}
+                  </span>
+                  {payrun.frequency && (
+                    <>
+                      <span className="w-1 h-1 rounded-full bg-gray-300"></span>
+                      <span className="capitalize bg-gray-100 px-1.5 py-0.5 rounded-full">
+                        {payrun.frequency}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="flex items-center gap-1 text-xxs text-gray-400">
+                    <BsPeople className="w-3 h-3" />
+                    {payrun.totals?.employeeCount || 0} employees
+                  </span>
+                  
+                  {canViewFinancials && payrun.totals?.totalEmployerRelief > 0 && (
+                    <>
+                      <span className="w-1 h-1 rounded-full bg-gray-300"></span>
+                      <span className="text-xxs text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">
+                        ETI: R{payrun.totals.totalEmployerRelief?.toLocaleString()}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Amount and Chevron */}
+            <div className="flex items-center gap-3 shrink-0">
+              {canViewFinancials ? (
+                <div className="text-right">
+                  <div className="text-xs font-bold text-gray-900">
+                    R{payrun.totals?.totalNet?.toLocaleString()}
+                  </div>
+                  <div className="text-xxs text-gray-500">
+                    Net Total
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs font-medium text-green-600">
+                  View Details
+                </div>
+              )}
+              
+              <ChevronRightIcon className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+            </div>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+};
+
+// Filter Bar Component
+const FilterBar = ({ statusFilter, onStatusChange, onRefresh, totalCount }) => {
+  const [showFilters, setShowFilters] = useState(false);
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+            <FunnelIcon className="h-3.5 w-3.5 text-gray-400" />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              onStatusChange(e.target.value);
+            }}
+            className="pl-8 pr-8 py-2 text-xs w-full bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 appearance-none cursor-pointer"
+          >
+            <option value="">All Statuses</option>
+            <option value="draft">Draft</option>
+            <option value="pending_approval">Pending Approval</option>
+            <option value="approved">Approved</option>
+            <option value="processed">Processed</option>
+            <option value="paid">Paid</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <motion.button
+          whileHover={{ rotate: 180 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onRefresh}
+          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+          title="Refresh"
+        >
+          <FiRefreshCw className="h-4 w-4" />
+        </motion.button>
+
+        {totalCount > 0 && (
+          <div className="px-2 py-1 bg-green-50 rounded-lg border border-green-200">
+            <span className="text-xxs font-medium text-green-700">
+              {totalCount} total
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Pagination Component
+const Pagination = ({ page, totalPages, total, onPageChange }) => {
+  if (totalPages <= 1) return null;
+
+  return (
+    <div className="bg-white px-3 py-3 flex items-center justify-between border-t border-gray-200">
+      <div className="flex-1 flex justify-between items-center">
+        <p className="text-xxs text-gray-600">
+          Showing <span className="font-medium">{(page - 1) * 10 + 1}</span> to{' '}
+          <span className="font-medium">{Math.min(page * 10, total)}</span>{' '}
+          of <span className="font-medium">{total}</span> results
+        </p>
+        
+        <div className="flex gap-2">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => onPageChange(page - 1)}
+            disabled={page === 1}
+            className="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-200 text-xxs font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeftIcon className="h-3.5 w-3.5" />
+            Previous
+          </motion.button>
+          
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => onPageChange(page + 1)}
+            disabled={page === totalPages}
+            className="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-200 text-xxs font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+            <ChevronRightIcon className="h-3.5 w-3.5" />
+          </motion.button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Empty State Component
+const EmptyState = ({ canCreate, onCreate }) => (
+  <motion.div 
+    initial={{ opacity: 0, scale: 0.95 }}
+    animate={{ opacity: 1, scale: 1 }}
+    className="px-4 py-10 text-center"
+  >
+    <div className="relative inline-block">
+      <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center">
+        <BsCurrencyDollar className="w-6 h-6 text-gray-400" />
+      </div>
+      <div className="absolute -top-2 -right-2 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+        <PlusIcon className="w-3 h-3 text-green-600" />
+      </div>
+    </div>
+    
+    <h3 className="text-xs font-semibold text-gray-700 mt-3">No payruns yet</h3>
+    <p className="text-xxs text-gray-400 mt-1">Get started by creating your first payrun.</p>
+    
+    {canCreate && (
+      <motion.button
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        onClick={onCreate}
+        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg text-xxs font-medium hover:bg-green-100 transition-colors border border-green-200"
+      >
+        <PlusIcon className="w-3.5 h-3.5" />
+        New Payrun
+      </motion.button>
+    )}
+  </motion.div>
+);
 
 const Payruns = () => {
-  
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUser = useSelector((state) => state.user.value);
@@ -52,7 +377,7 @@ const Payruns = () => {
         const response = await API.get('/payruns', {
           params: { status: statusFilter, page, limit: 10 }
         });
-        return response; // axios interceptor already returns data
+        return response;
       } catch (err) {
         throw new Error(getAxiosError(err));
       }
@@ -134,213 +459,162 @@ const Payruns = () => {
     actions[action]?.();
   };
 
+  // Calculate stats
+  const payruns = data?.payruns || [];
+  const stats = {
+    total: data?.total || 0,
+    draft: payruns.filter(p => p.status === 'draft').length,
+    pending: payruns.filter(p => p.status === 'pending_approval' || p.status === 'submitted').length,
+    processed: payruns.filter(p => p.status === 'processed' || p.status === 'paid').length
+  };
+
   if (isLoading) {
     return (
       <div className="flex flex-col justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mb-4"></div>
-        <p className="text-gray-600 text-sm">Loading payruns...</p>
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-green-500 border-t-transparent mb-3"></div>
+        <p className="text-xs text-gray-500">Loading payruns...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="m-4 rounded-md bg-red-50 p-3 border border-red-200 text-xs">
+      <div className="m-4 rounded-lg bg-red-50 p-3 border border-red-200">
         <div className="flex items-start gap-2">
-          <XCircle className="h-4 w-4 text-red-400 flex-shrink-0" />
-          <div className="text-red-800">{error.message}</div>
+          <XCircle className="h-4 w-4 text-red-400 shrink-0" />
+          <div className="text-xxs text-red-800">{error.message}</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 text-xs">
-      {notification && (
-        <div className={`fixed top-4 right-4 z-50 max-w-sm sm:max-w-md p-3 sm:p-4 rounded-lg shadow-lg ${
-          notification.type === 'error' ? 'bg-red-50 border-l-4 border-red-500' : 'bg-green-50 border-l-4 border-green-500'
-        }`}>
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              {notification.type === 'error' ? (
-                <XCircle className="h-5 w-5 text-red-400" />
-              ) : (
-                <CheckCircle className="h-5 w-5 text-green-400" />
-              )}
-            </div>
-            <div className="ml-3 flex-1">
-              <p className={`text-xs sm:text-sm font-medium ${
-                notification.type === 'error' ? 'text-red-800' : 'text-green-800'
-              }`}>
-                {notification.message}
-              </p>
-            </div>
-            <button
-              onClick={() => setNotification(null)}
-              className="ml-auto flex-shrink-0 rounded-lg p-1.5 inline-flex h-8 w-8 hover:bg-gray-100"
-            >
-              <XCircle className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      )}
+    <motion.div 
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="space-y-4 p-4 font-sans"
+    >
+      {/* Custom font sizes */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+      `}</style>
 
-      <div className="md:flex md:items-center md:justify-between">
-        <div className="flex-1 min-w-0">
-          <h2 className="text-base font-semibold leading-6 text-green-800">Payruns</h2>
-          <p className="mt-1 text-[11px] sm:text-xs text-gray-500">Manage and process your payroll runs</p>
-        </div>
-        {canCreatePayruns && (
-          <div className="mt-2 flex md:mt-0 md:ml-4">
-            <button
-              onClick={() => navigate('/payroll/payruns/create')}
-              className="ml-2 inline-flex items-center px-3 py-1.5 border border-green-600 rounded-md shadow-sm text-xs font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
-            >
-              <PlusIcon className="h-4 w-4 mr-2" />
-              New Payrun
-            </button>
-          </div>
+      {/* Notification */}
+      <AnimatePresence>
+        {notification && (
+          <motion.div
+            initial={{ opacity: 0, y: -20, x: 20 }}
+            animate={{ opacity: 1, y: 0, x: 0 }}
+            exit={{ opacity: 0, y: -20, x: 20 }}
+            className="fixed top-4 right-4 z-50 max-w-sm"
+          >
+            <div className={`rounded-lg shadow-lg border ${
+              notification.type === 'error' 
+                ? 'bg-red-50 border-red-200' 
+                : 'bg-green-50 border-green-200'
+            }`}>
+              <div className="p-3 flex items-start gap-2">
+                <div className="shrink-0">
+                  {notification.type === 'error' ? (
+                    <XCircle className="h-4 w-4 text-red-400" />
+                  ) : (
+                    <CheckCircle className="h-4 w-4 text-green-400" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-xxs font-medium ${
+                    notification.type === 'error' ? 'text-red-800' : 'text-green-800'
+                  }`}>
+                    {notification.message}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setNotification(null)}
+                  className="shrink-0 p-1 rounded-lg hover:bg-black/5 transition-colors"
+                >
+                  <XMarkIcon className="h-3 w-3 text-gray-500" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
+
+      {/* Header */}
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-base font-bold text-gray-900">Payruns</h1>
+          <p className="text-xxs text-gray-500 mt-0.5">Manage and process your payroll runs</p>
+        </div>
+        
+        {canCreatePayruns && (
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/payroll/payruns/create')}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg text-xxs font-medium hover:from-green-700 hover:to-emerald-700 transition-all shadow-sm"
+          >
+            <PlusIcon className="h-4 w-4" />
+            New Payrun
+          </motion.button>
+        )}
+      </motion.div>
+
+      {/* Stats Cards */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatCard icon={BsCurrencyDollar} label="Total" value={stats.total} color="green" />
+        <StatCard icon={Clock} label="Draft" value={stats.draft} color="blue" />
+        <StatCard icon={ExclamationCircle} label="Pending" value={stats.pending} color="amber" />
+        <StatCard icon={CheckCircle} label="Processed" value={stats.processed} color="purple" />
+      </motion.div>
 
       {/* Filters */}
-      <div className="bg-white shadow-sm sm:rounded-lg border border-green-100">
-        <div className="px-3 py-3">
-          <div className="flex space-x-3 items-end">
-            <div className='text-gray-900'>
-              <label htmlFor="status" className="block text-[10px] font-medium text-green-800">
-                Status
-              </label>
-              <select
-                id="status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="mt-1 block w-full pl-2 pr-6 py-1.5 text-xs border-green-300 focus:outline-none focus:ring-green-500 focus:border-green-500 rounded-md"
-              >
-                <option value="">All Statuses</option>
-                <option value="draft">Draft</option>
-                <option value="pending_approval">Pending Approval</option>
-                <option value="approved">Approved</option>
-                <option value="processed">Processed</option>
-                <option value="paid">Paid</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-            <button
-              onClick={() => refetch()}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-            >
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+      <motion.div variants={itemVariants}>
+        <FilterBar
+          statusFilter={statusFilter}
+          onStatusChange={(value) => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
+          onRefresh={refetch}
+          totalCount={data?.total}
+        />
+      </motion.div>
 
       {/* Payrun List */}
-      <div className="bg-white shadow-sm overflow-hidden sm:rounded-md border border-green-100">
-        <ul className="divide-y divide-gray-200">
-          {data?.payruns?.map((payrun) => (
-            <li key={payrun._id}>
-              <Link to={`/payroll/payruns/${payrun._id}`} className="block hover:bg-green-50/50">
-                <div className="px-3 py-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center">
-                          <span className="text-[10px] font-semibold text-green-800">R</span>
-                        </div>
-                      </div>
-                      <div className="ml-3">
-                        <div className="text-xs font-medium text-gray-900">{payrun.name}</div>
-                        <div className="text-[10px] text-gray-500">
-                          {format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy')} - {format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy')}
-                          {payrun.frequency && (
-                            <><span className="mx-1">•</span><span className="capitalize">{payrun.frequency}</span></>
-                          )}
-                        </div>
-                        {canViewFinancials && (
-                          <div className="text-[10px] text-green-700 mt-1">ETI Relief: R{payrun.totals?.totalEmployerRelief?.toLocaleString?.() || 0}</div>
-                        )}
-                        <div className="text-xs text-gray-400 mt-1">{payrun.totals.employeeCount || 0} employees</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="text-right">
-                        {canViewFinancials ? (
-                          <>
-                            <div className="text-xs font-medium text-gray-900">R{payrun.totals.totalNet?.toLocaleString()}</div>
-                            <div className="text-[10px] text-gray-500">{payrun.totals.employeeCount} employees</div>
-                          </>
-                        ) : (
-                          <div className="text-xs font-medium text-gray-900">View Details</div>
-                        )}
-                      </div>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColors[payrun.status]}`}>
-                        {payrun.status.replace('_', ' ')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Link>  
-            </li>
-          ))}
-          {(!data?.payruns || data.payruns.length === 0) && (
-            <li>
-              <div className="px-4 py-10 text-center sm:px-6">
-                <div className="mx-auto h-10 w-10 text-green-400">💰</div>
-                <h3 className="mt-2 text-xs font-medium text-gray-900">No payruns</h3>
-                <p className="mt-1 text-[11px] text-gray-500">Get started by creating your first payrun.</p>
-                {canCreatePayruns && (
-                  <div className="mt-4">
-                    <button
-                      onClick={() => navigate('/payroll/payruns/create')}
-                      className="inline-flex items-center px-3 py-1.5 border border-transparent shadow-sm text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-green-500"
-                    >
-                      <PlusIcon className="h-4 w-4 mr-2" />
-                      New Payrun
-                    </button>
-                  </div>
-                )}
-              </div>
-            </li>
-          )}
-        </ul>
-
-        {/* Pagination */}
-        {data && data.totalPages > 1 && (
-          <div className="bg-white px-3 py-2 flex items-center justify-between border-t border-gray-200">
-            <div className="flex-1 flex justify-between items-center">
-              <div>
-                <p className="text-xs text-gray-700">
-                  Showing <span className="font-medium">{(page - 1) * 10 + 1}</span> to{' '}
-                  <span className="font-medium">{Math.min(page * 10, data.total)}</span>{' '}
-                  of <span className="font-medium">{data.total}</span> results
-                </p>
-              </div>
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => setPage(page - 1)}
-                  disabled={page === 1}
-                  className="relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
-                <button
-                  onClick={() => setPage(page + 1)}
-                  disabled={page === data.totalPages}
-                  className="relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </div>
+      <motion.div variants={itemVariants} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+        {payruns.length > 0 ? (
+          <>
+            <div className="divide-y divide-gray-100">
+              {payruns.map((payrun) => (
+                <PayrunCard
+                  key={payrun._id}
+                  payrun={payrun}
+                  canViewFinancials={canViewFinancials}
+                />
+              ))}
             </div>
-          </div>
+
+            {/* Pagination */}
+            <Pagination
+              page={page}
+              totalPages={data?.totalPages}
+              total={data?.total}
+              onPageChange={setPage}
+            />
+          </>
+        ) : (
+          <EmptyState
+            canCreate={canCreatePayruns}
+            onCreate={() => navigate('/payroll/payruns/create')}
+          />
         )}
-      </div>
-     </div>
+      </motion.div>
+    </motion.div>
   );
 };
 

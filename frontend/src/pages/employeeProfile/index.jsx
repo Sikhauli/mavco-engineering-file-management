@@ -5,6 +5,7 @@ import { useSnackbar } from 'notistack';
 import {
   API,
   PAYROLL_ENDPOINTS,
+  UPLOAD_ENDPOINTS,
   getAxiosError,
   isAllowed,
   isAdmin,
@@ -13,6 +14,7 @@ import {
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import useEmployee from '../../hooks/useEmployee';
 import EmployeeModal from './modal/EditEmployeeModal';
+import PayslipViewer from '../../components/PayslipViewer';
 import {
   FiMail, FiPhone, FiUser, FiCreditCard, FiBriefcase, 
   FiHash, FiMapPin, FiMap, FiGlobe, FiEdit2, FiArrowLeft,
@@ -286,6 +288,7 @@ const EmployeeProfile = ({ user }) => {
   
   const [activeModal, setActiveModal] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [documents, setDocuments] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
   
@@ -320,6 +323,22 @@ const EmployeeProfile = ({ user }) => {
     }
   }, [id]);
   
+  useEffect(() => {
+    if (id) {
+      dispatch(showLoading());
+      API.get(`${UPLOAD_ENDPOINTS.owner}?id=${id}`)
+        .then((response) => {
+          setDocuments(response);
+        })
+        .catch((error) => {
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
+        })
+        .finally(() => {
+          dispatch(hideLoading());
+        });
+    }
+  }, [])
+
   const handleSectionClick = (category) => {
     // Check if user has permission to edit this section
     let hasPermission = false;
@@ -610,6 +629,15 @@ const EmployeeProfile = ({ user }) => {
                 isAdminUser={canEditSensitiveInfo}
               />
             )}
+
+            {/* Documents */}
+            {isAllowed(currentUser) && (
+              <PayslipViewer  
+                documents={documents} 
+                profileData={profileData}
+              />
+            )}
+  
           </motion.div>
         </div>
       </div>

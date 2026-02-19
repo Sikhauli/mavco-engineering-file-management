@@ -77,7 +77,7 @@ const {
 
   router.delete(
     '/:id',
-    adminAuthentication,
+    userAuthentication,
     deletePostController
     );
   

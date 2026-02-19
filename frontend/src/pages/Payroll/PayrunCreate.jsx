@@ -146,7 +146,7 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
       <div className="flex items-start gap-2.5">
         {/* Custom Checkbox */}
         <div className={`
-          flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-all duration-200 mt-0.5
+          shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-all duration-200 mt-0.5
           ${checked 
             ? 'bg-blue-500 border-blue-500' 
             : 'border-slate-300 bg-white'
@@ -166,7 +166,7 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
         </div>
 
         {/* Avatar/Initials */}
-        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
+        <div className="shrink-0 w-8 h-8 rounded-lg bg-linear-to-br from-slate-100 to-slate-200 flex items-center justify-center">
           <span className="text-xs font-semibold text-slate-600">
             {emp.firstName?.charAt(0)}{emp.lastName?.charAt(0)}
           </span>
@@ -620,7 +620,7 @@ export default function PayrunCreate() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-4"
         >
-          <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 p-4 shadow-lg">
+          <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-green-600 to-green-700 p-4 shadow-lg">
             <div className="absolute inset-0 bg-grid-white/10 mask-[linear-gradient(0deg,transparent,black)]" />
             <div className="relative flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -897,7 +897,7 @@ export default function PayrunCreate() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={create.isLoading || selectedCount === 0}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 text-white rounded-lg font-medium text-xs shadow-sm shadow-blue-500/25 hover:shadow-md hover:shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all"
+                className="flex items-center justify-center gap-2 px-5 py-2.5 bg-linear-to-r from-green-600 to-green-700 text-white rounded-lg font-medium text-xs shadow-sm shadow-green-500/25 hover:shadow-md hover:shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all"
               >
                 {create.isLoading ? (
                   <>

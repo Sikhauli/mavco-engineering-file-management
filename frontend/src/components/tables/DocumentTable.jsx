@@ -1,481 +1,5 @@
-// import React, { useState } from 'react';
-// import {
-//   FiTrash2,
-//   FiEye,
-//   FiDownload,
-//   FiFile,
-//   FiChevronLeft,
-//   FiChevronRight,
-//   FiMoreHorizontal,
-//   FiChevronsLeft,
-//   FiChevronsRight,
-//   FiRefreshCw
-// } from 'react-icons/fi';
-// import {
-//   FaFilePdf,
-//   FaFileWord,
-//   FaFileExcel,
-//   FaFilePowerpoint,
-//   FaFileImage,
-//   FaFileAlt,
-//   FaFileArchive
-// } from 'react-icons/fa';
-
-// import {
-//   API,
-//   UPLOAD_ENDPOINTS,
-//   getAxiosError,
-//   getFileType
-// } from "../../helpers/constants";
-
-// import { confirmAlert } from "react-confirm-alert";
-// import "react-confirm-alert/src/react-confirm-alert.css";
-
-// import { useDispatch, useSelector } from "react-redux";
-// import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
-// import { useSnackbar } from "notistack";
-
-// const getFileIcon = (fileName) => {
-//   const extension = fileName.split('.').pop().toLowerCase();
-//   switch(extension) {
-//     case 'pdf': return <FaFilePdf className="text-red-500 text-xl" />;
-//     case 'doc':
-//     case 'docx': return <FaFileWord className="text-blue-600 text-xl" />;
-//     case 'xls':
-//     case 'xlsx': return <FaFileExcel className="text-green-600 text-xl" />;
-//     case 'ppt':
-//     case 'pptx': return <FaFilePowerpoint className="text-orange-500 text-xl" />;
-//     case 'jpg':
-//     case 'jpeg':
-//     case 'png':
-//     case 'gif': return <FaFileImage className="text-purple-500 text-xl" />;
-//     case 'zip':
-//     case 'rar':
-//     case '7z': return <FaFileArchive className="text-yellow-500 text-xl" />;
-//     case 'txt':
-//     case 'csv': return <FaFileAlt className="text-gray-500 text-xl" />;
-//     default: return <FiFile className="text-gray-400 text-xl" />;
-//   }
-// };
-
-// const formatDate = (dateString) => {
-//   const options = { year: 'numeric', month: 'short', day: 'numeric' };
-//   return new Date(dateString).toLocaleDateString(undefined, options);
-// };
-
-// const DocumentTable = ({ documents, fetchFiles }) => {
-
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const [itemsPerPage, setItemsPerPage] = useState(10);
-//   const [sortConfig, setSortConfig] = useState({ key: 'originalFileName', direction: 'asc' });
-//   const [statusFilter, setStatusFilter] = useState('ALL');
-//   const [searchText, setSearchText] = useState('');
-
-//   const { enqueueSnackbar } = useSnackbar();
-//   const dispatch = useDispatch();
-
-//   const handleSort = (key) => {
-//     let direction = 'asc';
-//     if (sortConfig.key === key && sortConfig.direction === 'asc') {
-//       direction = 'desc';
-//     }
-//     setSortConfig({ key, direction });
-//   };
-
-//   const sortedDocuments = [...documents].sort((a, b) => {
-//     if (a[sortConfig.key] < b[sortConfig.key]) {
-//       return sortConfig.direction === 'asc' ? -1 : 1;
-//     }
-//     if (a[sortConfig.key] > b[sortConfig.key]) {
-//       return sortConfig.direction === 'asc' ? 1 : -1;
-//     }
-//     return 0;
-//   });
-
-//   const filteredDocuments = sortedDocuments.filter((doc) => {
-//     const matchesSearch = doc.originalFileName.toLowerCase().includes(searchText.toLowerCase()) ||
-//                          (doc.editor && `${doc.editor.firstName} ${doc.editor.lastName}`.toLowerCase().includes(searchText.toLowerCase()));
-//     const matchesStatus = statusFilter === 'ALL' || doc.status === statusFilter;
-//     return matchesSearch && matchesStatus;
-//   });
-
-//   // Pagination logic
-//   const totalItems = filteredDocuments.length;
-//   const totalPages = Math.ceil(totalItems / itemsPerPage);
-//   const currentItems = filteredDocuments.slice(
-//     (currentPage - 1) * itemsPerPage,
-//     currentPage * itemsPerPage
-//   );
-
-//   const handleDownload = (url, filename) => {
-//     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-//       const link = document.createElement('a');
-//       link.href = url;
-//       link.download = filename;
-//       document.body.appendChild(link);
-//       link.click();
-//       document.body.removeChild(link);
-//     } else {
-//       console.warn('Download not available in current environment');
-//       window.open(url, '_blank');
-//     }
-//   };
-
-//   const deleteFile = (id) => {
-//     confirmAlert({
-//       title: "DELETE FILE",
-//       message: "Are you sure you want to delete this file?",
-//       buttons: [
-//         {
-//           label: "Confirm",
-//           onClick: () => {
-//             dispatch(showLoading());
-//             API.delete(`${UPLOAD_ENDPOINTS.delete}${id}`)
-//               .then(() => {
-//                 enqueueSnackbar("File deleted successfully!", {
-//                   variant: "success",
-//                 });
-//                 fetchFiles();
-//               })
-//               .catch((error) => {
-//                 enqueueSnackbar(getAxiosError(error), { variant: "error" });
-//               })
-//               .finally(() => {
-//                 dispatch(hideLoading());
-//               });
-//           },
-//         },
-//         {
-//           label: "Cancel",
-//           onClick: () => {},
-//         },
-//       ],
-//     });
-//   };
-
-//   const renderPagination = () => {
-//     if (totalItems <= 0) return null;
-
-//     const maxVisiblePages = 5;
-//     let startPage, endPage;
-
-//     if (totalPages <= maxVisiblePages) {
-//       startPage = 1;
-//       endPage = totalPages;
-//     } else {
-//       const maxPagesBeforeCurrent = Math.floor(maxVisiblePages / 2);
-//       const maxPagesAfterCurrent = Math.ceil(maxVisiblePages / 2) - 1;
-      
-//       if (currentPage <= maxPagesBeforeCurrent) {
-//         startPage = 1;
-//         endPage = maxVisiblePages;
-//       } else if (currentPage + maxPagesAfterCurrent >= totalPages) {
-//         startPage = totalPages - maxVisiblePages + 1;
-//         endPage = totalPages;
-//       } else {
-//         startPage = currentPage - maxPagesBeforeCurrent;
-//         endPage = currentPage + maxPagesAfterCurrent;
-//       }
-//     }
-
-//     const pages = Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);
-
-//     return (
-//       <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200">
-//         <div className="flex-1 flex justify-between sm:hidden">
-//           <button
-//             onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-//             disabled={currentPage === 1}
-//             className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg ${
-//               currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-50'
-//             }`}
-//           >
-//             Previous
-//           </button>
-//           <button
-//             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-//             disabled={currentPage === totalPages}
-//             className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg ${
-//               currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-50'
-//             }`}
-//           >
-//             Next
-//           </button>
-//         </div>
-        
-//         <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-//           <div>
-//             <p className="text-sm text-gray-700">
-//               Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
-//               <span className="font-medium">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of{' '}
-//               <span className="font-medium">{totalItems}</span> documents
-//             </p>
-//           </div>
-          
-//           <div className="flex items-center space-x-4">
-//             <div className="flex items-center">
-//               <label htmlFor="rows-per-page" className="text-sm text-gray-700 mr-2">Rows:</label>
-//               <select
-//                 id="rows-per-page"
-//                 value={itemsPerPage}
-//                 onChange={(e) => {
-//                   setItemsPerPage(Number(e.target.value));
-//                   setCurrentPage(1);
-//                 }}
-//                 className="border border-gray-300 text-gray-700 py-1 pl-2 pr-8 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-//               >
-//                 {[5, 10, 25, 50].map((size) => (
-//                   <option key={size} value={size}>
-//                     {size}
-//                   </option>
-//                 ))}
-//               </select>
-//             </div>
-            
-//             <nav className="flex items-center space-x-1" aria-label="Pagination">
-//               <button
-//                 onClick={() => setCurrentPage(1)}
-//                 disabled={currentPage === 1}
-//                 className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
-//                 title="First Page"
-//               >
-//                 <FiChevronsLeft className="h-4 w-4" />
-//               </button>
-              
-//               <button
-//                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-//                 disabled={currentPage === 1}
-//                 className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
-//                 title="Previous"
-//               >
-//                 <FiChevronLeft className="h-4 w-4" />
-//               </button>
-
-//               {startPage > 1 && (
-//                 <span className="px-3 py-1 text-gray-400">
-//                   <FiMoreHorizontal className="h-4 w-4" />
-//                 </span>
-//               )}
-              
-//               {pages.map((page) => (
-//                 <button
-//                   key={page}
-//                   onClick={() => setCurrentPage(page)}
-//                   className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-//                     currentPage === page
-//                       ? 'bg-green-500 text-white shadow-sm'
-//                       : 'text-gray-600 hover:bg-gray-100'
-//                   }`}
-//                 >
-//                   {page}
-//                 </button>
-//               ))}
-              
-//               {endPage < totalPages && (
-//                 <span className="px-3 py-1 text-gray-400">
-//                   <FiMoreHorizontal className="h-4 w-4" />
-//                 </span>
-//               )}
-              
-//               <button
-//                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-//                 disabled={currentPage === totalPages}
-//                 className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
-//                 title="Next"
-//               >
-//                 <FiChevronRight className="h-4 w-4" />
-//               </button>
-              
-//               <button
-//                 onClick={() => setCurrentPage(totalPages)}
-//                 disabled={currentPage === totalPages}
-//                 className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
-//                 title="Last Page"
-//               >
-//                 <FiChevronsRight className="h-4 w-4" />
-//               </button>
-//             </nav>
-//           </div>
-//         </div>
-//       </div>
-//     );
-//   };
-
-//   const renderSearchFilter = () => (
-//     <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
-//       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-//        <div className='flex'> 
-//         <div className="relative w-full sm:w-64">
-//           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-//             <svg className="h-5 w-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-//               <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-//             </svg>
-//           </div>
-//           <input
-//             type="text"
-//             placeholder="Search files or editors..."
-//             className="pl-8 pr-3 text-gray-700 text-xs py-2 w-full bg-white rounded border border-gray-200 focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-transparent"
-//             value={searchText}
-//             onChange={(e) => setSearchText(e.target.value)}
-//           />
-       
-//         </div>
-//         <button
-//             onClick={fetchFiles}
-//             className="ml-2 p-2 text-gray-500 hover:text-yellow-500"
-//             title="Refresh"
-//         >
-//             <FiRefreshCw />
-//         </button>
-//        </div>
-
-//         <div className="flex items-center space-x-4">
-//           <label className="text-sm text-gray-700">Status:</label>
-//           <select
-//             value={statusFilter}
-//             onChange={(e) => setStatusFilter(e.target.value)}
-//             className="border border-gray-300 text-gray-700 py-1 pl-2 pr-8 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-//           >
-//             <option value="ALL">All Statuses</option>
-//             <option value="OPEN">Open</option>
-//             <option value="CLOSED">Closed</option>
-//           </select>
-//         </div>
-//       </div>
-//     </div>
-//   );
-
-//   return (
-//     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-//           {renderSearchFilter()}
-//       <div className="w-full overflow-x-auto">
-//         <table className="min-w-full divide-y divide-gray-200">
-//           <thead className="bg-gray-50">
-//             <tr>
-//               {['originalFileName', 'status', 'editor', 'updatedAt'].map((key) => {
-//                 const labelMap = {
-//                   originalFileName: 'File Name',
-//                   status: 'Status',
-//                   editor: 'Edited By',
-//                   updatedAt: 'Last Update',
-//                 };
-//                 return (
-//                   <th
-//                     key={key}
-//                     scope="col"
-//                     className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-//                     onClick={() => handleSort(key)}
-//                   >
-//                     <div className="flex items-center">
-//                       {labelMap[key]}
-//                       {sortConfig.key === key && (
-//                         <span className="ml-1.5 text-gray-400">
-//                           {sortConfig.direction === 'asc' ? '↑' : '↓'}
-//                         </span>
-//                       )}
-//                     </div>
-//                   </th>
-//                 );
-//               })}
-//               <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-//                 Actions
-//               </th>
-//             </tr>
-//           </thead>
-//           <tbody className="bg-white divide-y divide-gray-200">
-//             {currentItems.length > 0 ? (
-//               currentItems.map((doc) => (
-//                 <tr key={doc._id} className="hover:bg-gray-50 transition-colors">
-//                   <td className="px-6 py-4 whitespace-nowrap">
-//                     <div className="flex items-center">
-//                       <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center">
-//                         {getFileIcon(doc.originalFileName)}
-//                       </div>
-//                       <div className="ml-4">
-//                         <div className="text-sm font-medium text-gray-900 truncate max-w-[240px]">
-//                           {doc.originalFileName}
-//                         </div>
-//                         <div className="text-xs text-gray-500">
-//                           {doc.originalFileName.split('.').pop().toUpperCase()}
-//                         </div>
-//                       </div>
-//                     </div>
-//                   </td>
-//                   <td className="px-6 py-4 whitespace-nowrap">
-//                     <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-//                       ${doc.status === 'OPEN' 
-//                         ? 'bg-green-100 text-green-800' 
-//                         : 'bg-gray-100 text-gray-800'}`}>
-//                       {doc.status}
-//                     </span>
-//                   </td>
-//                   <td className="px-6 py-4 whitespace-nowrap">
-//                     <div className="text-sm text-gray-900">
-//                       {doc.editor ? `${doc.editor.firstName} ${doc.editor.lastName}` : 'Unknown'}
-//                     </div>
-//                   </td>
-//                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-//                     {formatDate(doc.updatedAt)}
-//                   </td>
-//                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-//                     <div className="flex justify-end items-center space-x-3">
-//                       <button 
-//                         onClick={() => deleteFile(doc._id)} 
-//                         className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors" 
-//                         title="Delete"
-//                       >
-//                         <FiTrash2 className="h-4 w-4" />
-//                       </button>
-//                       <button 
-//                         onClick={() => window.open(doc.viewUrl, '_blank')} 
-//                         className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" 
-//                         title="Preview"
-//                       >
-//                         <FiEye className="h-4 w-4" />
-//                       </button>
-//                       <button 
-//                         onClick={() => handleDownload(doc.downloadUrl, doc.originalFileName)} 
-//                         className="text-green-500 hover:text-green-700 hover:bg-green-50 p-1.5 rounded-lg transition-colors" 
-//                         title="Download"
-//                       >
-//                         <FiDownload className="h-4 w-4" />
-//                       </button>
-//                     </div>
-//                   </td>
-//                 </tr>
-//               ))
-//             ) : (
-//               <tr>
-//                 <td colSpan="5" className="px-6 py-8 text-center">
-//                   <div className="flex flex-col items-center justify-center text-gray-400">
-//                     <FiFile className="h-12 w-12 mb-2" />
-//                     <p className="text-sm font-medium">No documents found</p>
-//                     <p className="text-xs mt-1">Upload or create a new document to get started</p>
-//                   </div>
-//                 </td>
-//               </tr>
-//             )}
-//           </tbody>
-//         </table>
-//       </div>
-      
-//       {renderPagination()}
-//     </div>
-//   );
-// };
-
-// export default DocumentTable;
-
-
-
-
-
-
-
-
-
-
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiTrash2,
   FiEye,
@@ -487,7 +11,9 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiRefreshCw,
-  FiExternalLink
+  FiExternalLink,
+  FiSearch,
+  FiFilter
 } from 'react-icons/fi';
 import {
   FaFilePdf,
@@ -497,8 +23,12 @@ import {
   FaFileImage,
   FaFileAlt,
   FaFileArchive,
-  FaGoogleDrive
+  FaGoogleDrive,
+  FaRegFilePdf,
+  FaRegFileWord,
+  FaRegFileExcel
 } from 'react-icons/fa';
+import { BsFileEarmarkPdf, BsFileEarmarkWord, BsFileEarmarkExcel, BsFileEarmarkImage } from 'react-icons/bs';
 
 import {
   API,
@@ -514,36 +44,118 @@ import { useDispatch, useSelector } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
 
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.03
+    }
+  }
+};
+
+const rowVariants = {
+  hidden: { opacity: 0, y: 5 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.2
+    }
+  }
+};
+
 const getFileIcon = (fileName, isGoogleDoc = false) => {
   if (isGoogleDoc) {
-    return <FaGoogleDrive className="text-blue-500 text-xl" />;
+    return <FaGoogleDrive className="text-blue-500 w-5 h-5" />;
   }
   
-  const extension = fileName.split('.').pop().toLowerCase();
+  const extension = fileName?.split('.').pop().toLowerCase();
   switch(extension) {
-    case 'pdf': return <FaFilePdf className="text-red-500 text-xl" />;
+    case 'pdf': return <FaFilePdf className="text-red-500 w-5 h-5" />;
     case 'doc':
-    case 'docx': return <FaFileWord className="text-blue-600 text-xl" />;
+    case 'docx': return <FaFileWord className="text-blue-600 w-5 h-5" />;
     case 'xls':
-    case 'xlsx': return <FaFileExcel className="text-green-600 text-xl" />;
+    case 'xlsx': return <FaFileExcel className="text-green-600 w-5 h-5" />;
     case 'ppt':
-    case 'pptx': return <FaFilePowerpoint className="text-orange-500 text-xl" />;
+    case 'pptx': return <FaFilePowerpoint className="text-orange-500 w-5 h-5" />;
     case 'jpg':
     case 'jpeg':
     case 'png':
-    case 'gif': return <FaFileImage className="text-purple-500 text-xl" />;
+    case 'gif': 
+    case 'svg': return <FaFileImage className="text-purple-500 w-5 h-5" />;
     case 'zip':
     case 'rar':
-    case '7z': return <FaFileArchive className="text-yellow-500 text-xl" />;
+    case '7z': 
+    case 'tar':
+    case 'gz': return <FaFileArchive className="text-yellow-500 w-5 h-5" />;
     case 'txt':
-    case 'csv': return <FaFileAlt className="text-gray-500 text-xl" />;
-    default: return <FiFile className="text-gray-400 text-xl" />;
+    case 'csv':
+    case 'json':
+    case 'xml': return <FaFileAlt className="text-gray-500 w-5 h-5" />;
+    default: return <FiFile className="text-gray-400 w-5 h-5" />;
   }
 };
 
 const formatDate = (dateString) => {
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
   return new Date(dateString).toLocaleDateString(undefined, options);
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const config = {
+    OPEN: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', dot: 'bg-green-500' },
+    CLOSED: { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200', dot: 'bg-gray-500' },
+    PENDING: { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', dot: 'bg-yellow-500' },
+    APPROVED: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', dot: 'bg-blue-500' },
+    REJECTED: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', dot: 'bg-red-500' }
+  };
+
+  const { bg, text, border, dot } = config[status] || config.OPEN;
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-xxs font-medium ${bg} ${text} ${border}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
+      {status}
+    </span>
+  );
+};
+
+// Type Badge Component
+const TypeBadge = ({ type, isGoogleDoc }) => {
+  if (isGoogleDoc) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 rounded-full text-xxs font-medium border border-blue-200">
+        <FaGoogleDrive className="w-2.5 h-2.5" />
+        Google Doc
+      </span>
+    );
+  }
+
+  const colors = {
+    PDF: 'bg-red-50 text-red-700 border-red-200',
+    DOC: 'bg-blue-50 text-blue-700 border-blue-200',
+    XLS: 'bg-green-50 text-green-700 border-green-200',
+    PPT: 'bg-orange-50 text-orange-700 border-orange-200',
+    IMAGE: 'bg-purple-50 text-purple-700 border-purple-200',
+    ZIP: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+    TXT: 'bg-gray-50 text-gray-700 border-gray-200'
+  };
+
+  const colorKey = type === 'PDF' ? 'PDF' :
+                   type.startsWith('DOC') ? 'DOC' :
+                   type.startsWith('XLS') ? 'XLS' :
+                   type.startsWith('PPT') ? 'PPT' :
+                   ['JPG', 'JPEG', 'PNG', 'GIF'].includes(type) ? 'IMAGE' :
+                   ['ZIP', 'RAR', '7Z'].includes(type) ? 'ZIP' : 'TXT';
+
+  return (
+    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xxs font-medium border ${colors[colorKey]}`}>
+      {type}
+    </span>
+  );
 };
 
 const DocumentTable = ({ documents, fetchFiles }) => {
@@ -553,7 +165,8 @@ const DocumentTable = ({ documents, fetchFiles }) => {
   const [sortConfig, setSortConfig] = useState({ key: 'originalFileName', direction: 'asc' });
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchText, setSearchText] = useState('');
-  const [typeFilter, setTypeFilter] = useState('ALL'); // Added type filter
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const [showFilters, setShowFilters] = useState(false);
 
   const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
@@ -577,12 +190,17 @@ const DocumentTable = ({ documents, fetchFiles }) => {
   });
 
   const filteredDocuments = sortedDocuments.filter((doc) => {
-    const matchesSearch = doc.originalFileName.toLowerCase().includes(searchText.toLowerCase()) ||
-                         (doc.editor && `${doc.editor.firstName} ${doc.editor.lastName}`.toLowerCase().includes(searchText.toLowerCase()));
+    const editorName = doc.editor ? `${doc.editor.firstName} ${doc.editor.lastName}`.toLowerCase() : '';
+    const matchesSearch = searchText === '' ||
+                         doc.originalFileName.toLowerCase().includes(searchText.toLowerCase()) ||
+                         editorName.includes(searchText.toLowerCase());
+    
     const matchesStatus = statusFilter === 'ALL' || doc.status === statusFilter;
+    
     const matchesType = typeFilter === 'ALL' || 
                        (typeFilter === 'GOOGLE_DOC' && doc.isGoogleDoc) || 
                        (typeFilter === 'REGULAR' && !doc.isGoogleDoc);
+    
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -595,6 +213,8 @@ const DocumentTable = ({ documents, fetchFiles }) => {
   );
 
   const getPreviewUrl = (originalFileName, viewUrl) => {
+    if (!originalFileName) return viewUrl;
+    
     const fileExt = originalFileName.split('.').pop().toLowerCase();
     const officeExts = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'];
   
@@ -602,9 +222,8 @@ const DocumentTable = ({ documents, fetchFiles }) => {
       return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(viewUrl)}`;
     }
   
-    return viewUrl; // default (PDFs, images, etc.)
+    return viewUrl;
   };
-  
 
   const handleDownload = (url, filename) => {
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -622,8 +241,8 @@ const DocumentTable = ({ documents, fetchFiles }) => {
 
   const deleteFile = (id) => {
     confirmAlert({
-      title: "DELETE FILE",
-      message: "Are you sure you want to delete this file?",
+      title: "Delete Document",
+      message: "Are you sure you want to delete this document?",
       buttons: [
         {
           label: "Confirm",
@@ -631,7 +250,7 @@ const DocumentTable = ({ documents, fetchFiles }) => {
             dispatch(showLoading());
             API.delete(`${UPLOAD_ENDPOINTS.delete}${id}`)
               .then(() => {
-                enqueueSnackbar("File deleted successfully!", {
+                enqueueSnackbar("Document deleted successfully!", {
                   variant: "success",
                 });
                 fetchFiles();
@@ -680,12 +299,12 @@ const DocumentTable = ({ documents, fetchFiles }) => {
     const pages = Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);
 
     return (
-      <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200">
+      <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200">
         <div className="flex-1 flex justify-between sm:hidden">
           <button
             onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
             disabled={currentPage === 1}
-            className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg ${
+            className={`relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xxs font-medium rounded-lg ${
               currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-50'
             }`}
           >
@@ -694,7 +313,7 @@ const DocumentTable = ({ documents, fetchFiles }) => {
           <button
             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage === totalPages}
-            className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg ${
+            className={`ml-3 relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xxs font-medium rounded-lg ${
               currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-50'
             }`}
           >
@@ -704,16 +323,16 @@ const DocumentTable = ({ documents, fetchFiles }) => {
         
         <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm text-gray-700">
+            <p className="text-xxs text-gray-600">
               Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
               <span className="font-medium">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of{' '}
               <span className="font-medium">{totalItems}</span> documents
             </p>
           </div>
           
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center">
-              <label htmlFor="rows-per-page" className="text-sm text-gray-700 mr-2">Rows:</label>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <label htmlFor="rows-per-page" className="text-xxs text-gray-500">Rows:</label>
               <select
                 id="rows-per-page"
                 value={itemsPerPage}
@@ -721,7 +340,7 @@ const DocumentTable = ({ documents, fetchFiles }) => {
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="border border-gray-300 text-gray-700 py-1 pl-2 pr-8 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+                className="border border-gray-200 text-gray-700 py-1 pl-2 pr-6 rounded-lg focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-xxs bg-gray-50"
               >
                 {[5, 10, 25, 50].map((size) => (
                   <option key={size} value={size}>
@@ -731,68 +350,78 @@ const DocumentTable = ({ documents, fetchFiles }) => {
               </select>
             </div>
             
-            <nav className="flex items-center space-x-1" aria-label="Pagination">
-              <button
+            <nav className="flex items-center gap-0.5" aria-label="Pagination">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setCurrentPage(1)}
                 disabled={currentPage === 1}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 transition-colors"
                 title="First Page"
               >
-                <FiChevronsLeft className="h-4 w-4" />
-              </button>
+                <FiChevronsLeft className="h-3.5 w-3.5" />
+              </motion.button>
               
-              <button
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 transition-colors"
                 title="Previous"
               >
-                <FiChevronLeft className="h-4 w-4" />
-              </button>
+                <FiChevronLeft className="h-3.5 w-3.5" />
+              </motion.button>
 
               {startPage > 1 && (
-                <span className="px-3 py-1 text-gray-400">
-                  <FiMoreHorizontal className="h-4 w-4" />
+                <span className="px-2 py-1 text-gray-400">
+                  <FiMoreHorizontal className="h-3.5 w-3.5" />
                 </span>
               )}
               
               {pages.map((page) => (
-                <button
+                <motion.button
                   key={page}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setCurrentPage(page)}
-                  className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`min-w-[28px] h-7 flex items-center justify-center rounded-lg text-xxs font-medium transition-colors ${
                     currentPage === page
                       ? 'bg-green-500 text-white shadow-sm'
                       : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   {page}
-                </button>
+                </motion.button>
               ))}
               
               {endPage < totalPages && (
-                <span className="px-3 py-1 text-gray-400">
-                  <FiMoreHorizontal className="h-4 w-4" />
+                <span className="px-2 py-1 text-gray-400">
+                  <FiMoreHorizontal className="h-3.5 w-3.5" />
                 </span>
               )}
               
-              <button
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 transition-colors"
                 title="Next"
               >
-                <FiChevronRight className="h-4 w-4" />
-              </button>
+                <FiChevronRight className="h-3.5 w-3.5" />
+              </motion.button>
               
-              <button
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 transition-colors"
                 title="Last Page"
               >
-                <FiChevronsRight className="h-4 w-4" />
-              </button>
+                <FiChevronsRight className="h-3.5 w-3.5" />
+              </motion.button>
             </nav>
           </div>
         </div>
@@ -801,69 +430,290 @@ const DocumentTable = ({ documents, fetchFiles }) => {
   };
 
   const renderSearchFilter = () => (
-    <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-       <div className='flex'> 
-        <div className="relative w-full sm:w-64">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <svg className="h-5 w-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <input
-            type="text"
-            placeholder="Search files or editors..."
-            className="pl-8 pr-3 text-gray-700 text-xs py-2 w-full bg-white rounded border border-gray-200 focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-transparent"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
-       
-        </div>
-        <button
-            onClick={fetchFiles}
-            className="ml-2 p-2 text-gray-500 hover:text-yellow-500"
-            title="Refresh"
-        >
-            <FiRefreshCw />
-        </button>
-       </div>
-
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
-            <label className="text-sm text-gray-700">Status:</label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="border border-gray-300 text-gray-700 py-1 pl-2 pr-8 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="OPEN">Open</option>
-              <option value="CLOSED">Closed</option>
-            </select>
+    <div className="px-4 py-3 bg-gray-50/80 border-b border-gray-200">
+      <div className="flex flex-col gap-3">
+        {/* Search Row */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+              <FiSearch className="h-3.5 w-3.5 text-gray-400" />
+            </div>
+            <input
+              type="text"
+              placeholder="Search files or editors..."
+              className="pl-8 pr-3 py-2 text-xs w-full bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+            {searchText && (
+              <button
+                onClick={() => setSearchText('')}
+                className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600"
+              >
+                <span className="text-xxs">✕</span>
+              </button>
+            )}
           </div>
           
-          <div className="flex items-center space-x-2">
-            <label className="text-sm text-gray-700">Type:</label>
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="border border-gray-300 text-gray-700 py-1 pl-2 pr-8 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-            >
-              <option value="ALL">All Types</option>
-              <option value="REGULAR">Regular Files</option>
-              <option value="GOOGLE_DOC">Google Docs</option>
-            </select>
-          </div>
+          <motion.button
+            whileHover={{ rotate: 180 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={fetchFiles}
+            className="p-2 text-gray-400 hover:text-yellow-500 hover:bg-yellow-50 rounded-lg transition-colors"
+            title="Refresh"
+          >
+            <FiRefreshCw className="h-3.5 w-3.5" />
+          </motion.button>
+
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setShowFilters(!showFilters)}
+            className={`p-2 rounded-lg transition-colors ${
+              showFilters ? 'bg-green-50 text-green-600' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+            }`}
+            title="Toggle Filters"
+          >
+            <FiFilter className="h-3.5 w-3.5" />
+          </motion.button>
         </div>
+
+        {/* Filter Row - Animated */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex items-center gap-2">
+                  <label className="text-xxs text-gray-500 font-medium">Status:</label>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="border border-gray-200 text-gray-700 py-1.5 pl-2 pr-7 rounded-lg focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-xxs bg-white"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="OPEN">Open</option>
+                    <option value="CLOSED">Closed</option>
+                  </select>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <label className="text-xxs text-gray-500 font-medium">Type:</label>
+                  <select
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className="border border-gray-200 text-gray-700 py-1.5 pl-2 pr-7 rounded-lg focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-xxs bg-white"
+                  >
+                    <option value="ALL">All Types</option>
+                    <option value="REGULAR">Regular Files</option>
+                    <option value="GOOGLE_DOC">Google Docs</option>
+                  </select>
+                </div>
+
+                {/* Active Filters */}
+                {(statusFilter !== 'ALL' || typeFilter !== 'ALL') && (
+                  <div className="flex items-center gap-1 ml-auto">
+                    <span className="text-xxs text-gray-400">Active filters:</span>
+                    {statusFilter !== 'ALL' && (
+                      <span className="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xxs border border-green-200">
+                        {statusFilter}
+                      </span>
+                    )}
+                    {typeFilter !== 'ALL' && (
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xxs border border-blue-200">
+                        {typeFilter === 'GOOGLE_DOC' ? 'Google Docs' : 'Regular'}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
 
+  // return (
+  //   <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+  //     {renderSearchFilter()}
+      
+  //     <div className="w-full overflow-x-auto">
+  //       <table className="min-w-full divide-y divide-gray-200">
+  //         <thead className="bg-gray-50">
+  //           <tr>
+  //             {['originalFileName', 'status', 'editor', 'updatedAt'].map((key) => {
+  //               const labelMap = {
+  //                 originalFileName: 'File Name',
+  //                 status: 'Status',
+  //                 editor: 'Edited By',
+  //                 updatedAt: 'Last Update',
+  //               };
+  //               return (
+  //                 <th
+  //                   key={key}
+  //                   scope="col"
+  //                   className="px-4 py-3 text-left text-xxs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100/80 transition-colors"
+  //                   onClick={() => handleSort(key)}
+  //                 >
+  //                   <div className="flex items-center gap-1">
+  //                     {labelMap[key]}
+  //                     {sortConfig.key === key && (
+  //                       <span className="text-gray-400">
+  //                         {sortConfig.direction === 'asc' ? '↑' : '↓'}
+  //                       </span>
+  //                     )}
+  //                   </div>
+  //                 </th>
+  //               );
+  //             })}
+  //             <th scope="col" className="px-4 py-3 text-right text-xxs font-medium text-gray-500 uppercase tracking-wider">
+  //               Actions
+  //             </th>
+  //           </tr>
+  //         </thead>
+          
+  //         <tbody className="bg-white divide-y divide-gray-200">
+  //           {currentItems.length > 0 ? (
+  //             <motion.tbody
+  //               variants={containerVariants}
+  //               initial="hidden"
+  //               animate="visible"
+  //             >
+  //               {currentItems.map((doc) => (
+  //                 <motion.tr
+  //                   key={doc._id}
+  //                   variants={rowVariants}
+  //                   className="hover:bg-gray-50/80 transition-colors group"
+  //                 >
+  //                   <td className="px-4 py-3 whitespace-nowrap">
+  //                     <div className="flex items-center gap-3">
+  //                       <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-gray-50 rounded-lg group-hover:bg-white transition-colors">
+  //                         {getFileIcon(doc.originalFileName, doc.isGoogleDoc)}
+  //                       </div>
+  //                       <div className="min-w-0">
+  //                         <div className="flex items-center gap-2">
+  //                           <span className="text-xs font-medium text-gray-900 truncate max-w-[200px]">
+  //                             {doc.originalFileName}
+  //                           </span>
+  //                           {doc.isGoogleDoc && (
+  //                             <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xxs font-medium border border-blue-200">
+  //                               GD
+  //                             </span>
+  //                           )}
+  //                         </div>
+  //                         <div className="text-xxs text-gray-400">
+  //                           {doc.isGoogleDoc ? 'Google Doc' : (doc.originalFileName?.split('.').pop().toUpperCase() || 'FILE')}
+  //                         </div>
+  //                       </div>
+  //                     </div>
+  //                   </td>
+                    
+  //                   <td className="px-4 py-3 whitespace-nowrap">
+  //                     <StatusBadge status={doc.status} />
+  //                   </td>
+                    
+  //                   <td className="px-4 py-3 whitespace-nowrap">
+  //                     <div className="text-xs text-gray-700">
+  //                       {doc.editor ? `${doc.editor.firstName} ${doc.editor.lastName}` : 'Unknown'}
+  //                     </div>
+  //                   </td>
+                    
+  //                   <td className="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
+  //                     {formatDate(doc.updatedAt)}
+  //                   </td>
+                    
+  //                   <td className="px-4 py-3 whitespace-nowrap text-right">
+  //                     <div className="flex justify-end items-center gap-1">
+  //                       <motion.button
+  //                         whileHover={{ scale: 1.1 }}
+  //                         whileTap={{ scale: 0.95 }}
+  //                         onClick={() => deleteFile(doc._id)} 
+  //                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" 
+  //                         title="Delete"
+  //                       >
+  //                         <FiTrash2 className="h-3.5 w-3.5" />
+  //                       </motion.button>
+                        
+  //                       {doc.isGoogleDoc ? (
+  //                         <motion.button
+  //                           whileHover={{ scale: 1.1 }}
+  //                           whileTap={{ scale: 0.95 }}
+  //                           onClick={() => window.open(doc.googleDocUrl, '_blank')} 
+  //                           className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" 
+  //                           title="Open Google Doc"
+  //                         >
+  //                           <FiExternalLink className="h-3.5 w-3.5" />
+  //                         </motion.button>
+  //                       ) : (
+  //                         <>
+  //                           <motion.button
+  //                             whileHover={{ scale: 1.1 }}
+  //                             whileTap={{ scale: 0.95 }}
+  //                             onClick={() => window.open(getPreviewUrl(doc.originalFileName, doc.viewUrl), '_blank')} 
+  //                             className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" 
+  //                             title="Preview"
+  //                           >
+  //                             <FiEye className="h-3.5 w-3.5" />
+  //                           </motion.button>
+                            
+  //                           <motion.button
+  //                             whileHover={{ scale: 1.1 }}
+  //                             whileTap={{ scale: 0.95 }}
+  //                             onClick={() => handleDownload(doc.downloadUrl, doc.originalFileName)} 
+  //                             className="p-1.5 text-gray-400 hover:text-green-500 hover:bg-green-50 rounded-lg transition-colors" 
+  //                             title="Download"
+  //                           >
+  //                             <FiDownload className="h-3.5 w-3.5" />
+  //                           </motion.button>
+  //                         </>
+  //                       )}
+  //                     </div>
+  //                   </td>
+  //                 </motion.tr>
+  //               ))}
+  //             </motion.tbody>
+  //           ) : (
+  //             <tr>
+  //               <td colSpan="5" className="px-4 py-8 text-center">
+  //                 <motion.div 
+  //                   initial={{ opacity: 0, scale: 0.95 }}
+  //                   animate={{ opacity: 1, scale: 1 }}
+  //                   className="flex flex-col items-center justify-center text-gray-400"
+  //                 >
+  //                   <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-3">
+  //                     <FiFile className="h-6 w-6 text-gray-400" />
+  //                   </div>
+  //                   <p className="text-xs font-medium text-gray-600">No documents found</p>
+  //                   <p className="text-xxs text-gray-400 mt-1">
+  //                     {searchText || statusFilter !== 'ALL' || typeFilter !== 'ALL' 
+  //                       ? 'Try adjusting your filters' 
+  //                       : 'Upload a document to get started'}
+  //                   </p>
+  //                 </motion.div>
+  //               </td>
+  //             </tr>
+  //           )}
+  //         </tbody>
+  //       </table>
+  //     </div>
+      
+  //     {renderPagination()}
+  //   </div>
+  // );
+
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          {renderSearchFilter()}
+    <div className="w-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      {renderSearchFilter()}
+  
       <div className="w-full overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
+        <table className="w-full table-auto divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               {['originalFileName', 'status', 'editor', 'updatedAt'].map((key) => {
@@ -877,13 +727,13 @@ const DocumentTable = ({ documents, fetchFiles }) => {
                   <th
                     key={key}
                     scope="col"
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
+                    className="px-4 py-3 text-left text-xxs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100/80 transition-colors"
                     onClick={() => handleSort(key)}
                   >
-                    <div className="flex items-center">
+                    <div className="flex items-center gap-1">
                       {labelMap[key]}
                       {sortConfig.key === key && (
-                        <span className="ml-1.5 text-gray-400">
+                        <span className="text-gray-400">
                           {sortConfig.direction === 'asc' ? '↑' : '↓'}
                         </span>
                       )}
@@ -891,108 +741,151 @@ const DocumentTable = ({ documents, fetchFiles }) => {
                   </th>
                 );
               })}
-              <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-xxs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+  
+          {/* ✅ FIXED: Proper motion.tbody (no nested tbody) */}
+          <motion.tbody
+            className="bg-white divide-y divide-gray-200"
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+          >
             {currentItems.length > 0 ? (
               currentItems.map((doc) => (
-                <tr key={doc._id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center">
+                <motion.tr
+                  key={doc._id}
+                  variants={rowVariants}
+                  className="hover:bg-gray-50/80 transition-colors group"
+                >
+                  {/* File Name */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-gray-50 rounded-lg group-hover:bg-white transition-colors">
                         {getFileIcon(doc.originalFileName, doc.isGoogleDoc)}
                       </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900 truncate max-w-[240px]">
-                          {doc.originalFileName}
+  
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-gray-900 truncate max-w-[200px]">
+                            {doc.originalFileName}
+                          </span>
                           {doc.isGoogleDoc && (
-                            <span className="ml-2 text-xs text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">
-                              Google Doc
+                            <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xxs font-medium border border-blue-200">
+                              GD
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-gray-500">
-                          {doc.isGoogleDoc ? 'GOOGLE_DOC' : doc.originalFileName.split('.').pop().toUpperCase()}
+  
+                        <div className="text-xxs text-gray-400">
+                          {doc.isGoogleDoc
+                            ? 'Google Doc'
+                            : (doc.originalFileName?.split('.').pop()?.toUpperCase() || 'FILE')}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${doc.status === 'OPEN' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-gray-100 text-gray-800'}`}>
-                      {doc.status}
-                    </span>
+  
+                  {/* Status */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <StatusBadge status={doc.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      {doc.editor ? `${doc.editor.firstName} ${doc.editor.lastName}` : 'Unknown'}
+  
+                  {/* Editor */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <div className="text-xs text-gray-700">
+                      {doc.editor
+                        ? `${doc.editor.firstName} ${doc.editor.lastName}`
+                        : 'Unknown'}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+  
+                  {/* Updated At */}
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
                     {formatDate(doc.updatedAt)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex justify-end items-center space-x-3">
-                      <button 
-                        onClick={() => deleteFile(doc._id)} 
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors" 
-                        title="Delete"
+  
+                  {/* Actions */}
+                  <td className="px-4 py-3 whitespace-nowrap text-right">
+                    <div className="flex justify-end items-center gap-1">
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => deleteFile(doc._id)}
+                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                       >
-                        <FiTrash2 className="h-4 w-4" />
-                      </button>
+                        <FiTrash2 className="h-3.5 w-3.5" />
+                      </motion.button>
+  
                       {doc.isGoogleDoc ? (
-                        <button 
-                          onClick={() => window.open(doc.googleDocUrl, '_blank')} 
-                          className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" 
-                          title="Open Google Doc"
+                        <motion.button
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => window.open(doc.googleDocUrl, '_blank')}
+                          className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
                         >
-                          <FiExternalLink className="h-4 w-4" />
-                        </button>
+                          <FiExternalLink className="h-3.5 w-3.5" />
+                        </motion.button>
                       ) : (
-                        <button 
-                          onClick={() => window.open(getPreviewUrl(doc.originalFileName, doc.viewUrl), '_blank')} 
-                          className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" 
-                          title="Preview"
-                        >
-                          <FiEye className="h-4 w-4" />
-                        </button>
-                      )}
-                      {!doc.isGoogleDoc && (
-                        <button 
-                          onClick={() => handleDownload(doc.downloadUrl, doc.originalFileName)} 
-                          className="text-green-500 hover:text-green-700 hover:bg-green-50 p-1.5 rounded-lg transition-colors" 
-                          title="Download"
-                        >
-                          <FiDownload className="h-4 w-4" />
-                        </button>
+                        <>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() =>
+                              window.open(
+                                getPreviewUrl(doc.originalFileName, doc.viewUrl),
+                                '_blank'
+                              )
+                            }
+                            className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                          >
+                            <FiEye className="h-3.5 w-3.5" />
+                          </motion.button>
+  
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() =>
+                              handleDownload(doc.downloadUrl, doc.originalFileName)
+                            }
+                            className="p-1.5 text-gray-400 hover:text-green-500 hover:bg-green-50 rounded-lg transition-colors"
+                          >
+                            <FiDownload className="h-3.5 w-3.5" />
+                          </motion.button>
+                        </>
                       )}
                     </div>
                   </td>
-                </tr>
+                </motion.tr>
               ))
             ) : (
               <tr>
-                <td colSpan="5" className="px-6 py-8 text-center">
+                <td colSpan="5" className="px-4 py-8 text-center">
                   <div className="flex flex-col items-center justify-center text-gray-400">
-                    <FiFile className="h-12 w-12 mb-2" />
-                    <p className="text-sm font-medium">No documents found</p>
-                    <p className="text-xs mt-1">Upload or create a new document to get started</p>
+                    <FiFile className="h-6 w-6 mb-3" />
+                    <p className="text-xs font-medium text-gray-600">
+                      No documents found
+                    </p>
+                    <p className="text-xxs text-gray-400 mt-1">
+                      {searchText || statusFilter !== 'ALL' || typeFilter !== 'ALL'
+                        ? 'Try adjusting your filters'
+                        : 'Upload a document to get started'}
+                    </p>
                   </div>
                 </td>
               </tr>
             )}
-          </tbody>
+          </motion.tbody>
         </table>
       </div>
-      
+  
       {renderPagination()}
     </div>
   );
+  
 };
 
 export default DocumentTable;

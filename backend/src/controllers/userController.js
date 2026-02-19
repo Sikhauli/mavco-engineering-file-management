@@ -292,7 +292,7 @@ const getUser = (req, res) => {
 const updateUser = async (req, res) => {
   const userExists = await documentExists(res, req.params.id, User);
   if (!userExists) return routeErrors(res, "", "User does not exist.");
-
+   console.log("Yes, we here")
   // Handle avatar update
   if (req.file) req.body.avatar = newFilePaths(req.file);
   const oldImage = userExists?.avatar;

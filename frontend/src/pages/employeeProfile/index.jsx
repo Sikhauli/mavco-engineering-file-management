@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSnackbar } from 'notistack';
@@ -6,6 +6,7 @@ import {
   API,
   PAYROLL_ENDPOINTS,
   getAxiosError,
+  isAllowed,
   isAdmin,
   isHR
 } from "../../helpers/constants";
@@ -15,9 +16,271 @@ import EmployeeModal from './modal/EditEmployeeModal';
 import {
   FiMail, FiPhone, FiUser, FiCreditCard, FiBriefcase, 
   FiHash, FiMapPin, FiMap, FiGlobe, FiEdit2, FiArrowLeft,
-  FiFileText
+  FiFileText, FiAward, FiCalendar, FiClock, FiStar, FiLock,
+  FiShield, FiUserCheck
 } from "react-icons/fi";
-import { MdOutlineAccountBalanceWallet, MdOutlineFingerprint } from "react-icons/md";
+import { 
+  MdOutlineAccountBalanceWallet, 
+  MdOutlineFingerprint,
+  MdOutlineMoneyOff,
+  MdAdminPanelSettings 
+} from "react-icons/md";
+import { 
+  GiTakeMyMoney, 
+  GiPayMoney, 
+  GiReceiveMoney 
+} from "react-icons/gi";
+import { TbTax, TbReportMoney } from "react-icons/tb";
+import { RiRefund2Fill } from "react-icons/ri";
+import { CiMedicalCase, CiCalculator1 } from "react-icons/ci";
+import { motion, AnimatePresence } from 'framer-motion';
+
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.06,
+      delayChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.35,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
+};
+
+// Permission Badge Component
+const PermissionBadge = ({ type }) => {
+  const config = {
+    admin: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', icon: MdAdminPanelSettings, label: 'Admin Only' },
+    self: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', icon: FiUserCheck, label: 'Self Service' },
+    both: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', icon: FiShield, label: 'Admin & Self' }
+  };
+
+  const { bg, text, border, icon: Icon, label } = config[type] || config.self;
+
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xxs font-medium ${bg} ${text} ${border}`}>
+      <Icon className="w-2.5 h-2.5" />
+      {label}
+    </span>
+  );
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const statusConfig = {
+    ACTIVE: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', dot: 'bg-green-500' },
+    PENDING: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
+    INACTIVE: { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200', dot: 'bg-gray-500' },
+    BLOCKED: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', dot: 'bg-red-500' },
+  };
+
+  const config = statusConfig[status?.toUpperCase()] || statusConfig.INACTIVE;
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-xxs font-medium ${config.bg} ${config.text} ${config.border}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+      {status || 'Unknown'}
+    </span>
+  );
+};
+
+// Info Row Component (compact)
+const InfoRow = ({ label, value, icon: Icon }) => (
+  <div className="flex items-start gap-2 p-2 bg-gray-50/80 rounded-lg border border-gray-100">
+    {Icon && <div className="p-1 bg-white rounded-md text-green-600 shrink-0">{Icon}</div>}
+    <div className="flex-1 min-w-0">
+      <p className="text-xxs text-gray-500 font-medium uppercase tracking-wider">{label}</p>
+      <p className="text-xs font-medium text-gray-800 truncate">
+        {value || <span className="italic text-gray-400">Not provided</span>}
+      </p>
+    </div>
+  </div>
+);
+
+// Section Header Component with Permission Badge
+const SectionHeader = ({ title, icon: Icon, onEdit, canEdit, permissionType = 'self' }) => (
+  <div className="flex items-center justify-between mb-3">
+    <div className="flex items-center gap-2">
+      <div className="p-1.5 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg shrink-0">
+        <Icon className="w-4 h-4 text-green-600" />
+      </div>
+      <div className="flex items-center gap-2">
+        <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">{title}</h3>
+        <PermissionBadge type={permissionType} />
+      </div>
+    </div>
+    {canEdit && (
+      <motion.button
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={onEdit}
+        className="flex items-center gap-1 px-2 py-1 bg-white border border-gray-200 rounded-lg text-xxs font-medium text-gray-600 hover:text-green-600 hover:border-green-200 hover:bg-green-50 transition-all shrink-0"
+      >
+        <FiEdit2 className="w-3 h-3" />
+        Edit
+      </motion.button>
+    )}
+  </div>
+);
+
+// Quick Stats Component
+const QuickStats = ({ employee }) => {
+  const stats = [
+    { label: 'Years Active', value: '2.5', icon: FiCalendar, color: 'blue' },
+    { label: 'Leave Days', value: '15', icon: FiClock, color: 'green' },
+    { label: 'Performance', value: '4.8', icon: FiStar, color: 'purple' },
+    { label: 'Certifications', value: '3', icon: FiAward, color: 'orange' },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+      {stats.map((stat, index) => (
+        <div key={index} className="bg-white rounded-lg border border-gray-100 p-2 shadow-sm">
+          <div className={`w-6 h-6 rounded-lg bg-${stat.color}-50 flex items-center justify-center mb-1`}>
+            <stat.icon className={`w-3.5 h-3.5 text-${stat.color}-600`} />
+          </div>
+          <p className="text-xxs text-gray-500">{stat.label}</p>
+          <p className="text-sm font-bold text-gray-800">{stat.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const EmployeeTaxSection = ({ profileData, canEdit, handleSectionClick, isAdminUser }) => {
+  const taxInfo = profileData?.taxInformation || {};
+  const permissionType = isAdminUser ? 'admin' : 'self';
+  
+  return (
+    <div>
+      <SectionHeader 
+        title="Tax Information" 
+        icon={FiFileText}
+        onEdit={() => handleSectionClick('tax')}
+        canEdit={canEdit}
+        permissionType={permissionType}
+      />
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <InfoRow 
+          label="Tax Number" 
+          value={taxInfo.taxNumber} 
+          icon={<FiHash size={12} />}
+        />
+        <InfoRow 
+          label="Filing Status" 
+          value={taxInfo.taxFilingStatus} 
+          icon={<FiFileText size={12} />}
+        />
+        <InfoRow 
+          label="Monthly Tax" 
+          value={taxInfo.monthlyTax ? `R${taxInfo.monthlyTax?.toLocaleString()}` : null} 
+          icon={<TbTax size={12} />}
+        />
+      </div>
+    </div>
+  );
+};
+
+const EmployeeSalarySection = ({ profileData, canEdit, handleSectionClick, isAdminUser }) => {
+  const salary = profileData?.salary || {};
+  const deductions = salary?.deductions || {};
+  const taxInfo = profileData?.taxInformation || {};
+  const permissionType = 'admin'; // Salary is always admin-only
+  
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+      <SectionHeader 
+        title="Salary Information" 
+        icon={GiPayMoney}
+        onEdit={() => handleSectionClick('salary')}
+        canEdit={canEdit}
+        permissionType={permissionType}
+      />
+      
+      {!isAdminUser && (
+        <div className="mb-3 p-2 bg-gray-50 rounded-lg border border-gray-200 flex items-center gap-2">
+          <FiLock className="w-3 h-3 text-gray-400 shrink-0" />
+          <span className="text-xxs text-gray-500">Salary information is only visible to Admin/HR</span>
+        </div>
+      )}
+
+      {isAdminUser ? (
+        <>
+          {/* Salary Summary Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-2 border border-blue-200">
+              <p className="text-xxs text-blue-600 font-medium mb-1">Base Salary</p>
+              <p className="text-sm font-bold text-blue-800">R{salary?.baseSalary?.toLocaleString() || '0'}</p>
+            </div>
+            <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-2 border border-green-200">
+              <p className="text-xxs text-green-600 font-medium mb-1">Bonus</p>
+              <p className="text-sm font-bold text-green-800">R{salary?.bonus?.toLocaleString() || '0'}</p>
+            </div>
+            <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-2 border border-purple-200">
+              <p className="text-xxs text-purple-600 font-medium mb-1">Overtime</p>
+              <p className="text-sm font-bold text-purple-800">R{salary?.overtime?.toLocaleString() || '0'}</p>
+            </div>
+            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-lg p-2 border border-emerald-200">
+              <p className="text-xxs text-emerald-600 font-medium mb-1">Net Salary</p>
+              <p className="text-sm font-bold text-emerald-800">R{salary?.netSalary?.toLocaleString() || '0'}</p>
+            </div>
+          </div>
+
+          {/* Deductions Section */}
+          <h4 className="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1">
+            <MdOutlineMoneyOff className="w-3.5 h-3.5 text-red-500" />
+            Deductions
+          </h4>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <InfoRow 
+              label="Tax" 
+              value={`-R${taxInfo?.monthlyTax?.toLocaleString() || '0'}`} 
+              icon={<TbTax size={12} />}
+            />
+            <InfoRow 
+              label="UIF" 
+              value={`-R${deductions?.uif?.toLocaleString() || '0'}`} 
+              icon={<RiRefund2Fill size={12} />}
+            />
+            <InfoRow 
+              label="Skills Development" 
+              value={`-R${deductions?.sdl?.toLocaleString() || '0'}`} 
+              icon={<CiCalculator1 size={12} />}
+            />
+            <InfoRow 
+              label="Retirement Fund" 
+              value={`-R${deductions?.retirementFund?.toLocaleString() || '0'}`} 
+              icon={<GiReceiveMoney size={12} />}
+            />
+            <InfoRow 
+              label="Medical Aid" 
+              value={`-R${deductions?.medicalAid?.toLocaleString() || '0'}`} 
+              icon={<CiMedicalCase size={12} />}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="flex items-center justify-center py-6">
+          <p className="text-xs text-gray-400">Sign in as Admin or HR to view salary details</p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const EmployeeProfile = ({ user }) => {
   
@@ -33,19 +296,70 @@ const EmployeeProfile = ({ user }) => {
   const currentUser = useSelector((state) => state.user.value);
   const navigate = useNavigate();
 
-  const profileData = id ? employee : user;
-  const isEditingOwnProfile = !id || currentUser?._id === id;
-  const canEditSensitiveInfo = isAdmin(currentUser) || isHR(currentUser);
-  const canEditBasicInfo = canEditSensitiveInfo || isEditingOwnProfile;
+  // Determine if we're viewing own profile or another employee's
+  const isOwnProfile = !id || currentUser?._id === id;
+  const profileData = id ? employee : currentUser;
+  
+
+  // Permission checks
+  const isAdminUser = isAllowed(currentUser);
+  const isHRUser = isHR(currentUser);
+  const canEditSensitiveInfo = isAdminUser || isHRUser;
+  
+  // Edit permissions per section
+  const canEditProfile = isOwnProfile || canEditSensitiveInfo; // Both
+  const canEditAddress = isOwnProfile || canEditSensitiveInfo; // Both
+  const canEditBanking = isOwnProfile; // Self only (for account changes)
+  const canEditTax = canEditSensitiveInfo; // Admin/HR only
+  const canEditSalary = canEditSensitiveInfo; // Admin/HR only
+  const canEditEmployment = canEditSensitiveInfo; // Admin/HR only
 
   useEffect(() => {
     if (id) {
       fetchEmployeeData(id);
     }
   }, [id]);
-
+  
   const handleSectionClick = (category) => {
-    setActiveModal(category);
+    // Check if user has permission to edit this section
+    let hasPermission = false;
+    
+    switch(category) {
+      case 'profile':
+        hasPermission = canEditProfile;
+        break;
+      case 'address':
+        hasPermission = canEditAddress;
+        break;
+      case 'banking':
+        hasPermission = canEditBanking;
+        break;
+      case 'tax':
+        hasPermission = canEditTax;
+        break;
+      case 'salary':
+        hasPermission = canEditSalary;
+        break;
+      case 'employment':
+        hasPermission = canEditEmployment;
+        break;
+      default:
+        hasPermission = false;
+    }
+    
+    if (hasPermission) {
+      setActiveModal(category);
+    } else {
+      enqueueSnackbar("You don't have permission to edit this section", { variant: "error" });
+    }
+  };
+
+  const handleModalClose = (success) => {
+    setActiveModal(null);
+    if (id && success) {
+      // Only refetch if modal was closed with success
+      fetchEmployeeData(id);
+    }
   };
 
   const getEmployeeName = (filename) => {
@@ -57,330 +371,266 @@ const EmployeeProfile = ({ user }) => {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  const InfoRow = ({ label, value, icon }) => (
-    <div className="flex flex-col p-3 bg-gray-50 rounded-lg">
-      <div className="flex items-center gap-2 mb-1">
-        {icon && <span className="text-green-500">{icon}</span>}
-        <span className="text-sm font-medium text-gray-600">{label}</span>
-      </div>
-      <span className="ml-6 text-sm text-gray-800 font-semibold">
-        {value || <span className="italic text-gray-400">Not provided</span>}
-      </span>
-    </div>
-  );
-
-  const EmployeeTaxSection = () => {
-    const taxInfo = profileData?.taxInformation || {};
-    
+  // Loading state
+  if (id && !employee) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-semibold text-gray-800">Tax Information</h3>
-          {canEditBasicInfo && (
-            <button
-              onClick={() => handleSectionClick('tax')}
-              className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700 transition-colors"
-            >
-              <FiEdit2 size={14} />
-              Edit
-            </button>
-          )}
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InfoRow 
-            label="Tax Number" 
-            value={taxInfo.taxNumber || 'Not provided'} 
-            icon={<FiHash size={16} />}
-          />
-
-          <InfoRow 
-            label="Filing Status" 
-            value={taxInfo.taxFilingStatus || 'Not provided'} 
-            icon={<FiFileText size={16} />}
-          />
-
+      <div className="min-h-screen bg-gray-50/80 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-green-500/30 border-t-green-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-sm text-gray-500">Loading employee data...</p>
         </div>
       </div>
     );
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="mb-6">        
-        <div className="flex justify-between items-start">
-          <div className='flex gap-2 items-center'>
-            <button 
-              onClick={() => navigate(-1)}
-              className="flex items-center border border-green-500 gap-2 text-gray-600 hover:text-gray-800 transition-colors p-2 rounded-lg"
-            >
-              <FiArrowLeft size={18} />
-            </button>
-            <p className="text-gray-600 text-2xl capitalize">
-              {isEditingOwnProfile ? "Your Profile" : `${profileData?.firstName}'s Profile`}
-            </p>
-          </div>
-        </div>
-      </div>
+    <motion.div 
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="min-h-screen bg-gray-50/80 font-sans"
+    >
+      {/* Custom font sizes */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+      `}</style>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Card */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Profile Information</h3>
-              {canEditBasicInfo && (
-                <button
-                  onClick={() => handleSectionClick('profile')}
-                  className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700 transition-colors"
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4">
+        {/* Header */}
+        <motion.div variants={itemVariants} className="mb-4">
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 p-4 shadow-lg">
+            <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.05, x: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate(-1)}
+                  className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg backdrop-blur-sm transition-colors"
                 >
-                  <FiEdit2 size={14} />
-                  Edit
-                </button>
+                  <FiArrowLeft className="w-4 h-4 text-white" />
+                </motion.button>
+                <div>
+                  <h1 className="text-sm font-bold text-white flex items-center gap-2 capitalize">
+                    {isOwnProfile ? "Your Profile" : `${profileData?.firstName || 'Employee'}'s Profile`}
+                    <StatusBadge status={profileData?.status} />
+                  </h1>
+                  <p className="text-xxs text-green-100">View and manage employee information</p>
+                </div>
+              </div>
+              {canEditSensitiveInfo && (
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-lg text-xxs text-white border border-white/20 flex items-center gap-1">
+                    <MdAdminPanelSettings className="w-3 h-3" />
+                    Admin Access
+                  </span>
+                </div>
               )}
             </div>
+          </div>
+        </motion.div>
 
-            <div className="text-center mb-6">
-              <div className="w-32 h-32 mx-auto rounded-full bg-gradient-to-tr from-green-100 to-purple-100 p-1.5 mb-4">
-                <div className="w-full h-full rounded-full border-4 border-white bg-white flex items-center justify-center overflow-hidden">
-                  {profileData?.avatar ? (
-                    <img
-                      src={profileData.avatar}
-                      alt="Employee Avatar"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center">
-                      <FiUser className="text-gray-400" size={32} />
-                    </div>
-                  )}
+        {/* Quick Stats - Only visible to Admin/HR or own profile */}
+        {(canEditSensitiveInfo || isOwnProfile) && (
+          <motion.div variants={itemVariants}>
+            <QuickStats employee={profileData} />
+          </motion.div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Profile Card - Left Column */}
+          <motion.div variants={itemVariants} className="lg:col-span-1">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              {/* Profile Header with Cover */}
+              <div className="h-16 bg-gradient-to-r from-green-500 to-emerald-500 relative">
+                <div className="absolute -bottom-8 left-4">
+                  <div className="w-16 h-16 rounded-xl border-4 border-white bg-white shadow-lg overflow-hidden">
+                    {profileData?.avatar ? (
+                      <img
+                        src={profileData.avatar}
+                        alt="Employee Avatar"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-green-50 to-emerald-50 flex items-center justify-center">
+                        <FiUser className="text-green-500" size={24} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <h2 className="text-xl font-bold text-gray-800 capitalize mb-1">
-                {profileData?.firstName} {profileData?.lastName}
-              </h2>
-              <p className="text-gray-600 font-medium mb-3">
-                {profileData?.jobTitle || "Job Not Provided"}
-              </p>
+              <div className="pt-10 px-4 pb-4">
+                <div className="flex justify-between items-start mb-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-gray-800 capitalize">
+                      {profileData?.firstName} {profileData?.lastName}
+                    </h2>
+                    <p className="text-xxs text-gray-500">
+                      {profileData?.jobTitle || "Job Not Provided"}
+                    </p>
+                  </div>
+                  {canEditProfile && (
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => handleSectionClick('profile')}
+                      className="p-1.5 bg-gray-100 hover:bg-green-100 rounded-lg text-gray-600 hover:text-green-600 transition-colors"
+                      title="Edit Profile"
+                    >
+                      <FiEdit2 size={12} />
+                    </motion.button>
+                  )}
+                </div>
 
-              <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                profileData?.status === 'Active' 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-gray-100 text-gray-800'
-              }`}>
-                {profileData?.status}
+                {/* Quick Info Badges */}
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xxs font-medium border border-blue-200">
+                    {profileData?.employeeType || 'Employee'}
+                  </span>
+                  <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded-full text-xxs font-medium border border-purple-200">
+                    {profileData?.department || 'No Dept'}
+                  </span>
+                  <span className="px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full text-xxs font-medium border border-amber-200">
+                    ID: {profileData?.employeeNumber || 'N/A'}
+                  </span>
+                </div>
+
+                {/* Contact Info */}
+                <div className="space-y-2">
+                  <InfoRow 
+                    label="Email" 
+                    value={profileData?.email} 
+                    icon={<FiMail size={10} />}
+                  />
+                  <InfoRow 
+                    label="Phone" 
+                    value={profileData?.phoneNumber} 
+                    icon={<FiPhone size={10} />}
+                  />
+                  <InfoRow 
+                    label="Identity Number" 
+                    value={profileData?.identityNumber} 
+                    icon={<MdOutlineFingerprint size={10} />}
+                  />
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right Column - Details */}
+          <motion.div variants={itemVariants} className="lg:col-span-2 space-y-4">
+            {/* Address Card - Both can edit */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <SectionHeader 
+                title="Address Information" 
+                icon={FiMapPin}
+                onEdit={() => handleSectionClick('address')}
+                canEdit={canEditAddress}
+                permissionType={isAdminUser ? 'both' : 'self'}
+              />
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <InfoRow 
+                  label="Street" 
+                  value={profileData?.address?.street} 
+                  icon={<FiMap size={10} />}
+                />
+                <InfoRow 
+                  label="City" 
+                  value={profileData?.address?.city} 
+                  icon={<FiMapPin size={10} />}
+                />
+                <InfoRow 
+                  label="Province" 
+                  value={profileData?.address?.province} 
+                  icon={<FiGlobe size={10} />}
+                />
+                <InfoRow 
+                  label="Zip Code" 
+                  value={profileData?.address?.zipCode} 
+                  icon={<FiHash size={10} />}
+                />
               </div>
             </div>
 
-            <div className="space-y-3 mt-14">
-              <InfoRow 
-                label="Email" 
-                value={profileData?.email} 
-                icon={<FiMail size={16} />}
+            {/* Banking Details Card - Self only */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <SectionHeader 
+                title="Banking Details" 
+                icon={FiCreditCard}
+                onEdit={() => handleSectionClick('banking')}
+                canEdit={canEditBanking}
+                permissionType="self"
               />
-              <InfoRow 
-                label="Phone" 
-                value={profileData?.phoneNumber} 
-                icon={<FiPhone size={16} />}
-              />
-              <InfoRow 
-                label="Employee Type" 
-                value={profileData?.employeeType} 
-                icon={<FiUser size={16} />}
-              />
-              <InfoRow 
-                label="Department" 
-                value={profileData?.department} 
-                icon={<FiBriefcase size={16} />}
-              />
-              <InfoRow 
-                label="ID" 
-                value={profileData?.identityNumber} 
-                icon={<MdOutlineFingerprint size={16} />}
-                highlight
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Personal Details */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Address Card */}
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Address Information</h3>
-              {canEditBasicInfo && (
-                <button
-                  onClick={() => handleSectionClick('address')}
-                  className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700 transition-colors"
-                >
-                  <FiEdit2 size={14} />
-                  Edit
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <InfoRow 
-                label="Street" 
-                value={profileData?.address?.street} 
-                icon={<FiMap size={16} />}
-              />
-              <InfoRow 
-                label="City" 
-                value={profileData?.address?.city} 
-                icon={<FiMapPin size={16} />}
-              />
-              <InfoRow 
-                label="Province" 
-                value={profileData?.address?.province} 
-                icon={<FiGlobe size={16} />}
-              />
-              <InfoRow 
-                label="Zip Code" 
-                value={profileData?.address?.zipCode} 
-                icon={<FiHash size={16} />}
-              />
-            </div>
-          </div>
-
-          {/* Banking Details Card */}
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Banking Details</h3>
-              {canEditBasicInfo && (
-                <button
-                  onClick={() => handleSectionClick('banking')}
-                  className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700 transition-colors"
-                >
-                  <FiEdit2 size={14} />
-                  Edit
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <InfoRow 
-                label="Bank Name" 
-                value={profileData?.bankingDetails?.bankName} 
-                icon={<FiCreditCard size={16} />}
-              />
-              <InfoRow 
-                label="Branch Code" 
-                value={profileData?.bankingDetails?.branchCode} 
-                icon={<FiHash size={16} />}
-              />
-              <InfoRow 
-                label="Account Number" 
-                value={profileData?.bankingDetails?.bankAccountNumber} 
-                icon={<MdOutlineAccountBalanceWallet size={16} />}
-              />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <EmployeeTaxSection />
-            {/* <PayslipSection /> */}
-          </div>
-
-          {/* Salary Information - Admin/HR Only */}
-          {/* <div className="bg-white rounded-xl shadow-sm p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Salary Information</h3>
-              {canEditSensitiveInfo ? (
-                <button
-                  onClick={() => handleSectionClick('salary')}
-                  className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700 transition-colors"
-                >
-                  <FiEdit2 size={14} />
-                  Edit
-                </button>
-              ) : (
-                <span className="text-sm text-gray-400 flex items-center gap-1">
-                  <FiLock size={12} />
-                  Admin/HR only
-                </span>
-              )}
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <InfoRow 
+                  label="Bank Name" 
+                  value={profileData?.bankingDetails?.bankName} 
+                  icon={<FiCreditCard size={10} />}
+                />
+                <InfoRow 
+                  label="Branch Code" 
+                  value={profileData?.bankingDetails?.branchCode} 
+                  icon={<FiHash size={10} />}
+                />
+                <InfoRow 
+                  label="Account Number" 
+                  value={profileData?.bankingDetails?.bankAccountNumber} 
+                  icon={<MdOutlineAccountBalanceWallet size={10} />}
+                />
+                <InfoRow 
+                  label="Account Type" 
+                  value={profileData?.bankingDetails?.accountType} 
+                  icon={<GiPayMoney size={10} />}
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-              <InfoCard
-                label="Base Salary"
-                value={`R${profileData?.salary?.baseSalary?.toLocaleString() || '0'}`}
-                icon={<GiTakeMyMoney size={18} />}
-              />
-              <InfoCard
-                label="Bonus"
-                value={`R${profileData?.salary?.bonus?.toLocaleString() || '0'}`}
-                icon={<FiCalendar size={18} />}
-              />
-              <InfoCard
-                label="Overtime"
-                value={`R${profileData?.salary?.overtime?.toLocaleString() || '0'}`}
-                icon={<FiCalendar size={18} />}
-              />
-              <InfoCard
-                label="Net Salary"
-                value={`R${profileData?.salary?.netSalary?.toLocaleString() || '0'}`}
-                icon={<MdOutlineAccountBalanceWallet size={18} />}
-                highlight
+            {/* Tax Information Card - Admin only */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <EmployeeTaxSection 
+                profileData={profileData}
+                canEdit={canEditTax}
+                handleSectionClick={handleSectionClick}
+                isAdminUser={canEditSensitiveInfo}
               />
             </div>
 
-            <h4 className="text-md font-semibold text-gray-800 mb-4">Deductions</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <InfoCard
-                label="Tax"
-                value={`-R${profileData?.taxInformation?.monthlyTax?.toLocaleString() || '0'}`}
-                icon={<TbTax size={18} />}
-                variant="danger"
+            {/* Salary Information Card - Admin only */}
+            {isAllowed(currentUser) && (
+              <EmployeeSalarySection 
+                profileData={profileData}
+                canEdit={canEditSalary}
+                handleSectionClick={handleSectionClick}
+                isAdminUser={canEditSensitiveInfo}
               />
-              <InfoCard
-                label="UIF"
-                value={`-R${profileData?.salary?.deductions?.uif?.toLocaleString() || '0'}`}
-                icon={<RiRefund2Fill size={18} />}
-                variant="danger"
-              />
-              <InfoCard
-                label="Skills Development"
-                value={`-R${profileData?.salary?.deductions?.sdl?.toLocaleString() || '0'}`}
-                icon={<FiFileText size={18} />}
-                variant="danger"
-              />
-              <InfoCard
-                label="Retirement Fund"
-                value={`-R${profileData?.salary?.deductions?.retirementFund?.toLocaleString() || '0'}`}
-                icon={<CiMedicalCase size={18} />}
-                variant="danger"
-              />
-              <InfoCard
-                label="Medical Aid"
-                value={`-R${profileData?.salary?.deductions?.medicalAid?.toLocaleString() || '0'}`}
-                icon={<CiMedicalCase size={18} />}
-                variant="danger"
-              />
-            </div>
-          </div> */}
+            )}
+          </motion.div>
         </div>
       </div>
 
       {/* Edit Modal */}
-      {activeModal && (
-        <EmployeeModal
-          category={activeModal}
-          data={{
-            ...profileData,
-            ...profileData?.address,
-            ...profileData?.taxInfo,
-            ...profileData?.salary,
-            ...profileData?.banking
-          }}
-          onClose={(success) => {
-            setActiveModal(null);
-            if (id) fetchEmployeeData(id);
-          }}
-        />
-      )}
-    </div>
+      <AnimatePresence>
+        {activeModal && (
+          <EmployeeModal
+            category={activeModal}
+            data={{
+              ...profileData,
+              ...profileData?.address,
+              ...profileData?.taxInformation,
+              ...profileData?.salary,
+              ...profileData?.bankingDetails
+            }}
+            onClose={handleModalClose}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 };
 

@@ -261,7 +261,10 @@ const router = createBrowserRouter([
             path: "achievements",
             element: <AddLearners />,
           },
-          
+          {
+            path: "profile",
+            element: <EmployeeProfile />,
+          },          
         ],
       },
        // Finance routes

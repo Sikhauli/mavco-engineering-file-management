@@ -77,7 +77,7 @@ const EmployeeModal = ({ category, data, onClose }) => {
           }
         };
       }
-      const response = await API.patch(`${USER_ENDPOINTS.update}${data._id}`, payload)
+      await API.patch(`${USER_ENDPOINTS.update}${data._id}`, payload)
       enqueueSnackbar(`Successfully updated employee ${category}!`, {
         variant: "success",
       });

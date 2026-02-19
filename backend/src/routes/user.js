@@ -55,7 +55,7 @@ const {
 
   router.patch(
     "/:id",
-    adminAuthentication,
+    userAuthentication,
     updateUser
   );
 

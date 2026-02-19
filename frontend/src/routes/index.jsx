@@ -25,7 +25,8 @@ import {
   MdOutlinePayments,
   MdOutlineWorkOutline,
   MdOutlineAssessment,
-  MdDocumentScanner
+  MdDocumentScanner,
+  MdAccountCircle
 } from "react-icons/md";
 import { 
   LuShrink,
@@ -315,16 +316,16 @@ const menuItems = {
     //   label: "Achievements", 
     //   icon: <FiAward className="w-5 h-5" />
     // },
-    // { 
-    //   path: "employee/profile", 
-    //   label: "My Profile", 
-    //   icon: <FiUser className="w-5 h-5" />
-    // },
+    { 
+      path: "employee/profile", 
+      label: "My Profile", 
+      icon: <FiUser className="w-5 h-5" />
+    },
     // { 
     //   path: "employee/settings", 
     //   label: "Preferences", 
     //   icon: <FiSettings className="w-5 h-5" />
-    // }
+    // },
   ]
 };
 

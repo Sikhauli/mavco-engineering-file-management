@@ -34,7 +34,8 @@ import {
   FiAlertCircle,
   FiXCircle,
   FiSearch,
-  FiChevronDown
+  FiChevronDown,
+  FiUser,
 } from 'react-icons/fi';
 import { 
   BsFilePdf, 
@@ -81,7 +82,7 @@ const StatCard = ({ icon: Icon, label, value, color = 'blue' }) => {
   return (
     <motion.div 
       whileHover={{ y: -1 }}
-      className={`bg-gradient-to-br ${colors[color]} p-3 rounded-xl border shadow-sm`}
+      className={`bg-linear-to-br ${colors[color]} p-3 rounded-xl border shadow-sm`}
     >
       <div className="flex items-center gap-2">
         <div className="p-1.5 bg-white/60 rounded-lg">
@@ -122,14 +123,31 @@ const FilterButton = ({ label, active, onClick, count }) => (
 // Document Card Component
 const DocumentCard = ({ doc, onDelete, getFileIcon, getStatusColor, getTypeColor, formatDate }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const currentUser = useSelector((state) => state.user.value);
 
+  // Determine if user is admin/HR/finance who can approve
+  const canApprove = ['ADMIN', 'SUPER-ADMIN', 'HR', 'FINANCE'].includes(currentUser?.type?.toUpperCase());
+  
+  // Determine document status
   const statusIcons = {
-    APPROVED: <FiCheckCircle className="w-3 h-3" />,
-    PENDING: <FiClock className="w-3 h-3" />,
-    REJECTED: <FiXCircle className="w-3 h-3" />,
-    OPEN: <FiAlertCircle className="w-3 h-3" />
+    approved: <FiCheckCircle className="w-3 h-3 text-green-600" />,
+    pending: <FiClock className="w-3 h-3 text-amber-500" />,
+    rejected: <FiXCircle className="w-3 h-3 text-red-500" />,
   };
 
+  const statusLabels = {
+    approved: 'Approved',
+    pending: 'Pending Approval',
+    rejected: 'Rejected'
+  };
+
+  // Get display status from doc properties
+  const displayStatus = doc.isApproved === "approved"
+    ? "approved"
+    : doc.isApproved === "rejected"
+    ? "rejected"
+    : "pending";
+    
   return (
     <motion.div
       variants={itemVariants}
@@ -140,25 +158,44 @@ const DocumentCard = ({ doc, onDelete, getFileIcon, getStatusColor, getTypeColor
       <div className={`
         relative p-3 rounded-xl border-2 transition-all duration-200
         ${isHovered 
-          ? 'border-green-200 bg-gradient-to-r from-green-50/30 to-transparent shadow-md' 
-          : 'border-gray-100 bg-white hover:border-gray-200'
+          ? 'border-green-200 bg-linear-to-r from-green-50/30 to-transparent shadow-md' 
+          :  displayStatus === "approved" 
+            ? 'border-green-100 bg-green-50/30' 
+            : displayStatus === "rejected"
+              ? 'border-red-100 bg-red-50/30'
+              : 'border-gray-100 bg-white hover:border-gray-200'
         }
       `}>
         {/* Header with icon and status */}
         <div className="flex items-start justify-between mb-2">
           <div className={`
             p-2 rounded-lg transition-all duration-200
-            ${isHovered ? 'bg-gradient-to-br from-green-500 to-emerald-500' : 'bg-gray-100'}
+            ${isHovered 
+              ? 'bg-linear-to-br from-green-500 to-emerald-500' 
+              :  displayStatus === "approved"
+                ? 'bg-green-100'
+                : displayStatus === "rejected"
+                  ? 'bg-red-100'
+                  : 'bg-gray-100'
+            }
           `}>
-            <span className="text-lg">
+            <span className={`text-lg ${
+              isHovered 
+                ? 'text-white' 
+                :  displayStatus === "approved"
+                  ? 'text-green-600'
+                  : displayStatus === "rejected"
+                    ? 'text-red-600'
+                    : 'text-gray-600'
+            }`}>
               {getFileIcon(doc.originalFileName)}
             </span>
           </div>
           
           <div className="flex items-center gap-1.5">
-            <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xxs font-medium border ${getStatusColor(doc.status)}`}>
-              {statusIcons[doc.status] || null}
-              {doc.status}
+            <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xxs font-medium border ${getStatusColor(displayStatus)}`}>
+              {statusIcons[displayStatus]}
+              {statusLabels[displayStatus]}
             </span>
           </div>
         </div>
@@ -166,13 +203,13 @@ const DocumentCard = ({ doc, onDelete, getFileIcon, getStatusColor, getTypeColor
         {/* Document Info */}
         <div className="mb-3">
           <h3 className="text-xs font-semibold text-gray-800 mb-1 truncate group-hover:text-green-700 transition-colors">
-            {doc.name || doc.originalFileName}
+            {doc.name || doc.originalFileName || 'Untitled Document'}
           </h3>
           
           <div className="flex items-center gap-2 text-xxs text-gray-500">
             <span className="flex items-center gap-1">
               <FiFile className="w-3 h-3" />
-              {doc.size}
+              {doc.size || '0 MB'}
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
@@ -180,49 +217,68 @@ const DocumentCard = ({ doc, onDelete, getFileIcon, getStatusColor, getTypeColor
               {formatDate(doc.createdAt)}
             </span>
           </div>
+          
+          {/* Show rejection reason if available */}
+          {doc.rejected && (
+            <div className="mt-1 text-xxs text-red-600 bg-red-50 p-1 rounded border border-red-100">
+              <span className="font-medium">Reason:</span> Please upload a more clear and visible document, thanks
+            </div>
+          )}
         </div>
 
         {/* Footer with type and actions */}
         <div className="flex items-center justify-between">
           <span className={`px-2 py-0.5 rounded-full text-xxs font-medium border ${getTypeColor(doc.type)}`}>
-            {doc.type}
+            {doc.type || 'Document'}
           </span>
 
           <div className="flex items-center gap-0.5">
+            {/* View Button */}
             <motion.a
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
-              href={doc.downloadUrl}
+              href={doc.viewUrl || doc.imageUrl}
               target="_blank"
               rel="noopener noreferrer"
+              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+              title="View Document"
+            >
+              <FiEye className="w-3.5 h-3.5" />
+            </motion.a>
+            
+            {/* Download Button */}
+            <motion.a
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              href={doc.downloadUrl || doc.imageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={doc.originalFileName}
               className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
               title="Download"
             >
               <FiDownload className="w-3.5 h-3.5" />
             </motion.a>
             
-            <motion.a
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              href={doc.viewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-              title="View"
-            >
-              <FiEye className="w-3.5 h-3.5" />
-            </motion.a>
-            
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => onDelete(doc._id)}
-              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              title="Delete"
-            >
-              <FiTrash2 className="w-3.5 h-3.5" />
-            </motion.button>
+            {/* Delete Button - Only show for document owner or admins */}
+            {(currentUser?._id === doc.owner?._id || currentUser?._id === doc.editor?._id || canApprove) && (
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => onDelete(doc._id)}
+                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                title="Delete Document"
+              >
+                <FiTrash2 className="w-3.5 h-3.5" />
+              </motion.button>
+            )}
           </div>
+        </div>
+
+        {/* Uploader info */}
+        <div className="mt-2 pt-2 border-t border-gray-100 text-xxs text-gray-400 flex items-center gap-1">
+          <FiUser className="w-2.5 h-2.5" />
+          Uploaded by: {doc.owner?.firstName || doc.editor?.firstName || 'Unknown'} {doc.owner?.lastName || doc.editor?.lastName || ''}
         </div>
 
         {/* Hover accent line */}
@@ -263,7 +319,7 @@ const UploadModal = ({ isOpen, onClose, onSubmit, title, documentTypes, newDocum
           onClick={(e) => e.stopPropagation()}
         >
           {/* Modal Header */}
-          <div className="relative bg-gradient-to-r from-green-600 to-emerald-600 p-4">
+          <div className="relative bg-linear-to-r from-green-600 to-emerald-600 p-4">
             <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
             <div className="relative flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -612,7 +668,7 @@ const DocumentManager = () => {
       <div className="max-w-7xl mx-auto">
         {/* Header Section - Simplified */}
         <motion.div variants={itemVariants} className="mb-4">
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 p-4 shadow-lg">
+          <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-green-600 to-emerald-600 p-4 shadow-lg">
             <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
             
             <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

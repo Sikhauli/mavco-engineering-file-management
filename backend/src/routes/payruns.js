@@ -2,6 +2,7 @@ const express = require("express");
 const {
   getPayruns,
   getPayrun,
+  deletePayrun,
   createPayrun,
   calculatePayrun,
   submitForApproval,
@@ -29,6 +30,7 @@ const router = express.Router();
 
 router.get('/', userAuthentication, getPayruns);
 router.get('/:id', userAuthentication, getPayrun);
+router.delete('/:id', userAuthentication, deletePayrun);
 router.post('/', adminAuthentication,  createPayrun);
 router.post('/:id/calculate', adminAuthentication, calculatePayrun);
 router.post('/:id/submit', adminAuthentication, submitForApproval);

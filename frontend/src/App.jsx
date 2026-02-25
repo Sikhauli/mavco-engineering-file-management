@@ -30,7 +30,7 @@ import DocumentManager from './pages/EmployeeManagement/DocumentManager.jsx'
 
 // Dashboards
 import StudentsDashboard from './pages/LearnerManagement/dashboard'
-import Dashboard from "./pages/dashboard";
+import Dashboard from "./pages/dashboard/index.jsx";
 import FinanceDashboard from "./pages/dashboard/FinanceDashboard.jsx"
 import HRDashboard from "./pages/dashboard/HRDashboard.jsx"
 import EmployeeDashboard from "./pages/dashboard/EmployeeDashboard.jsx"

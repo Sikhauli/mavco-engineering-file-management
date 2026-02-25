@@ -23,7 +23,15 @@ import {
   Award,
   Zap,
   Star,
-  Activity
+  Activity,
+  GraduationCap,
+  Hammer,
+  Droplets,
+  Wrench,
+  Paintbrush,
+  BrickWall,
+  Settings,
+  Layers
 } from 'lucide-react';
 
 // Animation variants
@@ -50,6 +58,14 @@ const itemVariants = {
   }
 };
 
+// Learner trades/groups
+const LEARNER_TRADES = [
+  { id: 'plastering', label: 'Plastering', icon: Paintbrush, color: 'blue' },
+  { id: 'plumbing', label: 'Plumbing', icon: Droplets, color: 'cyan' },
+  { id: 'carpentry', label: 'Carpentry', icon: Hammer, color: 'amber' },
+  { id: 'bricklaying', label: 'Bricklaying', icon: BrickWall, color: 'orange' },
+];
+
 // Stats Card Component
 const StatsCard = ({ icon: Icon, label, value, trend, color = 'blue' }) => {
   const colors = {
@@ -57,6 +73,8 @@ const StatsCard = ({ icon: Icon, label, value, trend, color = 'blue' }) => {
     purple: 'from-purple-500 to-purple-600 bg-purple-50 text-purple-600',
     green: 'from-green-500 to-green-600 bg-green-50 text-green-600',
     orange: 'from-orange-500 to-orange-600 bg-orange-50 text-orange-600',
+    cyan: 'from-cyan-500 to-cyan-600 bg-cyan-50 text-cyan-600',
+    amber: 'from-amber-500 to-amber-600 bg-amber-50 text-amber-600',
   };
 
   return (
@@ -68,9 +86,9 @@ const StatsCard = ({ icon: Icon, label, value, trend, color = 'blue' }) => {
         <div className={`p-2.5 rounded-lg bg-gradient-to-br ${colors[color]} bg-opacity-10`}>
           <Icon className="w-4 h-4 text-white" />
         </div>
-        {trend && (
+        {trend !== undefined && (
           <span className={`text-xxs font-medium px-2 py-1 rounded-full flex items-center gap-1 ${
-            trend > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
+            trend > 0 ? 'bg-green-50 text-green-600' : trend < 0 ? 'bg-red-50 text-red-600' : 'bg-gray-50 text-gray-600'
           }`}>
             <Activity className="w-3 h-3" />
             {trend > 0 ? '+' : ''}{trend}%
@@ -86,7 +104,7 @@ const StatsCard = ({ icon: Icon, label, value, trend, color = 'blue' }) => {
 };
 
 // Filter Button Component
-const FilterButton = ({ label, icon: Icon, onClick, variant = 'default', count }) => {
+const FilterButton = ({ label, icon: Icon, onClick, variant = 'default', count, active }) => {
   const variants = {
     default: 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50',
     primary: 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100',
@@ -94,6 +112,9 @@ const FilterButton = ({ label, icon: Icon, onClick, variant = 'default', count }
     purple: 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100',
     orange: 'bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100',
     green: 'bg-green-50 border-green-200 text-green-700 hover:bg-green-100',
+    blue: 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100',
+    cyan: 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100',
+    amber: 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100',
   };
 
   return (
@@ -101,7 +122,9 @@ const FilterButton = ({ label, icon: Icon, onClick, variant = 'default', count }
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2 rounded-lg border font-medium text-xxs transition-all duration-200 relative ${variants[variant]}`}
+      className={`flex items-center gap-2 px-3 py-2 rounded-lg border font-medium text-xxs transition-all duration-200 relative ${
+        active ? 'ring-2 ring-offset-1 ring-blue-500/30' : ''
+      } ${variants[variant]}`}
     >
       {Icon && <Icon className="w-3.5 h-3.5" />}
       {label}
@@ -115,7 +138,7 @@ const FilterButton = ({ label, icon: Icon, onClick, variant = 'default', count }
 };
 
 // Employee Card Component
-const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
+const EmployeeCard = React.forwardRef(({ emp, checked, isUnavailable, onToggle, onAddData }, ref) => {
   const getTypeColor = (type) => {
     if (type === 'monthly') return 'bg-blue-50 text-blue-700 border-blue-200';
     if (type === 'weekly') return 'bg-green-50 text-green-700 border-green-200';
@@ -126,8 +149,11 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
     ? emp.employmentDetails?.stipendType 
     : emp.employmentDetails?.salaryType;
 
+  const isLearner = emp.type === 'LEARNER';
+
   return (
     <motion.div
+      ref={ref}
       layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -141,6 +167,7 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
           : 'border-slate-100 bg-white hover:border-slate-200'
         }
         ${isUnavailable ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}
+        ${isLearner ? 'border-l-4 border-l-amber-400' : ''}
       `}
     >
       <div className="flex items-start gap-2.5">
@@ -166,7 +193,9 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
         </div>
 
         {/* Avatar/Initials */}
-        <div className="shrink-0 w-8 h-8 rounded-lg bg-linear-to-br from-slate-100 to-slate-200 flex items-center justify-center">
+        <div className={`shrink-0 w-8 h-8 rounded-lg bg-linear-to-br from-slate-100 to-slate-200 flex items-center justify-center ${
+          isLearner ? 'ring-2 ring-amber-200' : ''
+        }`}>
           <span className="text-xs font-semibold text-slate-600">
             {emp.firstName?.charAt(0)}{emp.lastName?.charAt(0)}
           </span>
@@ -178,6 +207,11 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
             <h4 className="text-xs font-semibold text-slate-900 truncate">
               {emp.firstName} {emp.lastName}
             </h4>
+            {isLearner && (
+              <span className="text-xxs px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                {emp.position || emp.tradeDescription || 'Learner'}
+              </span>
+            )}
             {paymentType && (
               <span className={`text-xxs px-1.5 py-0.5 rounded-full border ${getTypeColor(paymentType)}`}>
                 {paymentType}
@@ -185,7 +219,7 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
             )}
           </div>
           <p className="text-xxs text-slate-500 truncate">
-            {emp.email || 'No email'}
+            {emp.email || emp.identityNumber || 'No email'}
           </p>
         </div>
 
@@ -213,7 +247,76 @@ const EmployeeCard = ({ emp, checked, isUnavailable, onToggle, onAddData }) => {
       </div>
     </motion.div>
   );
-};
+});
+
+// Learner Group Card Component
+const LearnerGroupCard = React.forwardRef(({ group, count, selected, onToggle, isUnavailable  }, ref) => {
+
+  const groupColors = {
+    plastering: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: Paintbrush },
+    plumbing: { bg: 'bg-cyan-50', border: 'border-cyan-200', text: 'text-cyan-700', icon: Droplets },
+    carpentry: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', icon: Hammer },
+    bricklaying: { bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-700', icon: BrickWall },
+  };
+
+  const colors = groupColors[group.id] || groupColors.plastering;
+  const Icon = colors.icon;
+
+  return (
+    <motion.div
+      layout
+      variants={itemVariants}
+      onClick={() => !isUnavailable && onToggle()}
+      className={`
+        relative p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer
+        ${selected 
+          ? `${colors.bg} ${colors.border} shadow-md` 
+          : 'bg-white border-slate-200 hover:border-slate-300'
+        }
+        ${isUnavailable ? 'opacity-40 cursor-not-allowed' : ''}
+      `}
+    >
+      <div className="flex items-start justify-between mb-3">
+        <div className={`p-2.5 rounded-lg ${colors.bg}`}>
+          <Icon className={`w-5 h-5 ${colors.text}`} />
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-xs font-bold text-slate-900">{count}</span>
+          <span className="text-xxs text-slate-500">learners</span>
+        </div>
+      </div>
+
+      <h3 className={`text-sm font-semibold mb-1 ${colors.text}`}>
+        {group.label}
+      </h3>
+      
+      <div className="flex items-center justify-between">
+        <span className="text-xxs text-slate-400">Group payrun</span>
+        
+        {/* Custom Checkbox */}
+        <div className={`
+          w-5 h-5 rounded border-2 flex items-center justify-center transition-all
+          ${selected 
+            ? 'bg-blue-500 border-blue-500' 
+            : 'border-slate-300 bg-white'
+          }
+        `}>
+          <AnimatePresence>
+            {selected && (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+              >
+                <Check className="w-3 h-3 text-white" strokeWidth={3} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </motion.div>
+  );
+});
 
 // Form Input Component
 const FormInput = ({ label, error, icon: Icon, children, helper }) => (
@@ -229,12 +332,14 @@ const FormInput = ({ label, error, icon: Icon, children, helper }) => (
 );
 
 // Quick Stats Bar
-const QuickStatsBar = ({ total, selected, monthly, weekly }) => (
-  <div className="grid grid-cols-4 gap-3 mb-4">
-    <StatsCard icon={Users} label="Total" value={total} trend={12} color="blue" />
+const QuickStatsBar = ({ total, selected, monthly, weekly, learnerCount, employeeCount }) => (
+  <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
+    <StatsCard icon={Users} label="Total" value={total} color="blue" />
     <StatsCard icon={Check} label="Selected" value={selected} color="green" />
     <StatsCard icon={Zap} label="Monthly" value={monthly} color="purple" />
     <StatsCard icon={TrendingUp} label="Weekly" value={weekly} color="orange" />
+    <StatsCard icon={GraduationCap} label="Learners" value={learnerCount} color="amber" />
+    <StatsCard icon={Award} label="Employees" value={employeeCount} color="cyan" />
   </div>
 );
 
@@ -262,7 +367,9 @@ export default function PayrunCreate() {
     weeklyPayDay: 'monday',
     biweeklyPayDay: 'friday',
   });
+  
   const [selectedEmployees, setSelectedEmployees] = useState([]);
+  const [selectedLearnerGroups, setSelectedLearnerGroups] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
   const [groups, setGroups] = useState([
     { 
@@ -279,6 +386,7 @@ export default function PayrunCreate() {
 
   const [notification, setNotification] = useState(null);
   const [unavailableIds, setUnavailableIds] = useState(new Set());
+  const [activeLearnerFilter, setActiveLearnerFilter] = useState(null);
 
   const showNotification = (message, type = 'error') => {
     const messageText = typeof message === 'string' ? message : 
@@ -309,34 +417,98 @@ export default function PayrunCreate() {
 
   const allEmployees = useMemo(() => Array.isArray(employees) ? employees : (employees?.users || []), [employees]);
 
+  // Split employees into learners and regular employees
+  const { learners, regularEmployees } = useMemo(() => {
+    const learnersList = [];
+    const employeesList = [];
+    
+    allEmployees.forEach(emp => {
+      if (emp.type === 'LEARNER') {
+        learnersList.push(emp);
+      } else {
+        employeesList.push(emp);
+      }
+    });
+    
+    return { learners: learnersList, regularEmployees: employeesList };
+  }, [allEmployees]);
+
+  // Group learners by trade
+  const learnersByTrade = useMemo(() => {
+    const grouped = {};
+    
+    LEARNER_TRADES.forEach(trade => {
+      grouped[trade.id] = learners.filter(learner => 
+        (learner.position || learner.tradeDescription || '').toLowerCase() === trade.id
+      );
+    });
+    
+    // Also catch any learners with unspecified trades
+    grouped['other'] = learners.filter(learner => {
+      const trade = (learner.position || learner.tradeDescription || '').toLowerCase();
+      return !LEARNER_TRADES.some(t => t.id === trade);
+    });
+    
+    return grouped;
+  }, [learners]);
+
   // Calculate stats
   const monthlyEmployees = useMemo(() => 
-    allEmployees.filter(e => 
-      (e.employmentDetails?.salaryType || e.employmentDetails?.stipendType) === 'monthly'
-    ).length,
-    [allEmployees]
+    regularEmployees.filter(e => e.employmentDetails?.salaryType === 'monthly').length,
+    [regularEmployees]
   );
 
   const weeklyEmployees = useMemo(() => 
-    allEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly').length,
-    [allEmployees]
+    regularEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly').length,
+    [regularEmployees]
   );
+
+  const learnerCount = learners.length;
+  const employeeCount = regularEmployees.length;
+  const totalCount = allEmployees.length;
+
+  // Get selected learner IDs from groups
+  const selectedLearnerIds = useMemo(() => {
+    const ids = [];
+    selectedLearnerGroups.forEach(groupId => {
+      const learnersInGroup = learnersByTrade[groupId] || [];
+      ids.push(...learnersInGroup.map(l => l._id));
+    });
+    return ids;
+  }, [selectedLearnerGroups, learnersByTrade]);
+
+  // Combine selected employees with selected learner groups
+  const allSelectedEmployees = useMemo(() => {
+    const selectedFromGroups = [];
+    selectedLearnerGroups.forEach(groupId => {
+      const learnersInGroup = learnersByTrade[groupId] || [];
+      selectedFromGroups.push(...learnersInGroup);
+    });
+    
+    // Combine with individually selected employees (avoid duplicates)
+    const selectedMap = new Map();
+    [...selectedEmployees, ...selectedFromGroups].forEach(emp => {
+      selectedMap.set(emp._id, emp);
+    });
+    
+    return Array.from(selectedMap.values());
+  }, [selectedEmployees, selectedLearnerGroups, learnersByTrade]);
 
   // Availability check whenever dates or selection change
   React.useEffect(() => {
     const { startDate, endDate } = form.payPeriod || {};
-    if (!startDate || !endDate || selectedEmployees.length === 0) {
+    if (!startDate || !endDate || allSelectedEmployees.length === 0) {
       setUnavailableIds(new Set());
       return;
     }
-    const ids = selectedEmployees.map(e => e._id);
+    const ids = allSelectedEmployees.map(e => e._id);
     PAYRUN_ENDPOINTS.checkAvailability(startDate, endDate, ids)
       .then(res => {
         const set = new Set(res?.unavailable || []);
         setUnavailableIds(set);
       })
       .catch(() => setUnavailableIds(new Set()));
-  }, [form.payPeriod?.startDate, form.payPeriod?.endDate, selectedEmployees]);
+  }, [form.payPeriod?.startDate, form.payPeriod?.endDate, allSelectedEmployees]);
 
   const create = useMutation({
     mutationFn: async () => {
@@ -345,7 +517,7 @@ export default function PayrunCreate() {
         if (isGroup) {
           employeeIds = data.selected.map(e => e._id);
         } else {
-          employeeIds = selectedEmployees.map(e => e._id);
+          employeeIds = allSelectedEmployees.map(e => e._id);
         }
   
         const baseData = {
@@ -394,6 +566,9 @@ export default function PayrunCreate() {
       const first = Array.isArray(res) ? res[0] : res;
       const payrun = first?.payrun || first;
       navigate(`/payroll/payruns/${payrun._id}`);
+      enqueueSnackbar("Payrun was created successfully", {
+        variant: "success",
+      });
     },
     onError: (err) => {
       enqueueSnackbar(getAxiosError(err), {
@@ -448,7 +623,7 @@ export default function PayrunCreate() {
         endDate: prev.payPeriod.endDate || toISO(next),
       },
     }));
-  }, [form.payPeriod?.startDate, form.frequency, form.payPeriod]);
+  }, [form.payPeriod?.startDate, form.frequency]);
 
   // Helper function to calculate payday for UI preview
   const calculatePaydayPreview = (startDate, frequency, monthlyPayDay = '', weeklyPayDay = 'monday') => {
@@ -577,15 +752,13 @@ export default function PayrunCreate() {
 
   const handleFilterClick = (filterId) => {
     const filters = {
-      all: () => setSelectedEmployees(allEmployees),
+      all: () => setSelectedEmployees(regularEmployees),
       none: () => setSelectedEmployees([]),
       monthly: () => setSelectedEmployees(
-        allEmployees.filter(e => 
-          (e.employmentDetails?.salaryType || e.employmentDetails?.stipendType) === 'monthly'
-        )
+        regularEmployees.filter(e => e.employmentDetails?.salaryType === 'monthly')
       ),
       weekly: () => setSelectedEmployees(
-        allEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly')
+        regularEmployees.filter(e => e.employmentDetails?.salaryType === 'weekly')
       ),
     };
     filters[filterId]?.();
@@ -599,8 +772,15 @@ export default function PayrunCreate() {
     );
   };
 
-  const selectedCount = selectedEmployees.length;
-  const totalCount = allEmployees.length;
+  const toggleLearnerGroup = (groupId) => {
+    setSelectedLearnerGroups(prev => 
+      prev.includes(groupId)
+        ? prev.filter(id => id !== groupId)
+        : [...prev, groupId]
+    );
+  };
+
+  const selectedCount = allSelectedEmployees.length;
   const progressPercentage = totalCount > 0 ? (selectedCount / totalCount) * 100 : 0;
 
   return (
@@ -634,7 +814,7 @@ export default function PayrunCreate() {
                       New
                     </span>
                   </h1>
-                  <p className="text-xxs text-blue-100">Set up payroll processing for your employees</p>
+                  <p className="text-xxs text-blue-100">Set up payroll processing for employees and learner groups</p>
                 </div>
               </div>
               <motion.button
@@ -656,6 +836,8 @@ export default function PayrunCreate() {
           selected={selectedCount}
           monthly={monthlyEmployees}
           weekly={weeklyEmployees}
+          learnerCount={learnerCount}
+          employeeCount={employeeCount}
         />
 
         {/* Notification */}
@@ -762,6 +944,76 @@ export default function PayrunCreate() {
               </div>
             </motion.div>
 
+            {/* Learner Groups Card */}
+            {learnerCount > 0 && (
+              <motion.div 
+                variants={itemVariants}
+                className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden"
+              >
+                <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-semibold text-slate-900 flex items-center gap-2">
+                      <div className="w-5 h-5 bg-amber-100 rounded flex items-center justify-center">
+                        <GraduationCap className="w-3 h-3 text-amber-600" />
+                      </div>
+                      Learner Groups
+                    </h2>
+                    <span className="text-xxs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+                      {learnerCount} total learners
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {LEARNER_TRADES.map(trade => {
+                      const count = learnersByTrade[trade.id]?.length || 0;
+                      if (count === 0) return null;
+                      
+                      return (
+                        <LearnerGroupCard
+                          key={trade.id}
+                          group={trade}
+                          count={count}
+                          selected={selectedLearnerGroups.includes(trade.id)}
+                          onToggle={() => toggleLearnerGroup(trade.id)}
+                          isUnavailable={false}
+                        />
+                      );
+                    })}
+                    
+                    {/* Other learners group */}
+                    {learnersByTrade['other']?.length > 0 && (
+                      <LearnerGroupCard
+                        group={{ id: 'other', label: 'Other Learners', icon: Layers }}
+                        count={learnersByTrade['other'].length}
+                        selected={selectedLearnerGroups.includes('other')}
+                        onToggle={() => toggleLearnerGroup('other')}
+                        isUnavailable={false}
+                      />
+                    )}
+                  </div>
+                  
+                  {selectedLearnerGroups.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 p-2 bg-blue-50 rounded-lg border border-blue-100"
+                    >
+                      <p className="text-xxs text-blue-700 flex items-center gap-1">
+                        <Check className="w-3 h-3" />
+                        {selectedLearnerGroups.length} group(s) selected • {
+                          selectedLearnerGroups.reduce((total, groupId) => 
+                            total + (learnersByTrade[groupId]?.length || 0), 0
+                          )
+                        } learners included
+                      </p>
+                    </motion.div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
             {/* Quick Filters Card */}
             <motion.div 
               variants={itemVariants}
@@ -772,17 +1024,17 @@ export default function PayrunCreate() {
                   <div className="w-5 h-5 bg-purple-100 rounded flex items-center justify-center">
                     <Filter className="w-3 h-3 text-purple-600" />
                   </div>
-                  Quick Filters
+                  Employee Quick Filters
                 </h2>
               </div>
               
               <div className="p-4">
                 <div className="flex flex-wrap gap-2">
                   <FilterButton 
-                    label="All" 
+                    label="All Employees" 
                     icon={Users}
                     variant="primary"
-                    count={totalCount}
+                    count={employeeCount}
                     onClick={() => handleFilterClick('all')} 
                   />
                   <FilterButton 
@@ -857,7 +1109,7 @@ export default function PayrunCreate() {
                     className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
                   >
                     <AnimatePresence mode="popLayout">
-                      {allEmployees.map((emp) => (
+                      {regularEmployees.map((emp) => (
                         <EmployeeCard
                           key={emp._id}
                           emp={emp}
@@ -871,7 +1123,7 @@ export default function PayrunCreate() {
                   </motion.div>
                 )}
 
-                {!employeesLoading && allEmployees.length === 0 && (
+                {!employeesLoading && regularEmployees.length === 0 && (
                   <motion.div 
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}

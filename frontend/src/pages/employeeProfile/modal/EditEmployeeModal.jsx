@@ -59,7 +59,16 @@ const EmployeeModal = ({ category, data, onClose }) => {
         payload = {
           taxInformation: {
             taxNumber: getValue('taxNumber'),
-            taxFilingStatus: getValue('filingStatus')
+          }
+        };
+      } else if (category === 'nextOfKin') {
+        payload = {
+          nextOfKin: {
+            fullName: getValue('fullName'),
+            relationship: getValue('relationship'),
+            phoneNumber: getValue('phoneNumber'),
+            email: getValue('email'),
+            address: getValue('address')
           }
         };
       } else if (category === 'salary') {
@@ -130,12 +139,40 @@ const EmployeeModal = ({ category, data, onClose }) => {
             <InputField label="Zip Code" name="zipCode" defaultValue={data.address?.zipCode} />
           </div>
         );
+      case 'nextOfKin':
+        return (
+          <div className="space-y-3">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Next of Kin Information</h3>
+            <InputField 
+              label="Full Name" 
+              name="fullName" 
+              defaultValue={data?.nextOfKin?.fullName} 
+            />
+            <InputField 
+              label="Relationship" 
+              name="relationship" 
+              defaultValue={data?.nextOfKin?.relationship} 
+              placeholder="e.g., Spouse, Parent, Sibling"
+            />
+            <InputField 
+              label="Phone Number" 
+              name="phoneNumber" 
+              defaultValue={data?.nextOfKin?.phoneNumber} 
+              type="tel"
+            />
+            <InputField 
+              label="Email" 
+              name="email" 
+              defaultValue={data?.nextOfKin?.email} 
+              type="email"
+            />
+          </div>
+        );
       case 'tax':
         return (
           <div className="space-y-3">
             <h3 className="text-xl font-bold text-gray-800 mb-4">Tax Information</h3>
             <InputField label="Tax Number" name="taxNumber" defaultValue={data.taxInformation?.taxNumber} />
-            <InputField label="Filing Status" name="filingStatus" defaultValue={data.taxInformation?.taxFilingStatus} />
           </div>
         );
       case 'salary':

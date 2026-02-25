@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// export const API_URL = "http://localhost:5000/api"
-export const API_URL = import.meta.env.VITE_API_URL
+export const API_URL = "http://localhost:5000/api"
+// export const API_URL = import.meta.env.VITE_API_URL
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -49,7 +49,9 @@ export const UPLOAD_ENDPOINTS = {
   folder: "/upload/add-to-folder",
   folder_files: "/upload/folder_files",
   download: "/upload/get-presigned-url",
-  owner: "/upload/owner"
+  owner: "/upload/owner",
+  approve:"/upload/get-owner-unapproved-files",
+  getRejectionNotification: "/upload/get-owner-rejected-files"
 };
 
 export const LEARNER_ENDPOINTS = {
@@ -115,6 +117,7 @@ export const COMPANY_ENDPOINTS = {
 export const PAYRUN_ENDPOINTS = {
   getPayruns: (params) => API.get('/payruns', { params }),
   getPayrun: (id) => API.get(`/payruns/${id}`),
+  deletePayrun: (id) => API.delete(`/payruns/${id}`),
   createPayrun: (data) => API.post('/payruns', data),
   calculatePayrun: (id) => API.post(`/payruns/${id}/calculate`),
   submitForApproval: (id) => API.post(`/payruns/${id}/submit`),
@@ -377,6 +380,10 @@ export const isEmployee = (currentUser) => {
 
 export const isAllowed = (currentUser) => {
   return ["ADMIN", "SUPER-ADMIN", "FINANCE", "HR"].includes(currentUser?.type);
+};
+
+export const isExcluded = (currentUser) => {
+  return ["EMPLOYEE", "FINANCE", "LEARNER"].includes(currentUser?.type?.toUpperCase());
 };
 
 export const isPermitted = (currentUser) => {

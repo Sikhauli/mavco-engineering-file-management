@@ -136,6 +136,27 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['single', 'married', 'divorced', 'widowed']
     },
+    nextOfKin: {
+      fullName: {
+        type: String,
+        trim: true
+      },
+      relationship: {
+        type: String,
+        trim: true
+      },
+      phoneNumber: {
+        type: String,
+        trim: true,
+        validate: [validator.isMobilePhone, "Invalid phone number."]
+      },
+      email: {
+        type: String,
+        trim: true,
+        lowercase: true,
+        validate: [validator.isEmail, "Invalid email."]
+      },
+    },
     employmentDetails: {
       position: {
         type: String,

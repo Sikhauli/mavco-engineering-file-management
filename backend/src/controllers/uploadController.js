@@ -203,6 +203,74 @@ const getOwnerPostsController = async (req, res) => {
   }
 };
 
+
+const getPostUnapprovedController = async (req, res) => {
+  try {
+    // Find all posts where approved is false (for all users)
+    const posts = await Upload.find({ 
+      isApproved: 'pending'  // Only filter by approved false, no user restriction
+    })
+    .sort({ created: -1 })
+    .populate('editor')
+    .populate('owner'); // Also populate owner info to know which user each post belongs to
+
+    // Attach image URL to each post asynchronously
+    const postsWithUrls = await Promise.all(posts.map(async (post) => {
+      const [imageUrl, downloadUrl, viewUrl] = await Promise.all([
+        generateSignedUrl(post.imageName),
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
+
+      return {
+        ...post.toObject(),
+        imageUrl,
+        downloadUrl,
+        viewUrl,
+      };
+    }));
+    
+    res.status(200).json(postsWithUrls);
+  } catch (err) {
+    routeErrors(res, err, "Error fetching files"); 
+  }
+};
+
+const getRejectedPostController = async (req, res) => {
+  const { id } = req.query;
+
+  try {
+    // Find all posts where approved is false (for all users)
+    const posts = await Upload.find({
+      owner : id,
+      isApproved: 'rejected'  // Only filter by approved false, no user restriction
+    })
+    .sort({ created: -1 })
+    .populate('editor')
+    .populate('owner'); // Also populate owner info to know which user each post belongs to
+
+    // Attach image URL to each post asynchronously
+    const postsWithUrls = await Promise.all(posts.map(async (post) => {
+      const [imageUrl, downloadUrl, viewUrl] = await Promise.all([
+        generateSignedUrl(post.imageName),
+        generateDownloadUrl(post.imageName),
+        generateViewUrl(post.imageName)
+      ]);
+
+      return {
+        ...post.toObject(),
+        imageUrl,
+        downloadUrl,
+        viewUrl,
+      };
+    }));
+    
+    res.status(200).json(postsWithUrls);
+  } catch (err) {
+    routeErrors(res, err, "Error fetching files"); 
+  }
+};
+
 const getFolderFilesController = async (req, res) => {
   try {
     const { folder } = req.query
@@ -289,5 +357,7 @@ module.exports = {
   updateFileController,
   uploadToFolderController,
   getFolderFilesController,
-  getPresignedUrl
+  getPresignedUrl,
+  getPostUnapprovedController,
+  getRejectedPostController
 };

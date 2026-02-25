@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSnackbar } from "notistack";
+import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+import { useDispatch, useSelector } from 'react-redux';
+
+import { confirmAlert } from "react-confirm-alert";
+import "react-confirm-alert/src/react-confirm-alert.css";
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   PlusIcon, 
@@ -22,7 +28,7 @@ import {
   AiOutlineExclamationCircle as ExclamationCircle 
 } from 'react-icons/ai';
 import { BsCalendar3, BsPeople, BsCurrencyDollar } from 'react-icons/bs';
-import { FiRefreshCw } from 'react-icons/fi';
+import { FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 
 // Animation variants
 const containerVariants = {
@@ -142,14 +148,46 @@ const StatCard = ({ icon: Icon, label, value, color = 'green' }) => {
 };
 
 // Payrun Card Component
-const PayrunCard = ({ payrun, canViewFinancials }) => {
+const PayrunCard = ({ payrun, canViewFinancials, deletePayrun }) => {
+  const [isHovered, setIsHovered] = useState(false);
   const startDate = payrun.payPeriod?.startDate ? format(parseISO(payrun.payPeriod.startDate), 'MMM d, yyyy') : '';
   const endDate = payrun.payPeriod?.endDate ? format(parseISO(payrun.payPeriod.endDate), 'MMM d, yyyy') : '';
 
+  const handleDelete = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    confirmAlert({
+      title: "Delete Payrun",
+      message: `Are you sure you want to delete "${payrun.name}"? This action cannot be undone.`,
+      buttons: [
+        {
+          label: "Cancel",
+          className: "px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50",
+          onClick: () => {}
+        },
+        {
+          label: "Delete",
+          className: "px-3 py-1.5 text-xs font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700",
+          onClick: async () => {
+            await deletePayrun(payrun._id);
+          }
+        }
+      ],
+      closeOnEscape: true,
+      closeOnClickOutside: true,
+    });
+  };
+
   return (
-    <motion.div variants={itemVariants}>
-      <Link to={`/payroll/payruns/${payrun._id}`} className="block group">
-        <div className="px-3 py-3 hover:bg-green-50/50 transition-colors">
+    <motion.div 
+      variants={itemVariants}
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      className="relative group"
+    >
+      <Link to={`/payroll/payruns/${payrun._id}`} className="block">
+        <div className="px-3 py-3 hover:bg-green-50/50 transition-colors relative">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
               {/* Avatar/Icon */}
@@ -201,10 +239,10 @@ const PayrunCard = ({ payrun, canViewFinancials }) => {
               </div>
             </div>
 
-            {/* Amount and Chevron */}
-            <div className="flex items-center gap-3 shrink-0">
+            {/* Amount, Actions and Chevron */}
+            <div className="flex items-center gap-2 shrink-0">
               {canViewFinancials ? (
-                <div className="text-right">
+                <div className="text-right mr-1">
                   <div className="text-xs font-bold text-gray-900">
                     R{payrun.totals?.totalNet?.toLocaleString()}
                   </div>
@@ -213,16 +251,40 @@ const PayrunCard = ({ payrun, canViewFinancials }) => {
                   </div>
                 </div>
               ) : (
-                <div className="text-xs font-medium text-green-600">
+                <div className="text-xs font-medium text-green-600 mr-1">
                   View Details
                 </div>
               )}
+              
+              {/* Delete Button - Shown on hover */}
+              <motion.button
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: isHovered ? 1 : 0, scale: isHovered ? 1 : 0.8 }}
+                transition={{ duration: 0.15 }}
+                onClick={handleDelete}
+                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                title="Delete Payrun"
+              >
+                <FiTrash2 className="w-3.5 h-3.5" />
+              </motion.button>
               
               <ChevronRightIcon className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
             </div>
           </div>
         </div>
       </Link>
+
+      {/* Hover accent line */}
+      <AnimatePresence>
+        {isHovered && (
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            exit={{ scaleX: 0 }}
+            className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-green-500 to-emerald-500"
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };
@@ -352,6 +414,7 @@ const EmptyState = ({ canCreate, onCreate }) => (
 );
 
 const Payruns = () => {
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUser = useSelector((state) => state.user.value);
@@ -359,6 +422,9 @@ const Payruns = () => {
   const [page, setPage] = useState(1);
   const [notification, setNotification] = useState(null);
 
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
+  
   // Role-based access control
   const canCreatePayruns = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
   const canViewFinancials = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
@@ -386,6 +452,38 @@ const Payruns = () => {
     onError: (err) => {
       showNotification(err.message, 'error');
     }
+  });
+  
+  const deletePayrun = useMutation({
+    mutationFn: async (id) => {
+      try {
+        const response = await PAYRUN_ENDPOINTS.deletePayrun(id);        
+        return response;
+      } catch (err) {
+        throw new Error(getAxiosError(err));
+      }
+    },
+
+    onMutate: () => {
+      dispatch(showLoading());
+    },
+
+    onSuccess: () => {
+      enqueueSnackbar("Payrun deleted successfully!", {
+        variant: "success",
+      });
+
+      // 🔥 Refetch payruns automatically
+      queryClient.invalidateQueries(['payruns']);
+    },
+
+    onError: (error) => {
+      enqueueSnackbar(error.message, { variant: "error" });
+    },
+
+    onSettled: () => {
+      dispatch(hideLoading());
+    },
   });
 
   // useMutation for calculating a payrun
@@ -595,6 +693,7 @@ const Payruns = () => {
                   key={payrun._id}
                   payrun={payrun}
                   canViewFinancials={canViewFinancials}
+                  deletePayrun={deletePayrun.mutateAsync}
                 />
               ))}
             </div>

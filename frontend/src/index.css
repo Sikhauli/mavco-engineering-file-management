@@ -83,6 +83,21 @@ button:focus-visible {
   display: none;  /* Chrome, Safari and Opera */
 }
 
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out;
+}
+
 /* 
 disabling the use of smaller devices. 
 we believe it is more efficient to use dashboard apps on devices with bigger screens 

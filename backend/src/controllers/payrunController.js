@@ -346,6 +346,19 @@ const createPayrun = async (req, res) => {
   }
 };
 
+const deletePayrun = async (req, res) => {
+  try {
+    const payrun = await Payrun.findByIdAndDelete(req.params.id);
+    if (payrun) {
+      res.status(200).json(payrun);
+    } else {
+      res.status(404).send('Payrun not found');
+    }
+  } catch (err) {
+    routeErrors(res, err, "Error deleting files"); 
+  }
+};
+
 const calculatePayrun = async (req, res) => {
   try {
     let payrun = await Payrun.findById(req.params.id);
@@ -954,6 +967,7 @@ const checkAvailability = async (req, res) => {
 module.exports = {
   getPayruns,
   getPayrun,
+  deletePayrun,
   createPayrun,
   calculatePayrun,
   submitForApproval,

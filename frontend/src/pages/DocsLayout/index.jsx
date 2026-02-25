@@ -6,8 +6,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   API,
   AUTH_ENDPOINTS,
+  UPLOAD_ENDPOINTS,
   getAxiosError,
-  isLearner
+  isLearner,
+  isExcluded
 } from "../../helpers/constants";
 
 import { setCurrentPage } from '../../redux/slices/currentPageSlice';
@@ -32,14 +34,15 @@ import {
   FiBriefcase,
   FiTrendingUp,
   FiHome,
-  FiSearch
+  FiSearch,
+  FiX
 } from "react-icons/fi";
 import {
   PiGraduationCapLight
-} from "react-icons/pi"
+} from "react-icons/pi";
 import { FaUser, FaMoneyCheck } from "react-icons/fa";
 
-// Dashboard Icons
+// Lucide Icons for modern look
 import { 
   Users, GraduationCap, DollarSign, TrendingUp, 
   AlertCircle, FileText, Settings, Download,
@@ -47,67 +50,92 @@ import {
   TrendingDown, UserPlus, BookOpen, Calendar,
   Bell, Menu, X, ChevronRight as ChevronRightIcon,
   BarChart3, PieChart, Activity, Upload,
-  Lock, LogOut, Home
+  Lock, LogOut, Home, Building2, Sparkles,
+  MoreVertical, ArrowUpRight, ArrowDownRight,
+  Target, Award, Wallet, Shield, Globe,
+  Mail, Phone, MapPin, Link, Github, Twitter, Linkedin
 } from 'lucide-react';
 
 import Icon from "../../assets/mavco_new_dark.png";
-// import Icon from "../../assets/bizpilot_logo.png";
 
 import DropdownMenu from '../../components/dropdown';
 
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
+};
+
+// Notification Item Component
+const NotificationItem = ({ alert, index, onClose }) => (
+  <motion.div
+    // variants={itemVariants}
+    custom={index}
+    className="p-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 group"
+  >
+    <div className="flex gap-3">
+      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+        alert.severity === 'high' ? 'bg-red-100' :
+        alert.severity === 'medium' ? 'bg-amber-100' : 'bg-sky-100'
+      }`}>
+        <AlertCircle className={`w-4 h-4 ${
+          alert.severity === 'high' ? 'text-red-600' :
+          alert.severity === 'medium' ? 'text-amber-600' : 'text-sky-600'
+        }`} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs text-slate-700 line-clamp-1">{alert.message}</p>
+        <div className="flex items-center gap-2 mt-1">
+          <span className="text-xxs text-slate-400">{alert.time}</span>
+          <span className={`text-xxs px-1.5 py-0.5 rounded-full ${
+            alert.severity === 'high' ? 'bg-red-50 text-red-700' :
+            alert.severity === 'medium' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
+          }`}>
+            {alert.severity}
+          </span>
+        </div>
+      </div>
+      <button onClick={onClose} className="opacity-0 group-hover:opacity-100 transition">
+        <MoreVertical className="w-3.5 h-3.5 text-slate-400" />
+      </button>
+    </div>
+  </motion.div>
+);
+
 export default function Dashboard() {
-  
+  const [documents, setDocuments] = useState([]);
+  const [unapprovedCount, setUnapprovedCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
-
-  const [dashboardAlerts, setDashboardAlerts] = useState([
-    { id: 1, type: 'invoice', message: '5 invoices overdue', severity: 'high' },
-    { id: 2, type: 'payroll', message: 'Payroll pending approval', severity: 'medium' },
-    { id: 3, type: 'contract', message: '3 contracts expiring soon', severity: 'medium' },
-    { id: 4, type: 'document', message: '2 employees missing documents', severity: 'low' }
-  ]);
-
-  // Mock data for admin dashboard
-  const metrics = {
-    employees: { total: 156, active: 142, newHires: 8 },
-    learners: { total: 89, active: 67, completions: 23 },
-    payroll: { cycle: 'Mar 1-15', amount: 245000, pending: 3 },
-    finances: { revenue: 520000, expenses: 380000, profit: 140000 },
-    invoices: { paid: 45, pending: 12, overdue: 5 }
-  };
-
+  
   const rawRole = currentUser?.type?.toLowerCase();
   const normalizedRole = rawRole === "super-admin" ? "admin" : rawRole;
   const menuItems = menuItemsByRole[normalizedRole] || [];
-
-  // Check if current path is admin dashboard
-  const isAdminDashboard = location.pathname === '/dashboard' || location.pathname === '/dashboard/';
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100
-      }
-    }
-  };
 
   // Find active menu item with sub-items support
   const findActiveItem = (path) => {
@@ -153,6 +181,41 @@ export default function Dashboard() {
         })
         .finally(() => dispatch(hideLoading()));
     }
+  }, [currentUser, dispatch, enqueueSnackbar, navigate]);
+
+  // Fetch documents
+  useEffect(() => {
+    if(isExcluded(currentUser)) return
+    dispatch(showLoading());
+    API.get(UPLOAD_ENDPOINTS.approve)
+      .then((response) => {
+        setDocuments(response || []);
+        setUnapprovedCount(response.length);        
+      })
+      .catch((error) => {
+        enqueueSnackbar(getAxiosError(error), { variant: "error" });
+      })
+      .finally(() => {
+        dispatch(hideLoading());
+      });
+  }, [currentUser]);
+
+  // Fetch documents
+  useEffect(() => {
+    if (currentUser) {
+      dispatch(showLoading());
+      API.get(`${UPLOAD_ENDPOINTS.getRejectionNotification}?id=${currentUser._id}`)
+        .then((response) => {
+          setDocuments(response);
+          setUnapprovedCount(response.length);        
+        })
+        .catch((error) => {
+          enqueueSnackbar(getAxiosError(error), { variant: "error" });
+        })
+        .finally(() => {
+          dispatch(hideLoading());
+        });
+    }
   }, [currentUser]);
 
   const handleLogout = () => {
@@ -191,23 +254,73 @@ export default function Dashboard() {
       });
   };
 
+  const alerts = [
+    // { id: 1, type: 'invoice', message: '5 invoices overdue', severity: 'high', time: '2h ago' },
+    // { id: 2, type: 'payroll', message: 'Payroll pending approval', severity: 'medium', time: '5h ago' },
+    // { id: 3, type: 'contract', message: '3 contracts expiring soon', severity: 'medium', time: '1d ago' },
+    // { id: 4, type: 'document', message: '2 employees missing documents', severity: 'low', time: '2d ago' },
+    ...(unapprovedCount > 0 ? [{
+      id: 5, 
+      type: 'Approve document', 
+      message: `${unapprovedCount} employee document${unapprovedCount > 1 ? 's' : ''} pending approval`, 
+      severity: unapprovedCount > 5 ? 'high' : unapprovedCount > 2 ? 'medium' : 'low', 
+      time: 'Now'
+    }] : [])
+  ];
+
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-green-50 to-gray-100 overflow-hidden">
-      {/* Magic Sidebar */}
+    <motion.div 
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="flex h-screen w-screen bg-gradient-to-br from-slate-50 to-gray-100 overflow-hidden font-sans"
+    >
+      {/* Custom font sizes */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .line-clamp-1 {
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      `}</style>
+
+      {/* Modern Sidebar */}
       <motion.aside 
         initial={{ x: -300 }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-0 left-0 z-40 w-64 h-screen bg-gradient-to-b from-green-900 to-green-500 shadow-xl"
+        className={`fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-slate-900 to-slate-800 shadow-2xl transition-all duration-300 ${
+          sidebarCollapsed ? 'w-20' : 'w-64'
+        }`}
       >
-        <div className="h-full flex flex-col p-4">
-          {/* Logo */}
-          <div className="flex items-center justify-center mb-4">
-            <img src={Icon} className="h-20 w-auto" alt="Company Logo" />
+        <div className="h-full flex flex-col">
+          {/* Logo with collapse button */}
+          <div className="relative p-4 flex items-center justify-between border-b border-white/10">
+            <div className={`flex items-center gap-2 ${sidebarCollapsed ? 'justify-center w-full' : ''}`}>
+              <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <Building2 className="w-4 h-4 text-white" />
+              </div>
+              {!sidebarCollapsed && (
+                <span className="text-sm font-semibold text-white">Mavco Engineering</span>
+              )}
+            </div>
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="absolute -right-1 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full border border-slate-200 flex items-center justify-center shadow-md hover:shadow-lg transition-shadow"
+            >
+              <FiChevronRight className={`w-4 h-4 text-slate-600 transition-transform duration-300 ${
+                sidebarCollapsed ? 'rotate-180' : ''
+              }`} />
+            </button> 
           </div>
 
           {/* Navigation */}
-          <nav className="hide-scrollbar flex-1 space-y-2 overflow-y-auto">
+          <nav className="flex-1 overflow-y-auto hide-scrollbar py-4 px-3 space-y-1">
             {menuItems.map((item, index) => {
               const isActive = location.pathname.includes(item.path.split('/')[1]);
               const hasSubItems = item.subItems && item.subItems.length > 0;
@@ -215,59 +328,69 @@ export default function Dashboard() {
               return (
                 <motion.div
                   key={index}
-                  whileHover={{ scale: 1.02 }}
+                  whileHover={{ x: 4 }}
                   whileTap={{ scale: 0.98 }}
                 >
                   <div
                     onClick={() => navigate(item.path)}
-                    className={`flex items-center p-3 rounded-lg transition-all cursor-pointer ${
+                    className={`flex items-center p-2 rounded-lg transition-all cursor-pointer group ${
                       isActive
                         ? 'bg-white/10 text-white shadow-lg'
-                        : 'text-white/70 hover:bg-white/5 hover:text-white'
+                        : 'text-white/60 hover:bg-white/5 hover:text-white'
                     }`}
                   >
-                    <div className="text-lg mr-3">
-                      {item.icon}
+                    <div className={`text-lg transition-all ${
+                      sidebarCollapsed ? 'mx-auto' : 'mr-3'
+                    }`}>
+                      {React.cloneElement(item.icon, { 
+                        className: `w-5 h-5 ${isActive ? 'text-emerald-400' : ''}`
+                      })}
                     </div>
-                    <div className="flex-1 flex items-center">
-                      <span className="text-sm font-medium">{item.label}</span>
-                      {/* Badge */}
-                      {item.badge && (
-                        <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
-                          menuFeatures.badges[item.badge]?.color || 'bg-gray-500'
-                        } ${
-                          menuFeatures.badges[item.badge]?.text || 'text-white'
-                        }`}>
-                          {item.badge}
-                        </span>
-                      )}
-                      {/* Notification count */}
-                      {item.count && (
-                        <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-red-500 text-white">
-                          {item.count}
-                        </span>
-                      )}
-                    </div>
-                    {isActive && (
-                      <FiChevronRight className="ml-2 text-white/50" />
+                    
+                    {!sidebarCollapsed && (
+                      <>
+                        <div className="flex-1 flex items-center">
+                          <span className="text-xs font-medium">{item.label}</span>
+                          {/* Badge */}
+                          {item.badge && (
+                            <span className={`ml-2 px-1.5 py-0.5 text-xxs rounded-full ${
+                              menuFeatures.badges[item.badge]?.color || 'bg-gray-500'
+                            } ${
+                              menuFeatures.badges[item.badge]?.text || 'text-white'
+                            }`}>
+                              {item.badge}
+                            </span>
+                          )}
+                          {/* Notification count */}
+                          {item.count && (
+                            <span className="ml-2 px-1.5 py-0.5 text-xxs rounded-full bg-red-500 text-white">
+                              {item.count}
+                            </span>
+                          )}
+                        </div>
+                        {isActive && (
+                          <ChevronRightIcon className="w-3 h-3 text-white/50" />
+                        )}
+                      </>
                     )}
                   </div>
 
                   {/* Render submenus if they exist and parent is active */}
-                  {hasSubItems && isActive && (
-                    <div className="ml-8 mt-2 space-y-1">
+                  {hasSubItems && isActive && !sidebarCollapsed && (
+                    <div className="ml-8 mt-1 space-y-0.5">
                       {item.subItems.map((subItem, i) => (
                         <div
                           key={i}
                           onClick={() => navigate(subItem.path)}
-                          className={`flex items-center text-sm cursor-pointer p-2 rounded-md transition-all ${
+                          className={`flex items-center text-sm cursor-pointer p-1.5 rounded-md transition-all ${
                             location.pathname === subItem.path
                               ? 'bg-white/10 text-white'
-                              : 'text-white/60 hover:bg-white/5 hover:text-white'
+                              : 'text-white/40 hover:bg-white/5 hover:text-white/60'
                           }`}
                         >
-                          <span className="flex items-center justify-between gap-2 text-sm text-white capitalize font-medium">
-                          {subItem?.icon}{subItem.label}
+                          <span className="flex items-center gap-2 text-xxs font-medium">
+                            {subItem?.icon}
+                            {subItem.label}
                           </span>
                         </div>
                       ))}
@@ -279,86 +402,179 @@ export default function Dashboard() {
           </nav>
 
           {/* User & Logout */}
-          <div className="mt-auto border border-gray-500 p-2 rounded-4xl bg-green-500">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white capitalize">
-                 {isLearner(currentUser) ? ( 
-                  `${currentUser?.learnerName?.charAt(0)} ${currentUser?.surname?.charAt(0)}`
-                 ) : (
-                  `${currentUser?.firstName?.charAt(0)} ${currentUser?.lastName?.charAt(0)}` || <FaUser />
-                 )}
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-800 capitalize">
-                    {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
-                  </p>
-                  <p className="text-xs text-gray-800 capitalize">
-                    {currentUser?.type?.toLowerCase()}
-                  </p>
-                </div>
+          <div className="p-3 border-t border-white/10">
+            <div className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-2'}`}>
+              <div className="w-9 h-9 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white text-xs font-medium shadow-lg shadow-emerald-500/20">
+                {isLearner(currentUser) ? ( 
+                  `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
+                ) : (
+                  currentUser?.firstName && currentUser?.lastName
+                    ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
+                    : 'U'
+                )}
               </div>
-              <button
-                onClick={handleLogout}
-                className="p-2 rounded-full bg-transparent text-gray-800 hover:text-white hover:bg-white/10 transition-colors"
-                title="Logout"
-              >
-                <FiLogOut size={22} className='text-red-500'/>
-              </button>
+              
+              {!sidebarCollapsed && (
+                <>
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-white capitalize">
+                      {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
+                    </p>
+                    <p className="text-xxs text-white/50 capitalize">
+                      {currentUser?.type?.toLowerCase()}
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+                    title="Logout"
+                  >
+                    <LogOut className="w-4 h-4 text-white/60 hover:text-white" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
       </motion.aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col ml-64 overflow-hidden">
-        {/* Header */}
-        <header className="bg-white shadow-sm z-10 border-b border-gray-100">
-          <div className="flex justify-between items-center px-6 py-3">
-            {/* Breadcrumbs and Title */}
-            <div className="flex items-center space-x-4">
-              <div>
-                <h1 className="flex items-center justify-between text-xl font-semibold text-gray-800">
-                  <span className='mt-2'> {findActiveItem(location.pathname)?.label || 'Dashboard'} </span>
-                </h1>
-                <p className="text-sm text-gray-500 mt-1 capitalize">Welcome back, {` `} 
-                  {isLearner(currentUser) ? ( 
-                    `${currentUser?.learnerName} ${currentUser?.surname}`
-                  ) : (
-                    `${currentUser?.firstName} ${currentUser?.lastName}` || <FaUser />
-                  )}
-                </p>
-              </div> 
-            </div>
-            <div className="flex items-center space-x-3 mt-3 sm:mt-0">
-              {/* Search Bar */}
-              <div className="relative hidden md:block">
-                <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={14} />
-                <input 
-                  type="text"
-                  placeholder="Search..."
-                  className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                />
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${
+        sidebarCollapsed ? 'ml-20' : 'ml-64'
+      } overflow-hidden`}>
+        {/* Enhanced Header with Gradient */}
+        <motion.header 
+          variants={itemVariants}
+          className="border-b border-slate-200/80 sticky top-0 z-40 backdrop-blur-xl bg-white/70"
+        >
+          <div className="px-4 sm:px-6 py-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <button 
+                  onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                  className="lg:hidden p-1.5 hover:bg-slate-100 rounded-lg transition"
+                >
+                  <Menu className="w-4 h-4 text-slate-600" />
+                </button>
+                
+                <div>
+                  <h1 className="text-sm font-semibold text-slate-800">
+                    {findActiveItem(location.pathname)?.label || 'Dashboard'}
+                  </h1>
+                  <p className="text-xxs text-slate-500 mt-0.5 capitalize">
+                    Welcome back, {isLearner(currentUser) ? ( 
+                      `${currentUser?.learnerName} ${currentUser?.surname}`
+                    ) : (
+                      currentUser?.firstName && currentUser?.lastName 
+                        ? `${currentUser.firstName} ${currentUser.lastName}` 
+                        : 'User'
+                    )}
+                  </p>
+                </div>
               </div>
-              <div className="hidden md:block text-right">
-                <p className="text-[11px] text-gray-500">Today is</p>
-                <p className="text-xs font-medium text-gray-800">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+
+              <div className="flex items-center gap-2">
+                {/* Date Display */}
+                <div className="hidden md:block text-right mr-2">
+                  <p className="text-xxs text-slate-400">Today is</p>
+                  <p className="text-xs font-medium text-slate-700">
+                    {new Date().toLocaleDateString('en-US', { 
+                      weekday: 'short', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })}
+                  </p>
+                </div>
+
+                {/* Notifications */}
+                <div className="relative">
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setShowNotifications(!showNotifications)}
+                    className="relative p-1.5 hover:bg-slate-100 rounded-lg transition-all"
+                  >
+                    <Bell className="w-4 h-4 text-slate-600" />
+                    {alerts.length > 0 && (
+                      <>
+                        <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
+                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xxs font-medium px-1 rounded-full min-w-4 h-4 flex items-center justify-center animate-ping">
+                          {alerts.length}
+                        </span>
+                      </>
+                    )}
+                  </motion.button>
+
+                  {/* Notifications Dropdown */}
+                  <AnimatePresence>
+                    {showNotifications && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50"
+                      >
+                        <div className="p-3 border-b border-slate-100 bg-linear-to-r from-slate-50 to-white">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-xs font-semibold text-slate-800">Notifications</h3>
+                          </div>
+                        </div>
+                        <div className="max-h-96 overflow-y-auto">
+                          {alerts.map((alert, index) => (
+                            <NotificationItem 
+                              key={alert.id} 
+                              alert={alert} 
+                              index={index}
+                              onClose={() => {}} 
+                            />
+                          ))}
+                        </div>
+                        <div className="p-2 border-t border-slate-100 bg-slate-50">
+                          <button className="w-full text-xxs text-center text-slate-500 hover:text-slate-700">
+                            View all notifications
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Mail */}
+                <button className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors">
+                  <Mail className="w-4 h-4 text-slate-600" />
+                </button>
+
+                {/* User Profile */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  className="flex items-center gap-2 pl-2 pr-1 py-1 hover:bg-slate-100 rounded-lg transition"
+                >
+                  <div className="w-7 h-7 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white text-xs font-medium shadow-lg shadow-emerald-500/20">
+                    {isLearner(currentUser) ? ( 
+                      `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
+                    ) : (
+                      currentUser?.firstName && currentUser?.lastName
+                        ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
+                        : 'U'
+                    )}
+                  </div>
+                  <div className="text-left hidden sm:block">
+                    <p className="text-xs font-medium text-slate-700">
+                      {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
+                    </p>
+                    <p className="text-xxs text-slate-400 capitalize">
+                      {currentUser?.type?.toLowerCase()}
+                    </p>
+                  </div>
+                  <FiChevronDown className="w-3 h-3 text-slate-400" />
+                </motion.button>
               </div>
-              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors relative">
-                <FiBell size={14} className="text-gray-600" />
-                {dashboardAlerts.length > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-                )}
-              </button>
-              <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
-                <FiMail size={14} className="text-gray-600" />
-              </button>
             </div>
           </div>
-        </header>
+        </motion.header>
 
-        {/* Content */}
-        <main className="flex-1 overflow-y-auto bg-gray-50">
+        {/* Content Area */}
+        <main className="flex-1 overflow-y-auto bg-slate-50">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -367,396 +583,40 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
               className="h-full"
-            >
-              {isAdminDashboard && normalizedRole === 'admin' ? (
-                /* Admin Dashboard Content */
-                <div className="p-6">
-                  {/* Alerts Section */}
-                  {dashboardAlerts.length > 0 && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mb-6"
-                    >
-                      <div className="bg-red-50 border-l-4 border-red-500 rounded-lg p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <AlertCircle className="w-5 h-5 text-red-500" />
-                            <span className="text-red-700 font-medium">Real-time Alerts:</span>
-                          </div>
-                          <button className="text-sm text-red-600 hover:text-red-800">View All</button>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {dashboardAlerts.map(alert => (
-                            <motion.span
-                              key={alert.id}
-                              whileHover={{ scale: 1.02 }}
-                              className={`px-3 py-1 rounded-full text-sm cursor-pointer ${
-                                alert.severity === 'high' ? 'bg-red-100 text-red-700' :
-                                alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                                'bg-blue-100 text-blue-700'
-                              }`}
-                            >
-                              {alert.message}
-                            </motion.span>
-                          ))}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {/* Quick Action Buttons */}
-                  <motion.div 
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="mb-6 flex flex-wrap gap-3"
-                  >
-                    {[
-                      { icon: UserPlus, label: 'Add Employee', color: 'green' },
-                      { icon: BookOpen, label: 'Add Learner', color: 'green' },
-                      { icon: DollarSign, label: 'Run Payroll', color: 'green' },
-                      { icon: Upload, label: 'Upload File', color: 'green' },
-                      { icon: FileText, label: 'Create Invoice', color: 'green' },
-                    ].map((action, index) => (
-                      <motion.button
-                        key={index}
-                        variants={itemVariants}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm"
-                      >
-                        <action.icon className="w-4 h-4" />
-                        <span className="text-sm font-medium">{action.label}</span>
-                      </motion.button>
-                    ))}
-                  </motion.div>
-
-                  {/* Metrics Grid */}
-                  <motion.div 
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
-                  >
-                    {/* Employee Card */}
-                    <motion.div 
-                      variants={itemVariants}
-                      whileHover={{ y: -5 }}
-                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
-                      onClick={() => navigate('/dashboard/employees')}
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-green-100 rounded-lg">
-                          <Users className="w-6 h-6 text-green-600" />
-                        </div>
-                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <h3 className="text-3xl font-bold text-gray-800">{metrics.employees.total}</h3>
-                      <p className="text-gray-500 text-sm">Total Employees</p>
-                      <div className="mt-4 flex items-center justify-between text-sm">
-                        <span className="text-green-600">{metrics.employees.active} Active</span>
-                        <span className="text-blue-600">+{metrics.employees.newHires} New</span>
-                      </div>
-                    </motion.div>
-
-                    {/* Learners Card */}
-                    <motion.div 
-                      variants={itemVariants}
-                      whileHover={{ y: -5 }}
-                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
-                      onClick={() => navigate('/dashboard/learners')}
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-green-100 rounded-lg">
-                          <GraduationCap className="w-6 h-6 text-green-600" />
-                        </div>
-                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <h3 className="text-3xl font-bold text-gray-800">{metrics.learners.total}</h3>
-                      <p className="text-gray-500 text-sm">Total Learners</p>
-                      <div className="mt-4 flex items-center justify-between text-sm">
-                        <span className="text-green-600">{metrics.learners.active} Enrolled</span>
-                        <span className="text-blue-600">{metrics.learners.completions} Completed</span>
-                      </div>
-                    </motion.div>
-
-                    {/* Payroll Card */}
-                    <motion.div 
-                      variants={itemVariants}
-                      whileHover={{ y: -5 }}
-                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
-                      onClick={() => navigate('/dashboard/payroll')}
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-green-100 rounded-lg">
-                          <DollarSign className="w-6 h-6 text-green-600" />
-                        </div>
-                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <h3 className="text-3xl font-bold text-gray-800">${(metrics.payroll.amount/1000).toFixed(1)}K</h3>
-                      <p className="text-gray-500 text-sm">Current Payroll Cycle</p>
-                      <div className="mt-4 flex items-center justify-between text-sm">
-                        <span className="text-gray-600">{metrics.payroll.cycle}</span>
-                        <span className="text-yellow-600">{metrics.payroll.pending} Pending</span>
-                      </div>
-                    </motion.div>
-
-                    {/* Financial Card */}
-                    <motion.div 
-                      variants={itemVariants}
-                      whileHover={{ y: -5 }}
-                      className="bg-white rounded-xl shadow-sm p-6 cursor-pointer hover:shadow-md transition-all"
-                      onClick={() => navigate('/dashboard/accounting')}
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-green-100 rounded-lg">
-                          <TrendingUp className="w-6 h-6 text-green-600" />
-                        </div>
-                        <ChevronRightIcon className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <h3 className="text-3xl font-bold text-gray-800">${(metrics.finances.profit/1000).toFixed(1)}K</h3>
-                      <p className="text-gray-500 text-sm">Net Profit/Loss</p>
-                      <div className="mt-4 flex items-center justify-between text-sm">
-                        <span className="text-green-600">${(metrics.finances.revenue/1000).toFixed(1)}K Rev</span>
-                        <span className="text-red-600">${(metrics.finances.expenses/1000).toFixed(1)}K Exp</span>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-
-                  {/* Charts Section */}
-                  <motion.div 
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6"
-                  >
-                    {/* Revenue vs Expenses Chart */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6"
-                    >
-                      <div className="flex items-center justify-between mb-6">
-                        <h3 className="font-semibold text-gray-800">Revenue vs Expenses</h3>
-                        <BarChart3 className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="h-64 flex items-end justify-between space-x-2">
-                        {[65, 45, 75, 55, 85, 70, 60].map((height, index) => (
-                          <div key={index} className="flex-1 flex flex-col items-center space-y-2">
-                            <div className="w-full space-y-1">
-                              <motion.div 
-                                initial={{ height: 0 }}
-                                animate={{ height: height * 0.8 }}
-                                className="w-full bg-green-500 rounded-t"
-                                style={{ height: `${height * 0.8}%` }}
-                              />
-                              <motion.div 
-                                initial={{ height: 0 }}
-                                animate={{ height: height * 0.6 }}
-                                className="w-full bg-red-400 rounded-t"
-                                style={{ height: `${height * 0.6}%` }}
-                              />
-                            </div>
-                            <span className="text-xs text-gray-500">Day {index + 1}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-4 flex justify-center space-x-6">
-                        <div className="flex items-center space-x-2">
-                          <div className="w-3 h-3 bg-green-500 rounded"></div>
-                          <span className="text-sm text-gray-600">Revenue</span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-3 h-3 bg-red-400 rounded"></div>
-                          <span className="text-sm text-gray-600">Expenses</span>
-                        </div>
-                      </div>
-                    </motion.div>
-
-                    {/* Invoice Status Chart */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6"
-                    >
-                      <div className="flex items-center justify-between mb-6">
-                        <h3 className="font-semibold text-gray-800">Invoice Status</h3>
-                        <PieChart className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="flex items-center justify-center h-48">
-                        <div className="relative w-40 h-40">
-                          <svg className="w-full h-full" viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" strokeWidth="15" />
-                            <motion.circle 
-                              initial={{ strokeDashoffset: 251.2 }}
-                              animate={{ strokeDashoffset: 251.2 * (1 - metrics.invoices.paid/62) }}
-                              cx="50" cy="50" r="40" fill="none" stroke="#10B981" strokeWidth="15"
-                              strokeDasharray="251.2"
-                              transform="rotate(-90 50 50)"
-                            />
-                            <motion.circle 
-                              initial={{ strokeDashoffset: 251.2 }}
-                              animate={{ strokeDashoffset: 251.2 * (1 - (metrics.invoices.paid + metrics.invoices.pending)/62) }}
-                              cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" strokeWidth="15"
-                              strokeDasharray="251.2"
-                              transform="rotate(-90 50 50)"
-                            />
-                          </svg>
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-2xl font-bold text-gray-800">{metrics.invoices.paid + metrics.invoices.pending + metrics.invoices.overdue}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                        <div>
-                          <div className="text-sm font-medium text-green-600">${metrics.invoices.paid}K</div>
-                          <div className="text-xs text-gray-500">Paid</div>
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-yellow-600">${metrics.invoices.pending}K</div>
-                          <div className="text-xs text-gray-500">Pending</div>
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-red-600">${metrics.invoices.overdue}K</div>
-                          <div className="text-xs text-gray-500">Overdue</div>
-                        </div>
-                      </div>
-                    </motion.div>
-
-                    {/* Payroll Trends */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6"
-                    >
-                      <div className="flex items-center justify-between mb-6">
-                        <h3 className="font-semibold text-gray-800">Payroll Trends</h3>
-                        <Activity className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="h-48 flex items-end justify-between">
-                        {[45, 52, 48, 58, 62, 55, 65].map((value, index) => (
-                          <div key={index} className="flex-1 flex flex-col items-center">
-                            <motion.div 
-                              initial={{ height: 0 }}
-                              animate={{ height: value }}
-                              className="w-8 bg-green-500 rounded-t"
-                              style={{ height: `${value}%` }}
-                            />
-                            <span className="text-xs text-gray-500 mt-2">W{index + 1}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-
-                    {/* Learner Growth */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6"
-                    >
-                      <div className="flex items-center justify-between mb-6">
-                        <h3 className="font-semibold text-gray-800">Learner Growth</h3>
-                        <TrendingUp className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="h-48 flex items-end justify-between">
-                        {[30, 42, 38, 45, 52, 58, 67].map((value, index) => (
-                          <div key={index} className="flex-1 flex flex-col items-center">
-                            <motion.div 
-                              initial={{ height: 0 }}
-                              animate={{ height: value }}
-                              className="w-8 bg-green-500 rounded-t"
-                              style={{ height: `${value}%` }}
-                            />
-                            <span className="text-xs text-gray-500 mt-2">Month {index + 1}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  </motion.div>
-
-                  {/* Recent Activity & Reports */}
-                  <motion.div 
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-1 lg:grid-cols-3 gap-6"
-                  >
-                    {/* Recent Invoices */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6 lg:col-span-2"
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-semibold text-gray-800">Recent Invoices</h3>
-                        <button className="text-sm text-green-600 hover:text-green-700">View All</button>
-                      </div>
-                      <div className="space-y-3">
-                        {[1, 2, 3, 4].map((item) => (
-                          <div key={item} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
-                            <div className="flex items-center space-x-3">
-                              <FileText className="w-5 h-5 text-gray-400" />
-                              <div>
-                                <p className="text-sm font-medium text-gray-800">Invoice #{2024}{item}</p>
-                                <p className="text-xs text-gray-500">Due in {item} days</p>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <span className="text-sm font-medium">$2,{item}50</span>
-                              <span className={`text-xs px-2 py-1 rounded-full ${
-                                item % 3 === 0 ? 'bg-green-100 text-green-700' :
-                                item % 3 === 1 ? 'bg-yellow-100 text-yellow-700' :
-                                'bg-red-100 text-red-700'
-                              }`}>
-                                {item % 3 === 0 ? 'Paid' : item % 3 === 1 ? 'Pending' : 'Overdue'}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-
-                    {/* Quick Reports */}
-                    <motion.div 
-                      variants={itemVariants}
-                      className="bg-white rounded-xl shadow-sm p-6"
-                    >
-                      <h3 className="font-semibold text-gray-800 mb-4">Quick Reports</h3>
-                      <div className="space-y-3">
-                        {[
-                          { icon: Download, label: 'Export Financial Report' },
-                          { icon: Download, label: 'Download Payroll Summary' },
-                          { icon: Download, label: 'Export Employee List' },
-                          { icon: Download, label: 'Training Completion Report' },
-                        ].map((item, index) => (
-                          <motion.button
-                            key={index}
-                            whileHover={{ x: 5 }}
-                            className="w-full flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg"
-                          >
-                            <item.icon className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm text-gray-600">{item.label}</span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  </motion.div>
-
-                  {/* Footer with Security Badge */}
-                  <footer className="mt-6 bg-white border-t border-gray-200 px-6 py-4 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-gray-500">© 2024 AdminHub. All rights reserved.</p>
-                      <div className="flex items-center space-x-2">
-                        <Lock className="w-4 h-4 text-green-600" />
-                        <span className="text-sm text-gray-600">High Security Mode</span>
-                      </div>
-                    </div>
-                  </footer>
-                </div>
-              ) : (
-                /* Regular module content */
-                <Outlet />
-              )}
+            >    
+              <Outlet />
             </motion.div>
           </AnimatePresence>
         </main>
+
+        {/* Footer */}
+        <motion.footer
+          variants={itemVariants}
+          className="bg-white border-t border-slate-200 px-6 py-3"
+        >
+          <div className="flex items-center justify-between text-xxs text-slate-400">
+            <div className="flex items-center gap-4">
+              <span>©{new Date().getFullYear()} Mavco Engineering</span>
+              <span>·</span>
+              <a href="#" className="hover:text-slate-600 transition">Privacy</a>
+              <span>·</span>
+              <a href="#" className="hover:text-slate-600 transition">Terms</a>
+              <span>·</span>
+              <a href="#" className="hover:text-slate-600 transition">Help</a>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
+                <Shield className="w-3 h-3 text-emerald-600" />
+                <span>Secure System</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                <span>All systems operational</span>
+              </div>
+            </div>
+          </div>
+        </motion.footer>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -19,7 +19,7 @@ import {
   FiMail, FiPhone, FiUser, FiCreditCard, FiBriefcase, 
   FiHash, FiMapPin, FiMap, FiGlobe, FiEdit2, FiArrowLeft,
   FiFileText, FiAward, FiCalendar, FiClock, FiStar, FiLock,
-  FiShield, FiUserCheck
+  FiShield, FiUserCheck, FiCheckCircle, FiDollarSign, FiHeart,
 } from "react-icons/fi";
 import { 
   MdOutlineAccountBalanceWallet, 
@@ -137,24 +137,128 @@ const SectionHeader = ({ title, icon: Icon, onEdit, canEdit, permissionType = 's
   </div>
 );
 
-// Quick Stats Component
+
+// Enhanced Quick Stats Component with real data
 const QuickStats = ({ employee }) => {
+  if (!employee) return null;
+
+  // Calculate years active from start date
+  const calculateYearsActive = () => {
+    if (!employee.employmentDetails?.startDate) return '0';
+    
+    const startDate = new Date(employee.employmentDetails.startDate);
+    const today = new Date();
+    const years = today.getFullYear() - startDate.getFullYear();
+    const months = today.getMonth() - startDate.getMonth();
+    
+    if (months < 0 || (months === 0 && today.getDate() < startDate.getDate())) {
+      return (years - 1).toFixed(1);
+    }
+    return years.toFixed(1);
+  };
+
+  // Format salary
+  const formatSalary = (salary) => {
+    if (!salary) return 'R0';
+    return `R${salary.toLocaleString()}`;
+  };
+
+  // Get employment type display
+  const getEmploymentType = () => {
+    const type = employee.employeeType || employee.employmentDetails?.employmentType;
+    if (!type) return 'N/A';
+    return type.charAt(0) + type.slice(1).toLowerCase();
+  };
+
   const stats = [
-    { label: 'Years Active', value: '2.5', icon: FiCalendar, color: 'blue' },
-    { label: 'Leave Days', value: '15', icon: FiClock, color: 'green' },
-    { label: 'Performance', value: '4.8', icon: FiStar, color: 'purple' },
-    { label: 'Certifications', value: '3', icon: FiAward, color: 'orange' },
+    { 
+      label: 'Employee ID', 
+      value: employee.employeeNumber || 'N/A', 
+      icon: FiUser, 
+      color: 'blue',
+      tooltip: 'Employee Number'
+    },
+    { 
+      label: 'Status', 
+      value: employee.status || 'N/A', 
+      icon: FiCheckCircle, 
+      color: employee.status === 'ACTIVE' ? 'green' : 'yellow',
+      tooltip: 'Current employment status'
+    },
+    { 
+      label: 'Monthly Salary', 
+      value: formatSalary(employee.employmentDetails?.salary), 
+      icon: FiDollarSign, 
+      color: 'purple',
+      tooltip: 'Gross monthly salary'
+    },
+    { 
+      label: 'Department', 
+      value: employee.department || 'N/A', 
+      icon: FiBriefcase, 
+      color: 'orange',
+      tooltip: 'Current department'
+    },
   ];
 
+  // Additional metrics if you want to show more
+  const additionalStats = [
+    { 
+      label: 'Years Active', 
+      value: calculateYearsActive(), 
+      suffix: 'yrs',
+      icon: FiCalendar, 
+      color: 'indigo' 
+    },
+    { 
+      label: 'Leave Balance', 
+      value: employee.leaveDaysLeft || 15, 
+      suffix: 'days',
+      icon: FiClock, 
+      color: 'green' 
+    },
+    { 
+      label: 'Employment Type', 
+      value: getEmploymentType(), 
+      icon: FiBriefcase, 
+      color: 'purple' 
+    },
+    { 
+      label: 'KYC Status', 
+      value: employee.kycStatus || 'pending', 
+      icon: FiShield, 
+      color: employee.kycStatus === 'approved' ? 'green' : 'yellow' 
+    },
+  ];
+
+  // You can choose which set to display, or combine them
+  // For now, I'll show the first set (4 cards)
+  
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
       {stats.map((stat, index) => (
-        <div key={index} className="bg-white rounded-lg border border-gray-100 p-2 shadow-sm">
-          <div className={`w-6 h-6 rounded-lg bg-${stat.color}-50 flex items-center justify-center mb-1`}>
+        <div 
+          key={index} 
+          className="relative bg-white rounded-lg border border-gray-100 p-2 shadow-sm hover:shadow-md transition-all group"
+          title={stat.tooltip}
+        >
+          <div className={`w-6 h-6 rounded-lg bg-${stat.color}-50 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform`}>
             <stat.icon className={`w-3.5 h-3.5 text-${stat.color}-600`} />
           </div>
           <p className="text-xxs text-gray-500">{stat.label}</p>
-          <p className="text-sm font-bold text-gray-800">{stat.value}</p>
+          <div className="flex items-baseline gap-1">
+            <p className="text-sm font-bold text-gray-800 truncate max-w-[100px]">
+              {stat.value}
+            </p>
+            {stat.suffix && (
+              <span className="text-xxs text-gray-400">{stat.suffix}</span>
+            )}
+          </div>
+          
+          {/* Hover tooltip indicator */}
+          <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="text-xxs text-gray-400">ⓘ</span>
+          </div>
         </div>
       ))}
     </div>
@@ -181,11 +285,7 @@ const EmployeeTaxSection = ({ profileData, canEdit, handleSectionClick, isAdminU
           value={taxInfo.taxNumber} 
           icon={<FiHash size={12} />}
         />
-        <InfoRow 
-          label="Filing Status" 
-          value={taxInfo.taxFilingStatus} 
-          icon={<FiFileText size={12} />}
-        />
+
         <InfoRow 
           label="Monthly Tax" 
           value={taxInfo.monthlyTax ? `R${taxInfo.monthlyTax?.toLocaleString()}` : null} 
@@ -197,7 +297,7 @@ const EmployeeTaxSection = ({ profileData, canEdit, handleSectionClick, isAdminU
 };
 
 const EmployeeSalarySection = ({ profileData, canEdit, handleSectionClick, isAdminUser }) => {
-  const salary = profileData?.salary || {};
+  const salary = profileData?.employmentDetails?.salary || {};
   const deductions = salary?.deductions || {};
   const taxInfo = profileData?.taxInformation || {};
   const permissionType = 'admin'; // Salary is always admin-only
@@ -223,19 +323,19 @@ const EmployeeSalarySection = ({ profileData, canEdit, handleSectionClick, isAdm
         <>
           {/* Salary Summary Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-2 border border-blue-200">
+            <div className="bg-linear-to-br from-blue-50 to-blue-100 rounded-lg p-2 border border-blue-200">
               <p className="text-xxs text-blue-600 font-medium mb-1">Base Salary</p>
-              <p className="text-sm font-bold text-blue-800">R{salary?.baseSalary?.toLocaleString() || '0'}</p>
+              <p className="text-sm font-bold text-blue-800">R{salary?.toLocaleString() || '0'}</p>
             </div>
-            <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-2 border border-green-200">
+            <div className="bg-linear-to-br from-green-50 to-green-100 rounded-lg p-2 border border-green-200">
               <p className="text-xxs text-green-600 font-medium mb-1">Bonus</p>
               <p className="text-sm font-bold text-green-800">R{salary?.bonus?.toLocaleString() || '0'}</p>
             </div>
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-2 border border-purple-200">
+            <div className="bg-linear-to-br from-purple-50 to-purple-100 rounded-lg p-2 border border-purple-200">
               <p className="text-xxs text-purple-600 font-medium mb-1">Overtime</p>
               <p className="text-sm font-bold text-purple-800">R{salary?.overtime?.toLocaleString() || '0'}</p>
             </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-lg p-2 border border-emerald-200">
+            <div className="bg-linear-to-br from-emerald-50 to-emerald-100 rounded-lg p-2 border border-emerald-200">
               <p className="text-xxs text-emerald-600 font-medium mb-1">Net Salary</p>
               <p className="text-sm font-bold text-emerald-800">R{salary?.netSalary?.toLocaleString() || '0'}</p>
             </div>
@@ -247,7 +347,7 @@ const EmployeeSalarySection = ({ profileData, canEdit, handleSectionClick, isAdm
             Deductions
           </h4>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <InfoRow 
               label="Tax" 
               value={`-R${taxInfo?.monthlyTax?.toLocaleString() || '0'}`} 
@@ -257,11 +357,6 @@ const EmployeeSalarySection = ({ profileData, canEdit, handleSectionClick, isAdm
               label="UIF" 
               value={`-R${deductions?.uif?.toLocaleString() || '0'}`} 
               icon={<RiRefund2Fill size={12} />}
-            />
-            <InfoRow 
-              label="Skills Development" 
-              value={`-R${deductions?.sdl?.toLocaleString() || '0'}`} 
-              icon={<CiCalculator1 size={12} />}
             />
             <InfoRow 
               label="Retirement Fund" 
@@ -302,7 +397,6 @@ const EmployeeProfile = ({ user }) => {
   // Determine if we're viewing own profile or another employee's
   const isOwnProfile = !id || currentUser?._id === id;
   const profileData = id ? employee : currentUser;
-  
 
   // Permission checks
   const isAdminUser = isAllowed(currentUser);
@@ -322,7 +416,7 @@ const EmployeeProfile = ({ user }) => {
       fetchEmployeeData(id);
     }
   }, [id]);
-  
+
   useEffect(() => {
     if (id) {
       dispatch(showLoading());
@@ -348,6 +442,9 @@ const EmployeeProfile = ({ user }) => {
         hasPermission = canEditProfile;
         break;
       case 'address':
+        hasPermission = canEditAddress;
+        break;
+      case 'nextOfKin':
         hasPermission = canEditAddress;
         break;
       case 'banking':
@@ -379,11 +476,6 @@ const EmployeeProfile = ({ user }) => {
       // Only refetch if modal was closed with success
       fetchEmployeeData(id);
     }
-  };
-
-  const getEmployeeName = (filename) => {
-    const match = filename.match(/^([^_]+)_([^_]+)_/);
-    return match && match[2] ? `${match[1]} ${match[2]}`.replace(/_/g, ' ') : 'Employee';
   };
 
   useEffect(() => {
@@ -461,10 +553,10 @@ const EmployeeProfile = ({ user }) => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Profile Card - Left Column */}
-          <motion.div variants={itemVariants} className="lg:col-span-1">
+          <motion.div variants={itemVariants} className="lg:col-span-4">
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               {/* Profile Header with Cover */}
-              <div className="h-16 bg-gradient-to-r from-green-500 to-emerald-500 relative">
+              <div className="h-16 bg-linear-to-r from-green-500 to-emerald-500 relative">
                 <div className="absolute -bottom-8 left-4">
                   <div className="w-16 h-16 rounded-xl border-4 border-white bg-white shadow-lg overflow-hidden">
                     {profileData?.avatar ? (
@@ -474,7 +566,7 @@ const EmployeeProfile = ({ user }) => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-green-50 to-emerald-50 flex items-center justify-center">
+                      <div className="w-full h-full bg-linear-to-br from-green-50 to-emerald-50 flex items-center justify-center">
                         <FiUser className="text-green-500" size={24} />
                       </div>
                     )}
@@ -541,7 +633,7 @@ const EmployeeProfile = ({ user }) => {
           </motion.div>
 
           {/* Right Column - Details */}
-          <motion.div variants={itemVariants} className="lg:col-span-2 space-y-4">
+          <motion.div variants={itemVariants} className="lg:col-span-4 space-y-4">
             {/* Address Card - Both can edit */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
               <SectionHeader 
@@ -572,6 +664,39 @@ const EmployeeProfile = ({ user }) => {
                   label="Zip Code" 
                   value={profileData?.address?.zipCode} 
                   icon={<FiHash size={10} />}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <SectionHeader 
+                title="Next of Kin" 
+                icon={FiUser}
+                onEdit={() => handleSectionClick('nextOfKin')}
+                canEdit={canEditAddress} // or appropriate permission
+                permissionType={isAdminUser ? 'both' : 'self'}
+              />
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <InfoRow 
+                  label="Full Name" 
+                  value={profileData?.nextOfKin?.fullName || profileData?.emergencyContact?.name} 
+                  icon={<FiUser size={10} />}
+                />
+                <InfoRow 
+                  label="Relationship" 
+                  value={profileData?.nextOfKin?.relationship || profileData?.emergencyContact?.relationship} 
+                  icon={<FiHeart size={10} />}
+                />
+                <InfoRow 
+                  label="Phone Number" 
+                  value={profileData?.nextOfKin?.phoneNumber || profileData?.emergencyContact?.phone} 
+                  icon={<FiPhone size={10} />}
+                />
+                <InfoRow 
+                  label="Email" 
+                  value={profileData?.nextOfKin?.email || profileData?.emergencyContact?.email} 
+                  icon={<FiMail size={10} />}
                 />
               </div>
             </div>
@@ -637,8 +762,8 @@ const EmployeeProfile = ({ user }) => {
                 profileData={profileData}
               />
             )}
-  
-          </motion.div>
+
+          </motion.div>          
         </div>
       </div>
 
@@ -650,6 +775,7 @@ const EmployeeProfile = ({ user }) => {
             data={{
               ...profileData,
               ...profileData?.address,
+              ...profileData?.nextOfKin,
               ...profileData?.taxInformation,
               ...profileData?.salary,
               ...profileData?.bankingDetails

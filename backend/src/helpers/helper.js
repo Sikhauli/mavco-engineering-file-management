@@ -27,7 +27,7 @@ const sendCookie = (res, token, maxAge) => {
 const createToken = (user, userType) => {
   const payload = { _id: user._id, type: userType };
   return JWT.sign(payload, process.env.ACCESS_TOKEN, {
-    expiresIn: "1h", //removing that, means the token does not expire
+    expiresIn: "5h", //removing that, means the token does not expire
   });
 };
 

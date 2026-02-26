@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// export const API_URL = "http://localhost:5000/api"
-export const API_URL = import.meta.env.VITE_API_URL
+export const API_URL = "http://localhost:5000/api"
+// export const API_URL = import.meta.env.VITE_API_URL
 
 export const COMPANY_NAME = "Mavco Engineering";
 
@@ -18,6 +18,8 @@ API.interceptors.response.use(
 
 export const AUTH_ENDPOINTS = {
   login: "auth/login",
+  sendOtp: "auth/sendOtp",
+  verifyOtp: "auth/verifyOtp",
   emailVerification: "auth/email-verification",
   logout: "auth/logout",
   forgotPassword: "auth/forgot-password",

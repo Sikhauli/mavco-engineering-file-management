@@ -24,6 +24,10 @@ const sendCookie = (res, token, maxAge) => {
 
 };
 
+const generateOtp = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
 const createToken = (user, userType) => {
   const payload = { _id: user._id, type: userType };
   return JWT.sign(payload, process.env.ACCESS_TOKEN, {
@@ -675,6 +679,7 @@ module.exports = {
   createToken,
   asyncHandler,
   routeErrors,
+  generateOtp,
   isValidDocument,
   documentExists,
   generateRandomColor,

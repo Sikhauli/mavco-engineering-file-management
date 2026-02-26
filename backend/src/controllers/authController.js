@@ -1,12 +1,13 @@
 const bcrypt = require("bcrypt");
+const Otp = require("../models/Otp");
 const User = require("../models/user");
 const Learner = require('../models/learner')
 const JWT = require("jsonwebtoken");
 const codeGenerator = require("generate-password");
 const EmailVerification = require("../models/EmailVerification");
-const { sendCookie, createToken, routeErrors, documentExists } = require("../helpers/helper");
+const { sendCookie, createToken, routeErrors, documentExists, generateOtp } = require("../helpers/helper");
 const sendEmail = require("../utils/emailHandler");
-const { emailVerificationTemplate, forgotPasswordEmailVerificationTemplate } = require("../utils/emailTemplate");
+const { emailVerificationTemplate, forgotPasswordEmailVerificationTemplate, minimalOtpTemplate } = require("../utils/emailTemplate");
 const {
   USERS,
   MAX_LOGIN_ATTEMPTS,
@@ -226,98 +227,233 @@ const registerUser = async (req, res) => {
   }
 };
 
-const login = async (req, res) => {
-
+// Send OTP via email
+const sendOtp = async (req, res) => {
   try {
-    let user; 
-    
-    const employee = await User.findOne({
-      email: req.body.email,
-    })
+    const { email } = req.body;
 
-    const learner = await Learner.findOne({
-      email: req.body.email,
-    })
-
-    if (employee){
-      user = employee
-    } else if (learner){
-      user = learner
-    } else {
-      return routeErrors(res, "", "Invalid credentials.");
+    if (!email) {
+      return res.status(400).send("Email is required");
     }
 
-    //Check if blocked
-    if (user?.status === "BLOCKED")
-      return res
-        .status(403)
-        .send(
-          `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
-        );
+    // Check if user exists (either employee or learner)
+    const employee = await User.findOne({ email });
+    const learner = await Learner.findOne({ email });
+    const user = employee || learner;
 
-    //Check if suspended
-    if (user?.status === "SUSPENDED")
-      return res
-        .status(403)
-        .send(
-          `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
-        );
+    if (!user) {
+      return res.status(404).send("No account found with this email");
+    }
 
-    //Check if dropped out
-    if (user?.status === "DROPPED-OUT")
-    return res
-      .status(403)
-      .send(
+    // Check account status
+    if (user?.status === "BLOCKED") {
+      return res.status(403).send(
+        `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
+      );
+    }
+
+    if (user?.status === "SUSPENDED") {
+      return res.status(403).send(
         `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
       );
-
-    //Check Password
-    const validpassword = await bcrypt.compare(
-      req.body.password,
-      user?.password
-    );
-
-    if (!validpassword) {
-      //increase login attempts
-      const loginAttempts = user?.loginAttempts + 1;
-      const numAttemptsLeft = MAX_LOGIN_ATTEMPTS - user?.loginAttempts;
-
-      accessAttempts(user._id, loginAttempts);
-      
-      return res
-        .status(400)
-        .send(`Invalid credentials. ${numAttemptsLeft} login attempts left.`);
     }
 
-    //Check if exceeded login attempts
-    if (user?.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
-      return res
-        .status(400)
-        .send(
-          "Access attempts exceeded. Your account is blocked. Contact Royal Funerals for help."
-        );
-    }
-
-    //reset login atempts
-    if (user?.loginAttempts !== 0) accessAttempts(user?._id, 0);
-
-    if (!learner && user.status === "PENDING"){
-      user = await User.findByIdAndUpdate(
-        user._id,
-        { status: "active" },
-        { new: true }
+    if (user?.status === "DROPPED-OUT") {
+      return res.status(403).send(
+        `Your account is no longer active. Contact ${process.env.COMPANY_NAME} for help.`
       );
     }
+    
+    const fullName = user.learnerName && user.surname 
+    ? `${user.learnerName} ${user.surname}` 
+    : `${user.firstName} ${user.lastName}`;
+
+    // Generate OTP
+    const otp = generateOtp();
+
+    // Save OTP to database (delete any existing OTP for this email)
+    await Otp.deleteMany({ email });
+    await Otp.create({
+      email,
+      otp,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
+    });
+
+    // Send OTP via email
+    await sendEmail(
+      email,
+      "Mavco engineering system verification",
+      minimalOtpTemplate(otp, fullName)
+    );
+
+    res.status(200).send("OTP sent successfully");
+  } catch (error) {
+    console.error("Send OTP error:", error);
+    routeErrors(res, error, "Failed to send OTP");
+  }
+};
+
+// Verify OTP and login
+const verifyOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).send("Email and OTP are required");
+    }
+
+    // Find OTP record
+    const otpRecord = await Otp.findOne({ email, otp });
+
+    if (!otpRecord) {
+      return res.status(400).send("Invalid OTP");
+    }
+
+    // Check if OTP has expired
+    if (otpRecord.expiresAt < new Date()) {
+      await Otp.deleteOne({ _id: otpRecord._id });
+      return res.status(400).send("OTP has expired. Please request a new one.");
+    }
+
+    // Check attempts (optional - limit verification attempts)
+    if (otpRecord.attempts >= 3) {
+      await Otp.deleteOne({ _id: otpRecord._id });
+      return res.status(400).send("Too many failed attempts. Please request a new OTP.");
+    }
+
+    // Find user
+    const employee = await User.findOne({ email });
+    const learner = await Learner.findOne({ email });
+    const user = employee || learner;
+
+    if (!user) {
+      return res.status(404).send("User not found");
+    }
+
+    // Update OTP attempts and mark as verified
+    otpRecord.attempts += 1;
+    await otpRecord.save();
+
+    // Mark as verified and delete OTP (one-time use)
+    await Otp.deleteOne({ _id: otpRecord._id });
+
+    // Reset login attempts if they exist
+    if (user.loginAttempts && user.loginAttempts > 0) {
+      user.loginAttempts = 0;
+      await user.save();
+    }
+
+    // If employee is pending, activate them
+    if (!learner && user.status === "PENDING") {
+      user.status = "ACTIVE";
+      await user.save();
+    }
+
+    // Create token and send cookie
     const token = createToken(user, user?.type);
     sendCookie(res, token);
 
-    //dont send password
-    const { password, ...others } = user._doc;
-    res.send({ ...others });
-  } catch (err) {
-    res.status(400).send(err.message);
+    // Don't send password
+    const { password, ...userData } = user._doc;
+    res.status(200).json(userData);
+  } catch (error) {
+    console.error("Verify OTP error:", error);
+    routeErrors(res, error, "Login failed");
   }
 };
+
+// const login = async (req, res) => {
+
+//   try {
+//     let user; 
+    
+//     const employee = await User.findOne({
+//       email: req.body.email,
+//     })
+
+//     const learner = await Learner.findOne({
+//       email: req.body.email,
+//     })
+
+//     if (employee){
+//       user = employee
+//     } else if (learner){
+//       user = learner
+//     } else {
+//       return routeErrors(res, "", "Invalid credentials.");
+//     }
+
+//     //Check if blocked
+//     if (user?.status === "BLOCKED")
+//       return res
+//         .status(403)
+//         .send(
+//           `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
+//         );
+
+//     //Check if suspended
+//     if (user?.status === "SUSPENDED")
+//       return res
+//         .status(403)
+//         .send(
+//           `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
+//         );
+
+//     //Check if dropped out
+//     if (user?.status === "DROPPED-OUT")
+//     return res
+//       .status(403)
+//       .send(
+//         `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
+//       );
+
+//     //Check Password
+//     const validpassword = await bcrypt.compare(
+//       req.body.password,
+//       user?.password
+//     );
+
+//     if (!validpassword) {
+//       //increase login attempts
+//       const loginAttempts = user?.loginAttempts + 1;
+//       const numAttemptsLeft = MAX_LOGIN_ATTEMPTS - user?.loginAttempts;
+
+//       accessAttempts(user._id, loginAttempts);
+      
+//       return res
+//         .status(400)
+//         .send(`Invalid credentials. ${numAttemptsLeft} login attempts left.`);
+//     }
+
+//     //Check if exceeded login attempts
+//     if (user?.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+//       return res
+//         .status(400)
+//         .send(
+//           "Access attempts exceeded. Your account is blocked. Contact Royal Funerals for help."
+//         );
+//     }
+
+//     //reset login atempts
+//     if (user?.loginAttempts !== 0) accessAttempts(user?._id, 0);
+
+//     if (!learner && user.status === "PENDING"){
+//       user = await User.findByIdAndUpdate(
+//         user._id,
+//         { status: "active" },
+//         { new: true }
+//       );
+//     }
+//     const token = createToken(user, user?.type);
+//     sendCookie(res, token);
+
+//     //dont send password
+//     const { password, ...others } = user._doc;
+//     res.send({ ...others });
+//   } catch (err) {
+//     res.status(400).send(err.message);
+//   }
+// };
 
 const logout = async (req, res) => {
   // clear the cookies
@@ -363,7 +499,9 @@ const authenticateUser = async (req, res) => {
 module.exports = {
   authenticateUser,
   registerUser,
-  login,
+  sendOtp,
+  verifyOtp,
+  // login,
   verifyEmail,
   forgotPassword,
   logout,

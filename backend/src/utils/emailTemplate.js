@@ -925,6 +925,61 @@ const CompanyPayrollSummaryTemplate = (company, payrollPeriod, payrollTotals) =>
   </html>`;
 };
 
+const minimalOtpTemplate = (otpCode, userName) => {
+  const year = new Date().getFullYear();
+  const companyName = "Mavco Engineering";
+  
+  return `<!DOCTYPE html>
+  <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Your OTP Code</title>
+      <link href="https://fonts.googleapis.com/css?family=Inter:400,500,600&display=swap" rel="stylesheet">
+    </head>
+    <body style="margin:0;padding:0;font-family:'Inter',Helvetica,Arial,sans-serif;background:#f9f9f9;">
+      <div style="max-width:400px;margin:0 auto;padding:20px;">
+        
+        <!-- Simple Card -->
+        <div style="background:#fff;border-radius:12px;padding:32px 24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);border:1px solid #eee;">
+          
+          <!-- Logo Placeholder -->
+          <div style="width:40px;height:40px;background:#10b981;border-radius:8px;margin:0 auto 20px auto;"></div>
+          
+          <h2 style="font-size:16px;font-weight:500;color:#111;margin:0 0 8px 0;text-align:center;">
+            Verification Code
+          </h2>
+          
+          <p style="font-size:14px;color:#666;margin:0 0 24px 0;text-align:center;">
+            Hello ${userName}, use this code to sign in
+          </p>
+          
+          <!-- OTP Display -->
+          <div style="background:#f5f5f5;padding:16px;border-radius:8px;text-align:center;margin-bottom:24px;">
+            <span style="font-size:32px;font-weight:500;letter-spacing:8px;color:#10b981;font-family:monospace;">
+              ${otpCode}
+            </span>
+          </div>
+          
+          <p style="font-size:12px;color:#999;text-align:center;margin:0 0 8px 0;">
+            ⏱️ Valid for 10 minutes
+          </p>
+          
+          <p style="font-size:11px;color:#aaa;text-align:center;margin:0;">
+            If you didn't request this, please ignore.
+          </p>
+          
+        </div>
+        
+        <!-- Footer -->
+        <p style="font-size:11px;color:#bbb;text-align:center;margin-top:20px;">
+          ©${year} ${companyName}
+        </p>
+      </div>
+    </body>
+  </html>`;
+};
+
 
 module.exports = {
   forgotPasswordEmailVerificationTemplate, 
@@ -932,5 +987,6 @@ module.exports = {
   adminEmailVerificationTemplate,
   EmployeeEmailVerificationTemplate,
   PayslipEmailTemplate,
-  CompanyPayrollSummaryTemplate
+  CompanyPayrollSummaryTemplate,
+  minimalOtpTemplate
 };

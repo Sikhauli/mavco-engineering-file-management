@@ -1,6 +1,5 @@
 const nodemailer = require("nodemailer");
 const sgMail = require('@sendgrid/mail');
-const mg = require("./mailgun");
 
 require("dotenv").config();
 

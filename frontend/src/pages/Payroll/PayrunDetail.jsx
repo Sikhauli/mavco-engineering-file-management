@@ -67,6 +67,7 @@ const StatusBadge = ({ status }) => {
     processed: { bg: 'bg-purple-100', text: 'text-purple-700', border: 'border-purple-200', icon: CalculatorIcon },
     disbursed: { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200', icon: BanknotesIcon },
     paid: { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200', icon: CheckCircleIcon },
+    on_going: { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-300', icon: CheckCircleIcon },
     cancelled: { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200', icon: XCircleIcon }
   };
 
@@ -283,14 +284,16 @@ export default function PayrunDetail() {
   const [employeePanels, setEmployeePanels] = React.useState({});
 
   const { id } = useParams();
-  const queryClient = useQueryClient();
   const currentUser = useSelector((state) => state.user.value);
   const { enqueueSnackbar } = useSnackbar();
 
   // Hooks: queries & mutations
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['payrun', id],
-    queryFn: () => PAYRUN_ENDPOINTS.getPayrun(id),
+    queryFn: async () => {
+      const response = await PAYRUN_ENDPOINTS.getPayrun(id);
+      return response;
+    },
     onError: (err) => {
       enqueueSnackbar(
         err.response?.data?.message || 'Failed to fetch payrun',

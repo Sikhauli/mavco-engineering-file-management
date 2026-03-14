@@ -91,6 +91,13 @@ const statusConfig = {
     icon: CheckCircle,
     label: 'Processed'
   },
+  on_going: { 
+    bg: 'bg-emerald-100', 
+    text: 'text-emerald-700', 
+    border: 'border-emerald-200',
+    icon: Clock,
+    label: 'On Going'
+  },
   paid: { 
     bg: 'bg-purple-100', 
     text: 'text-purple-700', 
@@ -126,7 +133,7 @@ const StatCard = ({ icon: Icon, label, value, color = 'green' }) => {
     green: 'from-green-50 to-emerald-50 text-green-600 border-green-200',
     blue: 'from-blue-50 to-indigo-50 text-blue-600 border-blue-200',
     purple: 'from-purple-50 to-pink-50 text-purple-600 border-purple-200',
-    amber: 'from-amber-50 to-orange-50 text-amber-600 border-amber-200'
+    amber: 'from-amber-50 to-orange-50 text-amber-600 border-amber-200',
   };
 
   return (

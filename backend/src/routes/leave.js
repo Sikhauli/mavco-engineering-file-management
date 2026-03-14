@@ -6,7 +6,8 @@ const {
   cancelLeave,
   getLeaveById,
   getPendingLeaves,
-  getLeaveRequests
+  getLeaveRequests,
+  getLeaveBalance
 } = require('../controllers/leaveController.js');
 
 const router = require("express").Router();
@@ -18,6 +19,7 @@ const {
 // Employee routes
 router.post('/add', userAuthentication, createLeave);
 router.get('/my-leaves', userAuthentication, getMyLeaves);
+router.get('/balance/:id', userAuthentication, getLeaveBalance);
 router.get('/:id', userAuthentication, getLeaveById);
 router.delete('/:id', userAuthentication, cancelLeave);
 

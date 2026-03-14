@@ -9,7 +9,7 @@ const leaveBalanceSchema = new mongoose.Schema({
   company: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Company',
-    required: true
+    // required: true
   },
   annual: {
     entitlement: { type: Number, default: 15 },

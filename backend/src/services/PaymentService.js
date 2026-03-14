@@ -3,7 +3,6 @@ const BankTransfer = require('../models/BankTransfer');
 const CashDisbursement = require('../models/CashDisbursement');
 const User = require("../models/user")
 const Learner = require("../models/learner")
-
 const AuditLog = require('../models/AuditLog');
 const { checkDisbursementFraud } = require('../utils/fraudScore');
 
@@ -105,7 +104,12 @@ class PaymentService {
     };
     
     employees.forEach(empPayroll => {
-      const paymentMethod = empPayroll.employee?.employmentDetails?.paymentMethod || 'bank';
+      // Safely access payment method
+      const employee = empPayroll.employee;
+      const paymentMethod = employee?.employmentDetails?.paymentMethod || 
+                          employee?.paymentMethod || 
+                          'bank';
+      
       if (grouped[paymentMethod]) {
         grouped[paymentMethod].push(empPayroll);
       }
@@ -239,7 +243,6 @@ class PaymentService {
           const fraudScore = await checkDisbursementFraud(
             payrun, userId, ipAddress, paymentMethod
           );
-          
           results.fraudScore = fraudScore; // Store the last fraud score
           // Process disbursement for this payment method
           if (paymentMethod === 'wallet') {

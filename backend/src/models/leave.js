@@ -4,13 +4,17 @@ const mongoose = require('mongoose');
 const leaveSchema = new mongoose.Schema({
   employee: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Employee',
-    required: true
+    required: true,
+    refPath: 'employeeModel'  // This should match the field name below
+  },
+  employeeModel: {  // This field must exist and match refPath
+    type: String,
+    required: true,
+    enum: ['User', 'Learner']
   },
   company: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Company',
-    required: true
   },
   leaveType: {
     type: String,

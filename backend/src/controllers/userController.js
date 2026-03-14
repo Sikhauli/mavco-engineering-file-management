@@ -1,8 +1,5 @@
 const User = require("../models/user");
 const Company = require('../models/Company');
-const PayrollCalculator = require('../services/payrollCalculator');
-const taxUtils = require('../utils/taxUtils');
-const Payslip = require("../models/Payslip");
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");
 const {
@@ -59,62 +56,71 @@ const getUsers = async (req, res) => {
 };
 
 const InviteUser = async (req, res) => {
-
-  const { emails: emailData, type } = req.body;
-
-  let emailList = emailData?.emails;
-
-  if (typeof emailList === "string") {
-    emailList = [emailList];
-  }
-
-  if (!emailList || emailList.length === 0) {
-    return res.status(400).send("No valid emails provided.");
-  }
-
   try {
-    // First, check for duplicates across all emails before processing any
-    const normalizedEmails = emailList.map(email => email.toLowerCase().trim());
-    
-    // Find existing invitations for ALL emails in one query (more efficient)
-    const existingInvitations = await Invitation.find({ 
+    let { emails, type } = req.body;
+
+    /* ---------------- VALIDATION ---------------- */
+
+    if (!emails) {
+      return res.status(400).json({
+        message: "Emails are required",
+      });
+    }
+
+    if (typeof emails === "string") {
+      emails = [emails];
+    }
+
+    if (!Array.isArray(emails) || emails.length === 0) {
+      return res.status(400).json({
+        message: "No valid emails provided",
+      });
+    }
+
+    /* ---------------- NORMALIZE ---------------- */
+
+    const normalizedEmails = [...new Set(
+      emails.map(email => email.toLowerCase().trim())
+    )];
+
+    /* ---------------- FIND EXISTING ---------------- */
+
+    const existingInvitations = await Invitation.find({
       email: { $in: normalizedEmails }
-    });
-    
-    // Create a Set of existing emails for fast lookup
-    const existingEmailsSet = new Set(
-      existingInvitations.map(inv => inv.email.toLowerCase())
+    }).select("email");
+
+    const existingEmails = new Set(
+      existingInvitations.map(inv => inv.email)
     );
-    
-    // Find duplicates
-    const duplicateEmails = normalizedEmails.filter(email => 
-      existingEmailsSet.has(email.toLowerCase())
+
+    const duplicateEmails = normalizedEmails.filter(email =>
+      existingEmails.has(email)
     );
-    
-    // If ALL emails are duplicates, return 409 immediately
-    if (duplicateEmails.length === normalizedEmails.length) {
+
+    const uniqueEmails = normalizedEmails.filter(email =>
+      !existingEmails.has(email)
+    );
+
+    const hasDuplicates = duplicateEmails.length > 0;
+
+    /* ---------------- ALL DUPLICATES ---------------- */
+
+    if (hasDuplicates && uniqueEmails.length === 0) {
       return res.status(409).json({
-        message: "All emails already have existing invitations",
+        message: "All emails already have invitations",
         duplicates: duplicateEmails,
       });
     }
 
-    // Filter out duplicate emails
-    const uniqueEmails = normalizedEmails.filter(email => 
-      !existingEmailsSet.has(email.toLowerCase())
-    );
+    /* ---------------- PROCESS INVITES ---------------- */
 
-    // If there were duplicates in the request, we'll note them
-    const hasDuplicates = duplicateEmails.length > 0;
+    const results = await Promise.allSettled(
+      uniqueEmails.map(async (email) => {
 
-    const emailPromises = uniqueEmails.map(async (email) => {
-
-      try {
-        const newInvitation = new Invitation({
-          type,
+        const invitation = await Invitation.create({
           email,
+          type,
         });
-        await newInvitation.save();
 
         await sendEmail(
           email,
@@ -122,109 +128,79 @@ const InviteUser = async (req, res) => {
           EmployeeEmailVerificationTemplate(email)
         );
 
-        return { 
-          email, 
-          status: "success",
-          invitationId: newInvitation._id 
+        return {
+          email,
+          invitationId: invitation._id,
         };
-      } catch (err) {
-        console.error(`Error sending invitation to ${email}:`, err);
-        
-        // Handle MongoDB duplicate key error (in case of race condition)
-        if (err.code === 11000) {
-          return { 
-            email, 
-            status: "duplicate", 
-            error: `Invitation already exists for ${email}`,
-            duplicate: true
-          };
+      })
+    );
+
+    /* ---------------- PROCESS RESULTS ---------------- */
+
+    const successful = [];
+    const failed = [];
+
+    results.forEach((result, index) => {
+      const email = uniqueEmails[index];
+
+      if (result.status === "fulfilled") {
+        successful.push(result.value);
+      } else {
+        const error = result.reason;
+
+        if (error.code === 11000) {
+          duplicateEmails.push(email);
+        } else {
+          failed.push({
+            email,
+            error: error.message,
+          });
         }
-        
-        return { 
-          email, 
-          status: "failed", 
-          error: err.message 
-        };
       }
     });
-
-    const results = await Promise.all(emailPromises);
-
-    // Categorize results
-    const successful = results.filter(result => result.status === "success");
-    const failed = results.filter(result => result.status === "failed");
-    const lateDuplicates = results.filter(result => result.status === "duplicate");
-    
-    // Combine all duplicates (from initial check and race condition duplicates)
-    const allDuplicates = [
-      ...duplicateEmails.map(email => ({ 
-        email, 
-        status: "duplicate", 
-        error: `Invitation already exists for ${email}`,
-        duplicate: true 
-      })),
-      ...lateDuplicates
-    ];
-
-    // Build response based on the outcome
-    if (successful.length === 0 && allDuplicates.length > 0 && failed.length === 0) {
-      // Only duplicates, nothing succeeded
-      return res.status(409).json({
-        message: "All provided emails already have invitations",
-        total: emailList.length,
-        duplicates: allDuplicates.map(d => d.email),
-        details: allDuplicates
-      });
-    }
 
     const response = {
       message: "Invitation processing completed",
       summary: {
-        totalRequested: emailList.length,
+        totalRequested: normalizedEmails.length,
         successful: successful.length,
-        duplicates: allDuplicates.length,
+        duplicates: duplicateEmails.length,
         failed: failed.length,
       },
-      successful: successful.map(s => ({ 
-        email: s.email, 
-        invitationId: s.invitationId 
-      })),
+      successful,
     };
 
-    // Add duplicates to response if any
-    if (allDuplicates.length > 0) {
-      response.duplicates = allDuplicates.map(d => ({ 
-        email: d.email, 
-        error: d.error 
-      }));
+    if (duplicateEmails.length > 0) {
+      response.duplicates = duplicateEmails;
     }
 
-    // Add failures to response if any
     if (failed.length > 0) {
-      response.failed = failed.map(f => ({ 
-        email: f.email, 
-        error: f.error 
-      }));
+      response.failed = failed;
     }
 
-    // Determine status code
-    let statusCode = 201; // Default: Created
-    
+    /* ---------------- STATUS CODE ---------------- */
+
+    let statusCode = 201;
+
     if (failed.length > 0) {
       statusCode = 207; // Multi-status
-    } else if (allDuplicates.length > 0 && successful.length > 0) {
-      statusCode = 200; // OK with duplicates noted
-    } else if (allDuplicates.length > 0) {
-      statusCode = 409; // Conflict (only duplicates)
+    } 
+    else if (duplicateEmails.length > 0 && successful.length > 0) {
+      statusCode = 200;
+    } 
+    else if (duplicateEmails.length > 0 && successful.length === 0) {
+      statusCode = 409;
     }
 
     return res.status(statusCode).json(response);
 
   } catch (error) {
-    console.error("Unable to invite user!", error);
+
+    console.error("InviteUser Error:", error);
+
     return res.status(500).json({
-      error: "Unable to invite user!",
-      message: error.message,
+      message: "Unable to process invitations",
+      error: error.message,
     });
   }
 };
@@ -248,7 +224,6 @@ const addUser = async (req, res) => {
       return res.status(400).send("User already exists with this email.");
     }
 
-    const statusType = existingInvitation.type === 'EMPLOYEE' ? 'PENDING' : 'ACTIVE';
     const permissionStatus = existingInvitation.type === 'ADMIN' ? 'READ-WRITE' : 'READ-ONLY';
 
     // Hash the password
@@ -258,7 +233,6 @@ const addUser = async (req, res) => {
     const newUser = new User({
       ...req.body,
       password: hashedPassword,
-      status: statusType,
       permission: permissionStatus,
       type: existingInvitation.type,
       email: existingInvitation.email,
@@ -328,39 +302,6 @@ const deleteUser = async (req, res) => {
     .catch((error) => {
       routeErrors(res, error, "Unable to delete user!");
     });
-};
-
-const getEmployeePayslips = async (req, res) => {
-  try {
-    const employee = await User.findById(req.params.id);
-    if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
-    }
-
-    // Check permission
-    if (employee.company.toString() !== req.user.company.toString()) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-
-    const { page = 1, limit = 12 } = req.query;
-    
-    const payslips = await Payslip.find({ employee: req.params.id })
-      .populate('payrun')
-      .sort({ 'period.startDate': -1 })
-      .limit(limit * 1)
-      .skip((page - 1) * limit);
-
-    const total = await Payslip.countDocuments({ employee: req.params.id });
-
-    res.json({
-      payslips,
-      totalPages: Math.ceil(total / limit),
-      currentPage: page,
-      total
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
 };
 
 // for data persistance
@@ -524,6 +465,5 @@ module.exports = {
   updateUserPayrollData,
   getUsers,
   InviteUser,
-  getEmployeePayslips,
   authenticateUser,
 };

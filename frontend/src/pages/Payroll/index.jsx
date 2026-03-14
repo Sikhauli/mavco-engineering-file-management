@@ -415,7 +415,7 @@ const Dashboard = () => {
           <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">Quick Actions</h3>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <QuickActionCard
             to="/payroll/payruns/create"
             icon={CurrencyDollarIcon}
@@ -443,13 +443,6 @@ const Dashboard = () => {
             title="Employee Portal"
             subtitle="Self-service"
             color="orange"
-          />
-          <QuickActionCard
-            to="/payroll/settings"
-            icon={Cog6ToothIcon}
-            title="Settings"
-            subtitle="Configuration"
-            color="gray"
           />
         </div>
       </motion.div>

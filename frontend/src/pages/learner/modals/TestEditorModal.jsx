@@ -1,10 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Dialog, Transition, Listbox } from '@headlessui/react';
 
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
 import "react-confirm-alert/src/react-confirm-alert.css";
+
+// Icons
+import { 
+  FiCalendar, FiClock, FiArrowLeft, FiUser,
+  FiFileText, FiInfo, FiCheckCircle, FiArrowRight,
+  FiShield, FiAward, FiHash, FiEdit2, FiX,
+  FiChevronDown, FiSave, FiPlus, FiHelpCircle,
+  FiAlertCircle
+} from 'react-icons/fi';
+import { 
+  BsPerson, BsPersonBadge, BsCardText, BsBook,
+  BsHourglassSplit, BsCheckCircle 
+} from 'react-icons/bs';
+import { RiShieldUserLine } from 'react-icons/ri';
+import { TiTickOutline } from "react-icons/ti";
 
 // Helpers
 import {
@@ -15,25 +32,151 @@ import {
 } from "../../../helpers/constants";
 import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
 
-import { 
-  BsCalendar, 
-  BsClock, 
-  BsArrowLeft, 
-  BsPerson,
-  BsPersonBadge,
-  BsCardText,
-  BsBook,
-  BsInfoCircle,
-  BsHourglassSplit,
-  BsArrowRight,
-  BsCheckCircle
-} from 'react-icons/bs';
-import { FiUser, FiFileText } from 'react-icons/fi';
-import { RiShieldUserLine } from 'react-icons/ri';
-import { TiTickOutline } from "react-icons/ti";
+// Animation variants
+const overlayVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.2 } }
+};
 
-// modal
-import InputDropdown from '../sub-components/SubjectDropdown' 
+const modalVariants = {
+  hidden: { opacity: 0, y: 20, scale: 0.95 },
+  visible: { 
+    opacity: 1, y: 0, scale: 1,
+    transition: { duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }
+  },
+  exit: { 
+    opacity: 0, y: 20, scale: 0.95,
+    transition: { duration: 0.2 }
+  }
+};
+
+const stepVariants = {
+  initial: { opacity: 0, x: 20 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -20 }
+};
+
+// Subject Dropdown Component
+const SubjectDropdown = ({ subjects, selected, onChange }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="relative">
+      <label className="block text-xxs font-medium text-slate-600 uppercase tracking-wider mb-1.5 flex items-center">
+        <BsBook className="mr-1.5 text-teal-600" size={12} />
+        Subject*
+      </label>
+      <div
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg cursor-pointer flex items-center justify-between hover:border-teal-300 transition-colors"
+      >
+        <span className={selected ? 'text-slate-700' : 'text-slate-400'}>
+          {selected || 'Select a subject'}
+        </span>
+        <FiChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </div>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="absolute z-50 mt-1 w-full bg-white rounded-lg border border-slate-200 shadow-lg max-h-60 overflow-y-auto"
+          >
+            {subjects.map((subject) => (
+              <div
+                key={subject}
+                onClick={() => {
+                  onChange(subject);
+                  setIsOpen(false);
+                }}
+                className={`px-3 py-2 text-xs cursor-pointer transition-colors ${
+                  selected === subject
+                    ? 'bg-teal-50 text-teal-600'
+                    : 'hover:bg-slate-50 text-slate-600'
+                }`}
+              >
+                {subject}
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// Form Field Component
+const FormField = ({ icon: Icon, label, name, type = 'text', value, onChange, required, placeholder, min, step }) => (
+  <div>
+    <label className="block text-xxs font-medium text-slate-600 uppercase tracking-wider mb-1.5 flex items-center">
+      <Icon className="mr-1.5 text-teal-600" size={12} />
+      {label}
+      {required && <span className="text-red-500 ml-1">*</span>}
+    </label>
+    {type === 'textarea' ? (
+      <textarea
+        name={name}
+        value={value}
+        onChange={onChange}
+        rows="3"
+        placeholder={placeholder}
+        className="w-full px-3 py-2 text-xs text-gray-500 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 placeholder:text-slate-400 transition-all"
+      />
+    ) : (
+      <input
+        type={type}
+        name={name}
+        value={value}
+        onChange={onChange}
+        min={min}
+        step={step}
+        placeholder={placeholder}
+        required={required}
+        className="w-full px-3 py-2 text-xs text-gray-500 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 placeholder:text-slate-400 transition-all"
+      />
+    )}
+  </div>
+);
+
+// Person Section Component
+const PersonSection = ({ title, icon: Icon, prefix, data, onChange }) => (
+  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
+    <h4 className="text-xs font-semibold text-slate-700 mb-3 flex items-center">
+      <Icon className="mr-2 text-teal-600" size={14} />
+      {title}
+    </h4>
+    
+    <div className="grid grid-cols-2 gap-3 mb-3">
+      <FormField
+        icon={BsPerson}
+        label="First Name"
+        name={`${prefix}Name`}
+        value={data[`${prefix}Name`]}
+        onChange={onChange}
+        placeholder={`Enter first name`}
+      />
+      <FormField
+        icon={BsPerson}
+        label="Last Name"
+        name={`${prefix}Surname`}
+        value={data[`${prefix}Surname`]}
+        onChange={onChange}
+        placeholder={`Enter last name`}
+      />
+    </div>
+
+    <FormField
+      icon={BsPersonBadge}
+      label="ID Number"
+      name={`${prefix}ID`}
+      value={data[`${prefix}ID`]}
+      onChange={onChange}
+      placeholder="e.g., 900101 5084 089"
+    />
+  </div>
+);
 
 export default function TestEditorModal({
   isOpen,
@@ -41,7 +184,6 @@ export default function TestEditorModal({
   fetchTest,
   currentTest,
 }) {
-
   // Hooks
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -73,6 +215,10 @@ export default function TestEditorModal({
     "Carpentry", 
     "Plastering",
     "Plumbing",
+    "Electrical",
+    "Welding",
+    "Painting",
+    "Tiling"
   ];
 
   // Set form data when currentTest changes
@@ -96,22 +242,7 @@ export default function TestEditorModal({
       });
     } else {
       // Reset form for new test
-      setFormData({
-        title: '',
-        subject: '',
-        date: '',
-        time: '',
-        duration: 60,
-        description: '',
-        status: 'upcoming',
-        passingScore: 75,
-        assessorName: '',
-        assessorSurname: '',
-        assessorID: '',
-        moderatorName: '',
-        moderatorSurname: '',
-        moderatorID: ''
-      });
+      resetForm();
     }
   }, [currentTest]);
 
@@ -133,11 +264,16 @@ export default function TestEditorModal({
       moderatorSurname: '',
       moderatorID: ''
     });
+    setCurrentStep(1);
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubjectChange = (subject) => {
+    setFormData(prev => ({ ...prev, subject }));
   };
 
   const handleNextStep = () => {
@@ -152,26 +288,32 @@ export default function TestEditorModal({
     setCurrentStep(1);
   };
 
+  const handleCloseModal = () => {
+    resetForm();
+    handleClose();
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
     dispatch(showLoading());
     try {
       const endpoint = currentTest 
-        ? `${EXAM_ENDPOINTS.update}${currentTest._id}`  // Update endpoint
-        : EXAM_ENDPOINTS.add;  // Create endpoint
+        ? `${EXAM_ENDPOINTS.update}${currentTest._id}`
+        : EXAM_ENDPOINTS.add;
 
       const method = currentTest ? 'patch' : 'post';
 
-      const response = await API[method](endpoint, {
+      await API[method](endpoint, {
         ...formData,
         createdBy: currentUser._id,
       });
 
       enqueueSnackbar(
-        currentTest ? 'Test updated successfully' : 'Test created successfully', 
+        currentTest ? '✨ Test updated successfully' : '✨ Test created successfully', 
         { variant: "success" }
       );
       fetchTest();
+      handleCloseModal();
     } catch (error) {
       enqueueSnackbar(
         currentTest ? 'Failed to update test' : 'Failed to create test', 
@@ -179,321 +321,275 @@ export default function TestEditorModal({
       );
     } finally {
       dispatch(hideLoading());
-      setCurrentStep(1);
-      resetForm()
-      handleClose();
     }
   };
 
-  if (!isOpen) return null;
+  const step1Valid = formData.title && formData.subject && formData.date && formData.time;
 
   return (
-    <div
-      id="test-editor-modal"
-      tabIndex="-1"
-      aria-hidden={!isOpen}
-      className={`${isOpen ? 'flex' : 'hidden'} fixed inset-0 z-50 bg-black/30 backdrop-blur-sm justify-center items-center w-full h-full`}
-    >
-      <div className="relative p-4 w-full max-w-md">
-        <div className="relative bg-white rounded-lg shadow-sm w-full">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b bg-green-500 rounded-t">
-            <div className="flex items-center">
-              {currentStep === 2 && (
-                <button
-                  onClick={handlePrevStep}
-                  className="mr-2 text-white hover:text-gray-200"
-                >
-                  <BsArrowLeft size={16} />
-                </button>
-              )}
-              <h3 className="text-sm font-semibold text-white flex items-center">
-                <FiFileText className="mr-2" size={14} />
-                {currentTest ? 'Edit Test' : 'Create New Test'} (Step {currentStep}/2)
-              </h3>
-            </div>
-            <button
-              className="text-white hover:text-gray-300"
-              onClick={() => {
-                handleClose();
-                setCurrentStep(1);
-              }}
-            >
-              ✕
-            </button>
-          </div>
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+      `}</style>
 
-          {/* Content */}
-          <form className="p-4" >
-            {currentStep === 1 ? (
-              <>
-                {/* Step 1: Basic Test Information */}
-                <div className="mb-4">
-                  <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                    <BsCardText className="mr-2" size={14} />
-                    Title*
-                  </label>
-                  <input
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                    required
-                  />
-                </div>
+      <Transition appear show={isOpen} as={Fragment}>
+        <Dialog as="div" className="relative z-50 font-sans" onClose={handleCloseModal}>
+          <Transition.Child
+            as={Fragment}
+            enter="ease-out duration-300"
+            enterFrom="opacity-0"
+            enterTo="opacity-100"
+            leave="ease-in duration-200"
+            leaveFrom="opacity-100"
+            leaveTo="opacity-0"
+          >
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" />
+          </Transition.Child>
 
-                <div className='mb-4'>
-                  <InputDropdown 
-                    subjects={subjects}
-                    formData={formData}
-                    setFormData={setFormData}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                      <BsCalendar className="mr-2" size={14} />
-                      Date*
-                    </label>
-                    <input
-                      type="date"
-                      name="date"
-                      value={formData.date}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                      <BsClock className="mr-2" size={14} />
-                      Time*
-                    </label>
-                    <input
-                      type="time"
-                      name="time"
-                      value={formData.time}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="mb-4">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsHourglassSplit className="mr-2" size={14} />
-                        Duration (min)
-                      </label>
-                      <input
-                        type="number"
-                        name="duration"
-                        value={formData.duration}
-                        onChange={handleInputChange}
-                        min="1"
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <TiTickOutline className="mr-2" size={14} />
-                        Pass Score (%)*
-                      </label>
-                      <input
-                        type="number"
-                        name="passingScore"
-                        value={formData.passingScore}
-                        onChange={handleInputChange}
-                        min="1"
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsCheckCircle className="mr-2" size={14} />
-                        Status
-                      </label>
-                      <select
-                        name="status"
-                        value={formData.status}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
+          <div className="fixed inset-0 overflow-y-auto">
+            <div className="flex min-h-full items-center justify-center p-4">
+              <Transition.Child
+                as={Fragment}
+                enter="ease-out duration-300"
+                enterFrom="opacity-0 scale-95"
+                enterTo="opacity-100 scale-100"
+                leave="ease-in duration-200"
+                leaveFrom="opacity-100 scale-100"
+                leaveTo="opacity-0 scale-95"
+              >
+                <Dialog.Panel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all">
+                  {/* Header */}
+                  <div className="relative bg-gradient-to-r from-teal-600 to-teal-700 px-6 py-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                          {currentStep === 2 && (
+                            <button
+                              onClick={handlePrevStep}
+                              className="text-white hover:text-teal-100 transition-colors"
+                            >
+                              <FiArrowLeft size={16} />
+                            </button>
+                          )}
+                          {currentStep === 1 && (
+                            <FiFileText className="w-4 h-4 text-white" />
+                          )}
+                        </div>
+                        <div>
+                          <Dialog.Title className="text-sm font-semibold text-white">
+                            {currentTest ? 'Edit Test' : 'Create New Test'}
+                          </Dialog.Title>
+                          <p className="text-xxs text-teal-100 mt-0.5">
+                            Step {currentStep} of 2 • {currentStep === 1 ? 'Basic Information' : 'Assessor Details'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleCloseModal}
+                        className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-white/80 hover:text-white"
                       >
-                        <option value="upcoming">Upcoming</option>
-                        <option value="draft">Draft</option>
-                      </select>
+                        <FiX size={18} />
+                      </button>
                     </div>
-                  </div>
-                </div>
-                <div className="mb-4">
-                  <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                    <BsInfoCircle className="mr-2" size={14} />
-                    Description
-                  </label>
-                  <textarea
-                    name="description"
-                    value={formData.description}
-                    onChange={handleInputChange}
-                    rows="3"
-                    className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                  />
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Step 2: Assessor and Moderator Information */}
-                <div className="mb-6">
-                  <h4 className="text-xs font-semibold text-gray-700 mb-3 border-b pb-2 flex items-center">
-                    <FiUser className="mr-2" size={14} />
-                    Assessor Information
-                  </h4>
-                  
-                  <div className="grid grid-cols-2 gap-3 mb-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsPerson className="mr-2" size={12} />
-                        First Name
-                      </label>
-                      <input
-                        type="text"
-                        name="assessorName"
-                        value={formData.assessorName}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsPerson className="mr-2" size={12} />
-                        Last Name
-                      </label>
-                      <input
-                        type="text"
-                        name="assessorSurname"
-                        value={formData.assessorSurname}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      />
+
+                    {/* Progress Steps */}
+                    <div className="mt-4 flex items-center gap-2">
+                      <div className={`flex-1 h-1 rounded-full ${currentStep >= 1 ? 'bg-white' : 'bg-white/30'}`} />
+                      <div className={`flex-1 h-1 rounded-full ${currentStep >= 2 ? 'bg-white' : 'bg-white/30'}`} />
                     </div>
                   </div>
 
-                  <div className="mb-3">
-                    <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                      <BsPersonBadge className="mr-2" size={14} />
-                      ID Number
-                    </label>
-                    <input
-                      type="text"
-                      name="assessorID"
-                      value={formData.assessorID}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                  {/* Body */}
+                  <form onSubmit={onSubmit} className="p-6">
+                    <AnimatePresence mode="wait">
+                      {currentStep === 1 ? (
+                        <motion.div
+                          key="step1"
+                          variants={stepVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="space-y-4"
+                        >
+                          {/* Title */}
+                          <FormField
+                            icon={BsCardText}
+                            label="Test Title"
+                            name="title"
+                            value={formData.title}
+                            onChange={handleInputChange}
+                            required
+                            placeholder="e.g., Final Assessment Q1 2024"
+                          />
 
-                <div className="mb-6">
-                  <h4 className="text-xs font-semibold text-gray-700 mb-3 border-b pb-2 flex items-center">
-                    <RiShieldUserLine className="mr-2" size={14} />
-                    Moderator Information
-                  </h4>
-                  
-                  <div className="grid grid-cols-2 gap-3 mb-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsPerson className="mr-2" size={12} />
-                        First Name
-                      </label>
-                      <input
-                        type="text"
-                        name="moderatorName"
-                        value={formData.moderatorName}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      />
+                          {/* Subject Dropdown */}
+                          <SubjectDropdown
+                            subjects={subjects}
+                            selected={formData.subject}
+                            onChange={handleSubjectChange}
+                          />
+
+                          {/* Date and Time */}
+                          <div className="grid grid-cols-2 gap-3">
+                            <FormField
+                              icon={FiCalendar}
+                              label="Date"
+                              name="date"
+                              type="date"
+                              value={formData.date}
+                              onChange={handleInputChange}
+                              required
+                            />
+                            <FormField
+                              icon={FiClock}
+                              label="Time"
+                              name="time"
+                              type="time"
+                              value={formData.time}
+                              onChange={handleInputChange}
+                              required
+                            />
+                          </div>
+
+                          {/* Duration, Score, Status */}
+                          <div className="grid grid-cols-3 gap-3">
+                            <FormField
+                              icon={BsHourglassSplit}
+                              label="Duration"
+                              name="duration"
+                              type="number"
+                              value={formData.duration}
+                              onChange={handleInputChange}
+                              min="1"
+                              required
+                              placeholder="Mins"
+                            />
+                            <FormField
+                              icon={TiTickOutline}
+                              label="Pass Score"
+                              name="passingScore"
+                              type="number"
+                              value={formData.passingScore}
+                              onChange={handleInputChange}
+                              min="1"
+                              max="100"
+                              required
+                              placeholder="%"
+                            />
+                            <div>
+                              <label className="block text-xxs font-medium text-slate-600 uppercase tracking-wider mb-1.5 flex items-center">
+                                <FiCheckCircle className="mr-1.5 text-teal-600" size={12} />
+                                Status
+                              </label>
+                              <select
+                                name="status"
+                                value={formData.status}
+                                onChange={handleInputChange}
+                                className="w-full px-3 py-2 text-xs text-gray-500 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                              >
+                                <option value="upcoming">Upcoming</option>
+                                <option value="draft">Draft</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Description */}
+                          <FormField
+                            icon={FiInfo}
+                            label="Description"
+                            name="description"
+                            type="textarea"
+                            value={formData.description}
+                            onChange={handleInputChange}
+                            placeholder="Add any additional details about the test..."
+                          />
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="step2"
+                          variants={stepVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="space-y-4"
+                        >
+                          {/* Assessor Section */}
+                          <PersonSection
+                            title="Assessor Information"
+                            icon={FiUser}
+                            prefix="assessor"
+                            data={formData}
+                            onChange={handleInputChange}
+                          />
+
+                          {/* Moderator Section */}
+                          <PersonSection
+                            title="Moderator Information"
+                            icon={RiShieldUserLine}
+                            prefix="moderator"
+                            data={formData}
+                            onChange={handleInputChange}
+                          />
+
+                          {/* Help Text */}
+                          <div className="bg-amber-50 rounded-lg p-3 border border-amber-200 flex items-start gap-2">
+                            <FiHelpCircle className="text-amber-600 flex-shrink-0 mt-0.5" size={14} />
+                            <p className="text-xxs text-amber-700">
+                              Assessor and moderator information is optional but recommended for certification purposes.
+                            </p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Actions */}
+                    <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-200">
+                      <button
+                        type="button"
+                        onClick={handleCloseModal}
+                        className="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      
+                      {currentStep === 1 ? (
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          type="button"
+                          onClick={handleNextStep}
+                          disabled={!step1Valid}
+                          className={`px-4 py-2 text-xs font-medium rounded-lg flex items-center gap-2 transition-all ${
+                            step1Valid
+                              ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white hover:from-teal-700 hover:to-teal-800 shadow-md shadow-teal-600/20'
+                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          Next Step
+                          <FiArrowRight size={12} />
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          type="submit"
+                          className="px-4 py-2 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-lg hover:from-teal-700 hover:to-teal-800 transition-all text-xs font-medium shadow-md shadow-teal-600/20 flex items-center gap-2"
+                        >
+                          <FiSave size={12} />
+                          {currentTest ? 'Update Test' : 'Create Test'}
+                        </motion.button>
+                      )}
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                        <BsPerson className="mr-2" size={12} />
-                        Last Name
-                      </label>
-                      <input
-                        type="text"
-                        name="moderatorSurname"
-                        value={formData.moderatorSurname}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="block text-xs font-medium text-gray-700 mb-1 flex items-center">
-                      <BsPersonBadge className="mr-2" size={14} />
-                      ID Number
-                    </label>
-                    <input
-                      type="text"
-                      name="moderatorID"
-                      value={formData.moderatorID}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:ring-1 focus:ring-green-400 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Actions */}
-            <div className="flex justify-end gap-2">
-              {currentStep === 1 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={ () => {
-                        handleClose();
-                        setCurrentStep(1);
-                      }
-                    }
-                    className="px-3 py-2 text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="px-3 py-2 text-xs bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center"
-                  >
-                    Next <BsArrowRight className="ml-2" size={12} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="px-3 py-2 text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onSubmit}
-                    className="px-3 py-2 text-xs bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center"
-                  >
-                    <FiFileText className="mr-2" size={12} />
-                    Create Test
-                  </button>
-                </>
-              )}
+                  </form>
+                </Dialog.Panel>
+              </Transition.Child>
             </div>
-          </form>
-        </div>
-      </div>
-    </div>
+          </div>
+        </Dialog>
+      </Transition>
+    </>
   );
 }

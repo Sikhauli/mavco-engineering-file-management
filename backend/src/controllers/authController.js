@@ -293,7 +293,6 @@ const sendOtp = async (req, res) => {
   }
 };
 
-// Verify OTP and login
 const verifyOtp = async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -302,158 +301,86 @@ const verifyOtp = async (req, res) => {
       return res.status(400).send("Email and OTP are required");
     }
 
-    // Find OTP record
-    const otpRecord = await Otp.findOne({ email, otp });
-
-    if (!otpRecord) {
-      return res.status(400).send("Invalid OTP");
-    }
-
-    // Check if OTP has expired
-    if (otpRecord.expiresAt < new Date()) {
-      await Otp.deleteOne({ _id: otpRecord._id });
-      return res.status(400).send("OTP has expired. Please request a new one.");
-    }
-
-    // Check attempts (optional - limit verification attempts)
-    if (otpRecord.attempts >= 3) {
-      await Otp.deleteOne({ _id: otpRecord._id });
-      return res.status(400).send("Too many failed attempts. Please request a new OTP.");
-    }
-
-    // Find user
+    // 🔹 Find user first
     const employee = await User.findOne({ email });
     const learner = await Learner.findOne({ email });
-    const user = employee || learner;
+    let user = employee || learner;
 
     if (!user) {
       return res.status(404).send("User not found");
     }
 
-    // Update OTP attempts and mark as verified
-    otpRecord.attempts += 1;
-    await otpRecord.save();
+    // 🔹 Check if account is blocked
+    if (user.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+      return res.status(400).send(
+        "Access attempts exceeded. Your account is blocked. Contact Mavco Engineering for help."
+      );
+    }
 
-    // Mark as verified and delete OTP (one-time use)
+    // 🔹 Find OTP record
+    const otpRecord = await Otp.findOne({ email });
+
+    if (!otpRecord) {
+      return res.status(400).send("Invalid OTP. Please request a new one.");
+    }
+
+    // 🔹 Check expiration
+    if (otpRecord.expiresAt < new Date()) {
+      await Otp.deleteOne({ _id: otpRecord._id });
+      return res.status(400).send("OTP has expired. Please request a new one.");
+    }
+
+    // 🔹 Check OTP match
+    if (otpRecord.otp !== otp) {
+      otpRecord.attempts += 1;
+      await otpRecord.save();
+
+      // Increase login attempts
+      user.loginAttempts += 1;
+      await user.save();
+
+      const attemptsLeft = MAX_LOGIN_ATTEMPTS - user.loginAttempts;
+
+      if (otpRecord.attempts >= 3) {
+        await Otp.deleteOne({ _id: otpRecord._id });
+      }
+
+      return res
+        .status(400)
+        .send(`Invalid OTP. ${attemptsLeft} login attempts left.`);
+    }
+
+    // 🔹 OTP is correct → delete it (one-time use)
     await Otp.deleteOne({ _id: otpRecord._id });
 
-    // Reset login attempts if they exist
-    if (user.loginAttempts && user.loginAttempts > 0) {
+    // 🔹 Reset login attempts
+    if (user.loginAttempts > 0) {
       user.loginAttempts = 0;
       await user.save();
     }
 
-    // If employee is pending, activate them
+    // 🔹 Activate employee if pending
     if (!learner && user.status === "PENDING") {
-      user.status = "ACTIVE";
+      user.status = "active";
       await user.save();
     }
 
-    // Create token and send cookie
+    // 🔹 Create token
+    const tenHours = 10 * 60 * 60 * 1000;
     const token = createToken(user, user?.type);
-    sendCookie(res, token);
+    sendCookie(res, token, tenHours);
 
-    // Don't send password
-    const { password, ...userData } = user._doc;
-    res.status(200).json(userData);
+    // 🔹 Remove password
+    const userObj = user.toObject();
+    delete userObj.password;
+
+    return res.status(200).json(userObj);
+
   } catch (error) {
     console.error("Verify OTP error:", error);
     routeErrors(res, error, "Login failed");
   }
 };
-
-// const login = async (req, res) => {
-
-//   try {
-//     let user; 
-    
-//     const employee = await User.findOne({
-//       email: req.body.email,
-//     })
-
-//     const learner = await Learner.findOne({
-//       email: req.body.email,
-//     })
-
-//     if (employee){
-//       user = employee
-//     } else if (learner){
-//       user = learner
-//     } else {
-//       return routeErrors(res, "", "Invalid credentials.");
-//     }
-
-//     //Check if blocked
-//     if (user?.status === "BLOCKED")
-//       return res
-//         .status(403)
-//         .send(
-//           `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
-//         );
-
-//     //Check if suspended
-//     if (user?.status === "SUSPENDED")
-//       return res
-//         .status(403)
-//         .send(
-//           `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
-//         );
-
-//     //Check if dropped out
-//     if (user?.status === "DROPPED-OUT")
-//     return res
-//       .status(403)
-//       .send(
-//         `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
-//       );
-
-//     //Check Password
-//     const validpassword = await bcrypt.compare(
-//       req.body.password,
-//       user?.password
-//     );
-
-//     if (!validpassword) {
-//       //increase login attempts
-//       const loginAttempts = user?.loginAttempts + 1;
-//       const numAttemptsLeft = MAX_LOGIN_ATTEMPTS - user?.loginAttempts;
-
-//       accessAttempts(user._id, loginAttempts);
-      
-//       return res
-//         .status(400)
-//         .send(`Invalid credentials. ${numAttemptsLeft} login attempts left.`);
-//     }
-
-//     //Check if exceeded login attempts
-//     if (user?.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
-//       return res
-//         .status(400)
-//         .send(
-//           "Access attempts exceeded. Your account is blocked. Contact Royal Funerals for help."
-//         );
-//     }
-
-//     //reset login atempts
-//     if (user?.loginAttempts !== 0) accessAttempts(user?._id, 0);
-
-//     if (!learner && user.status === "PENDING"){
-//       user = await User.findByIdAndUpdate(
-//         user._id,
-//         { status: "active" },
-//         { new: true }
-//       );
-//     }
-//     const token = createToken(user, user?.type);
-//     sendCookie(res, token);
-
-//     //dont send password
-//     const { password, ...others } = user._doc;
-//     res.send({ ...others });
-//   } catch (err) {
-//     res.status(400).send(err.message);
-//   }
-// };
 
 const logout = async (req, res) => {
   // clear the cookies
@@ -477,7 +404,8 @@ const authenticateUser = async (req, res) => {
         decoded.type !== USERS.ADMIN &&
         decoded.type !== USERS.SUPER_ADMIN &&
         decoded.type !== USERS.EMPLOYEE &&
-        decoded.type !== USERS.FINANCE  
+        decoded.type !== USERS.FINANCE &&
+        decoded.type !== USERS.HR 
       )
         return res.status(403).send("Access denied.");
 

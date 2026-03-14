@@ -57,7 +57,8 @@ import PayrunDetail from './pages/Payroll/PayrunDetail.jsx'
 import PayrunCreate from './pages/Payroll/PayrunCreate.jsx'
 import Filing from './pages/Payroll/Filing/index.jsx'
 import Reports from './pages/Payroll/Reports.jsx'
-import EmployeePortal from './pages/Payroll/EmployeePortal.jsx'
+import EmployeeLeaveManagement from './pages/LeaveManagement/EmployeeSide.jsx' 
+import AdminLeaveManagement from './pages/LeaveManagement/AdminSide.jsx' 
 import AttendanceAdmin from './pages/Payroll/AttendanceAdmin.jsx'
 import EmployeePayrollEditor from './pages/Payroll/EmployeePayrollEditor.jsx'
 
@@ -135,12 +136,16 @@ const router = createBrowserRouter([
           { path: "payruns", element: <Payruns /> },
           { path: "payruns/create", element: <PayrunCreate /> },
           { path: "payruns/:id", element: <PayrunDetail /> },
-          { path: "portal", element: <EmployeePortal /> },
+          { path: "portal", element: <AdminLeaveManagement /> },
           { path: "attendance-admin", element: <AttendanceAdmin /> },
           { path: "filing", element: <Filing /> },
           { path: "reports", element: <Reports /> },
           // { path: "settings", element: <SettingsPage /> },
         ],
+      },
+      {
+        path: "leave/management",
+        element: <AdminLeaveManagement />,
       },
       {
         path: "profile",
@@ -150,11 +155,6 @@ const router = createBrowserRouter([
         path: "company-settings",
         element: <CompanySettings />,
       },
-      // {
-      //   path: "settings",
-      //   element: <Settings />,
-      // },
-
       // Employee routes
       {
         path: "employees",
@@ -167,6 +167,7 @@ const router = createBrowserRouter([
             path: ":id",
             element: <EmployeeProfile />,
           },
+          
         ],
       },
       // Learner routes
@@ -260,6 +261,10 @@ const router = createBrowserRouter([
           {
             path: "achievements",
             element: <AddLearners />,
+          },
+          {
+            path: "leave/management",
+            element: <EmployeeLeaveManagement />,
           },
           {
             path: "profile",

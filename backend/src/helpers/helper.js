@@ -18,7 +18,7 @@ const sendCookie = (res, token, maxAge) => {
     secure: isDevelopment ? false : true,
     sameSite: "None", 
     partitioned: process.env.NODE_ENV === "production",  
-    maxAge: maxAge || COOKIE_MAX_AGE,
+    maxAge: maxAge || COOKIE_MAX_AGE ||  10 * 60 * 60 * 1000,
     path: "/",
   });
 
@@ -31,7 +31,7 @@ const generateOtp = () => {
 const createToken = (user, userType) => {
   const payload = { _id: user._id, type: userType };
   return JWT.sign(payload, process.env.ACCESS_TOKEN, {
-    expiresIn: "5h", //removing that, means the token does not expire
+    expiresIn: "10h", //removing that, means the token does not expire
   });
 };
 

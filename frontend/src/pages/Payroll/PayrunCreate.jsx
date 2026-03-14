@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { PAYRUN_ENDPOINTS, EMPLOYEE_ENDPOINTS, getAxiosError, isAdmin, isFinance, isHR } from '../../helpers/constants';
@@ -6,9 +6,16 @@ import { useNavigate } from 'react-router-dom';
 import AddPayrollData from './AddPayrollData';
 import { useSnackbar } from "notistack";
 import { motion, AnimatePresence } from 'framer-motion';
+import { format, isValid } from 'date-fns';
+
+// React DatePicker imports
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+
+// Icons
 import { 
   ArrowLeft, 
-  Calendar, 
+  Calendar as CalendarIcon, 
   Users, 
   Check, 
   Plus, 
@@ -22,7 +29,6 @@ import {
   TrendingUp,
   Award,
   Zap,
-  Star,
   Activity,
   GraduationCap,
   Hammer,
@@ -193,7 +199,7 @@ const EmployeeCard = React.forwardRef(({ emp, checked, isUnavailable, onToggle, 
         </div>
 
         {/* Avatar/Initials */}
-        <div className={`shrink-0 w-8 h-8 rounded-lg bg-linear-to-br from-slate-100 to-slate-200 flex items-center justify-center ${
+        <div className={`shrink-0 w-8 h-8 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center ${
           isLearner ? 'ring-2 ring-amber-200' : ''
         }`}>
           <span className="text-xs font-semibold text-slate-600">
@@ -251,7 +257,6 @@ const EmployeeCard = React.forwardRef(({ emp, checked, isUnavailable, onToggle, 
 
 // Learner Group Card Component
 const LearnerGroupCard = React.forwardRef(({ group, count, selected, onToggle, isUnavailable  }, ref) => {
-
   const groupColors = {
     plastering: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: Paintbrush },
     plumbing: { bg: 'bg-cyan-50', border: 'border-cyan-200', text: 'text-cyan-700', icon: Droplets },
@@ -343,16 +348,86 @@ const QuickStatsBar = ({ total, selected, monthly, weekly, learnerCount, employe
   </div>
 );
 
+// Styled DatePicker Component with fixed positioning
+const StyledDatePicker = ({ selected, onChange, placeholder, minDate, maxDate, selectsStart, selectsEnd, startDate, endDate }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const buttonRef = React.useRef(null);
+  
+  // Handle popper position to ensure calendar is fully visible
+  const handleCalendarOpen = () => {
+    setIsOpen(true);
+    setTimeout(() => {
+      const poppers = document.querySelectorAll('.react-datepicker-popper');
+      poppers.forEach(popper => {
+        popper.style.zIndex = '9999';
+        popper.style.position = 'fixed';
+        popper.style.top = '50%';
+        popper.style.left = '50%';
+        popper.style.transform = 'translate(-50%, -50%)';
+      });
+    }, 10);
+  };
+
+  return (
+    <div className="relative w-full" ref={buttonRef}>
+      <DatePicker
+        selected={selected}
+        onChange={onChange}
+        selectsStart={selectsStart}
+        selectsEnd={selectsEnd}
+        startDate={startDate}
+        endDate={endDate}
+        minDate={minDate}
+        maxDate={maxDate}
+        placeholderText={placeholder}
+        dateFormat="PPP"
+        onCalendarOpen={handleCalendarOpen}
+        onCalendarClose={() => setIsOpen(false)}
+        popperPlacement="bottom-start"
+        popperModifiers={[
+          {
+            name: 'preventOverflow',
+            options: {
+              rootBoundary: 'viewport',
+              tether: false,
+              altAxis: true,
+            },
+          },
+          {
+            name: 'flip',
+            options: {
+              fallbackPlacements: ['top-start', 'bottom-end', 'top-end'],
+            },
+          },
+        ]}
+        customInput={
+          <button className="w-full flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs hover:bg-slate-100 hover:border-slate-300 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+            <CalendarIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className={`flex-1 text-left ${!selected ? 'text-slate-400' : 'text-slate-900'}`}>
+              {selected && isValid(selected) ? format(selected, "PPP") : placeholder}
+            </span>
+          </button>
+        }
+      />
+    </div>
+  );
+};
+
 export default function PayrunCreate() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const currentUser = useSelector((state) => state.user.value);
   
+  // Date state
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
   // Role-based access control
   const canCreatePayruns = isAdmin(currentUser) || isFinance(currentUser) || isHR(currentUser);
   
   // Redirect if user doesn't have permission
-  React.useEffect(() => {
+  useEffect(() => {
     if (!canCreatePayruns) {
       navigate('/payroll');
     }
@@ -371,31 +446,19 @@ export default function PayrunCreate() {
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [selectedLearnerGroups, setSelectedLearnerGroups] = useState([]);
   const [activeEmployeeForPayroll, setActiveEmployeeForPayroll] = useState(null);
-  const [groups, setGroups] = useState([
-    { 
-      id: crypto.randomUUID(), 
-      name: '', 
-      frequency: 'monthly', 
-      payPeriod: { startDate: '', endDate: '' }, 
-      selected: [],
-      monthlyPayDay: '31',
-      weeklyPayDay: 'monday',
-      biweeklyPayDay: 'friday'
-    }
-  ]);
 
   const [notification, setNotification] = useState(null);
   const [unavailableIds, setUnavailableIds] = useState(new Set());
-  const [activeLearnerFilter, setActiveLearnerFilter] = useState(null);
+  const [validationErrors, setValidationErrors] = useState({});
 
-  const showNotification = (message, type = 'error') => {
+  const showNotification = useCallback((message, type = 'error') => {
     const messageText = typeof message === 'string' ? message : 
                        message?.message || 'An unexpected error occurred';
     setNotification({ message: messageText, type });
     setTimeout(() => setNotification(null), 4000);
-  };
+  }, []);
 
-  const { data: employees, isLoading: employeesLoading } = useQuery({
+  const { data: employees, isLoading: employeesLoading, refetch: refetchEmployees } = useQuery({
     queryKey: ['recentEmployees'],
     queryFn: async () => {
       try {
@@ -410,12 +473,17 @@ export default function PayrunCreate() {
         );
       }
     },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
     onError: (err) => {
       showNotification(err.message, 'error');
     }
   });  
 
-  const allEmployees = useMemo(() => Array.isArray(employees) ? employees : (employees?.users || []), [employees]);
+  const allEmployees = useMemo(() => 
+    Array.isArray(employees) ? employees : (employees?.users || []), 
+    [employees]
+  );
 
   // Split employees into learners and regular employees
   const { learners, regularEmployees } = useMemo(() => {
@@ -494,108 +562,148 @@ export default function PayrunCreate() {
     return Array.from(selectedMap.values());
   }, [selectedEmployees, selectedLearnerGroups, learnersByTrade]);
 
+  // Update form when dates change
+  useEffect(() => {
+    setForm(prev => ({
+      ...prev,
+      payPeriod: {
+        startDate: startDate && isValid(startDate) ? format(startDate, 'yyyy-MM-dd') : '',
+        endDate: endDate && isValid(endDate) ? format(endDate, 'yyyy-MM-dd') : ''
+      }
+    }));
+  }, [startDate, endDate]);
+
   // Availability check whenever dates or selection change
-  React.useEffect(() => {
+  useEffect(() => {
     const { startDate, endDate } = form.payPeriod || {};
     if (!startDate || !endDate || allSelectedEmployees.length === 0) {
       setUnavailableIds(new Set());
       return;
     }
-    const ids = allSelectedEmployees.map(e => e._id);
-    PAYRUN_ENDPOINTS.checkAvailability(startDate, endDate, ids)
-      .then(res => {
-        const set = new Set(res?.unavailable || []);
-        setUnavailableIds(set);
-      })
-      .catch(() => setUnavailableIds(new Set()));
+    
+    const checkAvailability = async () => {
+      try {
+        const ids = allSelectedEmployees.map(e => e._id);
+        const res = await PAYRUN_ENDPOINTS.checkAvailability(startDate, endDate, ids);
+        setUnavailableIds(new Set(res?.unavailable || []));
+      } catch (error) {
+        console.error('Availability check failed:', error);
+        setUnavailableIds(new Set());
+      }
+    };
+    
+    checkAvailability();
   }, [form.payPeriod?.startDate, form.payPeriod?.endDate, allSelectedEmployees]);
+
+  // Validation function
+  const validateForm = useCallback(() => {
+    const errors = {};
+    
+    if (!form.name?.trim()) {
+      errors.name = 'Payrun name is required';
+    }
+    
+    if (!startDate) {
+      errors.startDate = 'Start date is required';
+    }
+    
+    if (!endDate) {
+      errors.endDate = 'End date is required';
+    }
+    
+    if (startDate && endDate && startDate > endDate) {
+      errors.dateRange = 'End date must be after start date';
+    }
+    
+    if (allSelectedEmployees.length === 0) {
+      errors.employees = 'At least one employee must be selected';
+    }
+    
+    // Check for unavailable employees
+    const unavailableCount = allSelectedEmployees.filter(e => unavailableIds.has(e._id)).length;
+    if (unavailableCount > 0) {
+      errors.unavailable = `${unavailableCount} selected employee(s) are unavailable in this period`;
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  }, [form.name, startDate, endDate, allSelectedEmployees, unavailableIds]);
 
   const create = useMutation({
     mutationFn: async () => {
-      const preparePayrunData = (data, isGroup = false) => {
-        let employeeIds;
-        if (isGroup) {
-          employeeIds = data.selected.map(e => e._id);
-        } else {
-          employeeIds = allSelectedEmployees.map(e => e._id);
-        }
-  
-        const baseData = {
-          name: data.name,
-          frequency: data.frequency,
-          payPeriod: data.payPeriod,
-          employeeIds: employeeIds
-        };
-  
-        switch (data.frequency) {
-          case 'monthly':
-            return {
-              ...baseData,
-              payDay: data.monthlyPayDay || '25'
-            };
-          case 'weekly':
-            return {
-              ...baseData,
-              payDay: data.weeklyPayDay || 'monday'
-            };
-          case 'biweekly':
-            return {
-              ...baseData,
-              payDay: 'friday'
-            };
-          default:
-            return baseData;
-        }
-      };
-  
-      const payloads = groups
-        .filter(g => g.name && g.payPeriod.startDate && g.payPeriod.endDate && g.selected.length)
-        .map(g => preparePayrunData(g, true));
+      setIsSubmitting(true);
       
-      if (payloads.length === 0) {
-        payloads.push(preparePayrunData(form, false));
-      }    
-      const results = [];
-      for (const p of payloads) {
-        const created = await PAYRUN_ENDPOINTS.createPayrun(p);
-        results.push(created);
-      }
-      return results;
+      const payload = {
+        name: form.name.trim(),
+        frequency: form.frequency,
+        payPeriod: {
+          startDate: format(startDate, 'yyyy-MM-dd'),
+          endDate: format(endDate, 'yyyy-MM-dd')
+        },
+        employeeIds: allSelectedEmployees.map(e => e._id),
+        payDay: form.frequency === 'monthly' ? form.monthlyPayDay.toString() :
+                form.frequency === 'weekly' ? form.weeklyPayDay : 'friday'
+      };
+
+      const response = await PAYRUN_ENDPOINTS.createPayrun(payload);
+      return response;
     },
     onSuccess: (res) => {
-      const first = Array.isArray(res) ? res[0] : res;
-      const payrun = first?.payrun || first;
-      navigate(`/payroll/payruns/${payrun._id}`);
-      enqueueSnackbar("Payrun was created successfully", {
+      setIsSubmitting(false);
+      const payrun = res?.payrun || res;
+      enqueueSnackbar("Payrun created successfully", { 
         variant: "success",
+        autoHideDuration: 3000 
       });
+      navigate(`/payroll/payruns/${payrun._id}`);
     },
     onError: (err) => {
-      enqueueSnackbar(getAxiosError(err), {
-        variant: "error",
-      });
-      const data = err?.response?.data || err?.message || {};       
-      const conflict = data?.conflictingEmployees;
-      if (Array.isArray(conflict) && conflict.length) {
-        const names = conflict.map(e => `${e.firstName || e.learnerName || ''} ${e.lastName || e.surname || ''}`.trim()).join(', ');
-        showNotification(`Unavailable in period: ${names}`, 'error');
+      setIsSubmitting(false);
+      const errorMessage = getAxiosError(err);
+      
+      // Handle specific error cases
+      if (err?.response?.status === 409) {
+        const conflict = err?.response?.data?.conflictingEmployees;
+        if (Array.isArray(conflict) && conflict.length) {
+          const names = conflict
+            .map(e => `${e.firstName || e.learnerName || ''} ${e.lastName || e.surname || ''}`.trim())
+            .filter(Boolean)
+            .join(', ');
+          showNotification(`Employees already in another payrun: ${names}`, 'error');
+        } else {
+          showNotification('Some employees are already in another payrun for this period', 'error');
+        }
+      } else if (err?.response?.status === 400) {
+        showNotification(errorMessage || 'Invalid payrun data', 'error');
+      } else if (err?.response?.status === 401 || err?.response?.status === 403) {
+        showNotification('You do not have permission to create payruns', 'error');
+        navigate('/payroll');
       } else {
-        showNotification(typeof data === 'string' ? data : 'Failed to create payrun', 'error');
+        showNotification(errorMessage || 'Failed to create payrun', 'error');
       }
+      
+      // Refresh employees data
+      refetchEmployees();
     }
   });
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!validateForm()) {
+      showNotification('Please fix the validation errors', 'error');
+      return;
+    }
+    
     create.mutate();
   };
 
   // Auto-calc end dates when start date or frequency changes
-  React.useEffect(() => {
-    const { startDate } = form.payPeriod || {};
+  useEffect(() => {
     if (!startDate) return;
+    
     const start = new Date(startDate);
-    if (isNaN(start.getTime())) return;
+    if (!isValid(start)) return;
 
     const next = new Date(start);
     
@@ -603,33 +711,38 @@ export default function PayrunCreate() {
       case 'weekly':
         next.setDate(start.getDate() + 6);
         break;
-        
       case 'biweekly':
         next.setDate(start.getDate() + 13);
         break;
-        
       case 'monthly':
       default:
         next.setMonth(start.getMonth() + 1);
-        next.setDate(0);
+        next.setDate(0); // Last day of month
         break;
     }
 
-    const toISO = (d) => d.toISOString().slice(0, 10);
-    setForm((prev) => ({
-      ...prev,
-      payPeriod: {
-        ...prev.payPeriod,
-        endDate: prev.payPeriod.endDate || toISO(next),
-      },
-    }));
-  }, [form.payPeriod?.startDate, form.frequency]);
+    if (!endDate) {
+      setEndDate(next);
+    }
+  }, [form.frequency, startDate]);
+
+  // Initialize dates from form if they exist
+  useEffect(() => {
+    if (form.payPeriod?.startDate && !startDate) {
+      const date = new Date(form.payPeriod.startDate);
+      if (isValid(date)) setStartDate(date);
+    }
+    if (form.payPeriod?.endDate && !endDate) {
+      const date = new Date(form.payPeriod.endDate);
+      if (isValid(date)) setEndDate(date);
+    }
+  }, []);
 
   // Helper function to calculate payday for UI preview
-  const calculatePaydayPreview = (startDate, frequency, monthlyPayDay = '', weeklyPayDay = 'monday') => {
+  const calculatePaydayPreview = useCallback((startDate, frequency, monthlyPayDay = '', weeklyPayDay = 'monday') => {
     if (!startDate) return '';
     const start = new Date(startDate);
-    if (isNaN(start.getTime())) return '';
+    if (!isValid(start)) return '';
     
     let payDate = new Date(start);
     
@@ -643,20 +756,13 @@ export default function PayrunCreate() {
           const actualDay = Math.min(day, lastDay);
           payDate = new Date(year, month, actualDay);
         } else {
-          const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-          payDate = new Date(lastDay);
+          payDate = new Date(start.getFullYear(), start.getMonth() + 1, 0);
         }
         break;
         
       case 'weekly':
         {
-          const weekdays = {
-            monday: 1,
-            tuesday: 2,
-            wednesday: 3,
-            thursday: 4,
-            friday: 5
-          };
+          const weekdays = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
           const targetDay = weekdays[weeklyPayDay] || 1;
           const currentDay = start.getDay();
           let daysToAdd = (targetDay - currentDay + 7) % 7;
@@ -681,11 +787,11 @@ export default function PayrunCreate() {
         return '';
     }
     
-    return payDate.toISOString().slice(0, 10);
-  };
+    return format(payDate, 'yyyy-MM-dd');
+  }, []);
 
   // Render frequency-specific payday controls
-  const renderPaydayControls = (data, onChange, isGroup = false) => {
+  const renderPaydayControls = useCallback((data, onChange) => {
     const paydayPreview = calculatePaydayPreview(
       data.payPeriod.startDate, 
       data.frequency, 
@@ -696,7 +802,12 @@ export default function PayrunCreate() {
     switch (data.frequency) {
       case 'monthly':
         return (
-          <FormInput label="Pay Day" icon={Calendar} helper={paydayPreview ? `Next: ${paydayPreview}` : ''}>
+          <FormInput 
+            label="Pay Day" 
+            icon={CalendarIcon} 
+            helper={paydayPreview ? `Next: ${paydayPreview}` : ''}
+            error={validationErrors.payDay}
+          >
             <select
               value={data.monthlyPayDay || '31'}
               onChange={(e) => {
@@ -717,7 +828,12 @@ export default function PayrunCreate() {
 
       case 'weekly':
         return (
-          <FormInput label="Pay Day" icon={Calendar} helper={paydayPreview ? `Next: ${paydayPreview}` : ''}>
+          <FormInput 
+            label="Pay Day" 
+            icon={CalendarIcon} 
+            helper={paydayPreview ? `Next: ${paydayPreview}` : ''}
+            error={validationErrors.payDay}
+          >
             <select
               value={data.weeklyPayDay || 'monday'}
               onChange={(e) => {
@@ -737,7 +853,11 @@ export default function PayrunCreate() {
 
       case 'biweekly':
         return (
-          <FormInput label="Pay Day" icon={Calendar} helper={paydayPreview ? `Next: ${paydayPreview}` : ''}>
+          <FormInput 
+            label="Pay Day" 
+            icon={CalendarIcon} 
+            helper={paydayPreview ? `Next: ${paydayPreview}` : ''}
+          >
             <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xxs text-blue-800 flex items-center gap-1.5">
               <Clock className="w-3 h-3" />
               <span>Every 2nd Friday</span>
@@ -748,9 +868,9 @@ export default function PayrunCreate() {
       default:
         return null;
     }
-  };
+  }, [calculatePaydayPreview, validationErrors]);
 
-  const handleFilterClick = (filterId) => {
+  const handleFilterClick = useCallback((filterId) => {
     const filters = {
       all: () => setSelectedEmployees(regularEmployees),
       none: () => setSelectedEmployees([]),
@@ -762,35 +882,157 @@ export default function PayrunCreate() {
       ),
     };
     filters[filterId]?.();
-  };
+  }, [regularEmployees]);
 
-  const toggleEmployee = (emp) => {
+  const toggleEmployee = useCallback((emp) => {
     setSelectedEmployees(prev => 
       prev.some(se => se._id === emp._id)
         ? prev.filter(p => p._id !== emp._id)
         : [...prev, emp]
     );
-  };
+  }, []);
 
-  const toggleLearnerGroup = (groupId) => {
+  const toggleLearnerGroup = useCallback((groupId) => {
     setSelectedLearnerGroups(prev => 
       prev.includes(groupId)
         ? prev.filter(id => id !== groupId)
         : [...prev, groupId]
     );
-  };
+  }, []);
 
   const selectedCount = allSelectedEmployees.length;
   const progressPercentage = totalCount > 0 ? (selectedCount / totalCount) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
-      {/* Custom font sizes */}
+      {/* Custom font sizes and DatePicker styling */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .font-sans { font-family: 'Inter', system-ui, sans-serif; }
         .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
         .text-xs { font-size: 0.75rem; line-height: 1rem; }
+
+        /* React DatePicker Custom Styling - Fixed positioning */
+        .react-datepicker-wrapper {
+          width: 100%;
+        }
+
+        .react-datepicker-popper {
+          z-index: 9999 !important;
+          position: fixed !important;
+          top: 50% !important;
+          left: 50% !important;
+          transform: translate(-50%, -50%) !important;
+        }
+
+        .react-datepicker {
+          font-family: 'Inter', system-ui, sans-serif !important;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 0.75rem !important;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+          background-color: white !important;
+          overflow: hidden;
+          width: 300px !important;
+        }
+
+        .react-datepicker__header {
+          background-color: #f8fafc !important;
+          border-bottom: 1px solid #e2e8f0 !important;
+          border-top-left-radius: 0.75rem !important;
+          border-top-right-radius: 0.75rem !important;
+          padding-top: 1rem !important;
+        }
+
+        .react-datepicker__current-month {
+          font-size: 0.875rem !important;
+          font-weight: 600 !important;
+          color: #1e293b !important;
+          margin-bottom: 0.5rem !important;
+        }
+
+        .react-datepicker__day-names {
+          margin-top: 0.5rem !important;
+        }
+
+        .react-datepicker__day-name {
+          font-size: 0.75rem !important;
+          font-weight: 500 !important;
+          color: #64748b !important;
+          width: 2.2rem !important;
+          line-height: 1.5rem !important;
+          margin: 0.1rem !important;
+        }
+
+        .react-datepicker__month {
+          margin: 0.5rem !important;
+        }
+
+        .react-datepicker__day {
+          font-size: 0.875rem !important;
+          color: #1e293b !important;
+          width: 2.2rem !important;
+          height: 2.2rem !important;
+          line-height: 2.2rem !important;
+          border-radius: 9999px !important;
+          margin: 0.1rem !important;
+          transition: all 0.2s !important;
+        }
+
+        .react-datepicker__day:hover {
+          background-color: #f1f5f9 !important;
+          color: #1e293b !important;
+        }
+
+        .react-datepicker__day--selected {
+          background-color: #3b82f6 !important;
+          color: white !important;
+          font-weight: 600 !important;
+        }
+
+        .react-datepicker__day--selected:hover {
+          background-color: #2563eb !important;
+        }
+
+        .react-datepicker__day--keyboard-selected {
+          background-color: #93c5fd !important;
+          color: #1e293b !important;
+        }
+
+        .react-datepicker__day--today {
+          font-weight: 600 !important;
+          color: #3b82f6 !important;
+          background-color: #eff6ff !important;
+        }
+
+        .react-datepicker__day--disabled {
+          color: #cbd5e1 !important;
+          cursor: not-allowed !important;
+        }
+
+        .react-datepicker__day--disabled:hover {
+          background-color: transparent !important;
+        }
+
+        .react-datepicker__day--outside-month {
+          color: #cbd5e1 !important;
+        }
+
+        .react-datepicker__navigation {
+          top: 1rem !important;
+        }
+
+        .react-datepicker__navigation-icon::before {
+          border-color: #64748b !important;
+          border-width: 2px !important;
+        }
+
+        .react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
+          border-color: #3b82f6 !important;
+        }
+
+        .react-datepicker__triangle {
+          display: none !important;
+        }
       `}</style>
 
       <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 py-4">
@@ -800,7 +1042,7 @@ export default function PayrunCreate() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-4"
         >
-          <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-green-600 to-green-700 p-4 shadow-lg">
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-600 to-green-700 p-4 shadow-lg">
             <div className="absolute inset-0 bg-grid-white/10 mask-[linear-gradient(0deg,transparent,black)]" />
             <div className="relative flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -840,6 +1082,27 @@ export default function PayrunCreate() {
           employeeCount={employeeCount}
         />
 
+        {/* Validation Summary */}
+        {Object.keys(validationErrors).length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-red-800 mb-1">Please fix the following errors:</p>
+                <ul className="list-disc list-inside">
+                  {Object.values(validationErrors).map((error, index) => (
+                    <li key={index} className="text-xxs text-red-600">{error}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {/* Notification */}
         <AnimatePresence>
           {notification && (
@@ -854,14 +1117,14 @@ export default function PayrunCreate() {
               }`}
             >
               {notification.type === 'error' ? (
-                <AlertCircle className="w-4 h-4" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
               ) : (
-                <Check className="w-4 h-4" />
+                <Check className="w-4 h-4 shrink-0" />
               )}
-              <span className="text-xs font-medium">{notification.message}</span>
+              <span className="text-xs font-medium flex-1">{notification.message}</span>
               <button 
                 onClick={() => setNotification(null)}
-                className="ml-auto hover:bg-black/5 rounded p-1"
+                className="hover:bg-black/5 rounded p-1 transition-colors"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -869,7 +1132,7 @@ export default function PayrunCreate() {
           )}
         </AnimatePresence>
 
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} noValidate>
           <motion.div 
             variants={containerVariants}
             initial="hidden"
@@ -892,11 +1155,22 @@ export default function PayrunCreate() {
               
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormInput label="Payrun Name" icon={Calendar}>
+                  <FormInput 
+                    label="Payrun Name" 
+                    icon={CalendarIcon}
+                    error={validationErrors.name}
+                  >
                     <input 
                       value={form.name} 
-                      onChange={(e) => setForm({ ...form, name: e.target.value })} 
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-all text-xs text-slate-900 placeholder:text-slate-400"
+                      onChange={(e) => {
+                        setForm({ ...form, name: e.target.value });
+                        setValidationErrors(prev => ({ ...prev, name: null }));
+                      }} 
+                      className={`w-full px-3 py-2 bg-slate-50 border rounded-lg focus:bg-white focus:ring-2 transition-all text-xs text-slate-900 placeholder:text-slate-400 ${
+                        validationErrors.name 
+                          ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' 
+                          : 'border-slate-200 focus:border-blue-500 focus:ring-blue-500/10'
+                      }`}
                       placeholder="e.g., March 2024"
                     />
                   </FormInput>
@@ -913,34 +1187,73 @@ export default function PayrunCreate() {
                     </select>
                   </FormInput>
 
-                  {renderPaydayControls(form, (updates) => setForm(prev => ({ ...prev, ...updates })), false)}
+                  {renderPaydayControls(form, (updates) => setForm(prev => ({ ...prev, ...updates })))}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormInput label="Start Date" icon={Calendar}>
-                    <input 
-                      type="date" 
-                      value={form.payPeriod.startDate} 
-                      onChange={(e) => setForm({ 
-                        ...form, 
-                        payPeriod: { ...form.payPeriod, startDate: e.target.value } 
-                      })} 
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-all text-xs text-slate-900"
+                  {/* Start Date Picker */}
+                  <FormInput 
+                    label="Start Date" 
+                    icon={CalendarIcon}
+                    error={validationErrors.startDate || validationErrors.dateRange}
+                  >
+                    <StyledDatePicker
+                      selected={startDate}
+                      onChange={(date) => {
+                        setStartDate(date);
+                        setValidationErrors(prev => ({ 
+                          ...prev, 
+                          startDate: null,
+                          dateRange: null 
+                        }));
+                      }}
+                      selectsStart
+                      startDate={startDate}
+                      endDate={endDate}
+                      maxDate={endDate}
+                      placeholder="Select start date"
                     />
                   </FormInput>
 
-                  <FormInput label="End Date" icon={Calendar}>
-                    <input 
-                      type="date" 
-                      value={form.payPeriod.endDate} 
-                      onChange={(e) => setForm({ 
-                        ...form, 
-                        payPeriod: { ...form.payPeriod, endDate: e.target.value } 
-                      })} 
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-all text-xs text-slate-900"
+                  {/* End Date Picker */}
+                  <FormInput 
+                    label="End Date" 
+                    icon={CalendarIcon}
+                    error={validationErrors.endDate || validationErrors.dateRange}
+                  >
+                    <StyledDatePicker
+                      selected={endDate}
+                      onChange={(date) => {
+                        setEndDate(date);
+                        setValidationErrors(prev => ({ 
+                          ...prev, 
+                          endDate: null,
+                          dateRange: null 
+                        }));
+                      }}
+                      selectsEnd
+                      startDate={startDate}
+                      endDate={endDate}
+                      minDate={startDate}
+                      placeholder="Select end date"
                     />
                   </FormInput>
                 </div>
+
+                {/* Payday Preview */}
+                {form.payPeriod.startDate && form.frequency && (
+                  <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-xxs text-blue-700 flex items-center gap-1">
+                      <CalendarIcon className="w-3 h-3" />
+                      Pay Day: {calculatePaydayPreview(
+                        form.payPeriod.startDate, 
+                        form.frequency, 
+                        form.monthlyPayDay, 
+                        form.weeklyPayDay
+                      )}
+                    </p>
+                  </div>
+                )}
               </div>
             </motion.div>
 
@@ -1036,24 +1349,28 @@ export default function PayrunCreate() {
                     variant="primary"
                     count={employeeCount}
                     onClick={() => handleFilterClick('all')} 
+                    active={selectedEmployees.length === employeeCount}
                   />
                   <FilterButton 
                     label="Clear" 
                     icon={X}
                     variant="danger"
                     onClick={() => handleFilterClick('none')} 
+                    active={selectedEmployees.length === 0}
                   />
                   <FilterButton 
                     label="Monthly" 
                     variant="purple"
                     count={monthlyEmployees}
                     onClick={() => handleFilterClick('monthly')} 
+                    active={selectedEmployees.length === monthlyEmployees}
                   />
                   <FilterButton 
                     label="Weekly" 
                     variant="orange"
                     count={weeklyEmployees}
                     onClick={() => handleFilterClick('weekly')} 
+                    active={selectedEmployees.length === weeklyEmployees}
                   />
                 </div>
               </div>
@@ -1077,7 +1394,7 @@ export default function PayrunCreate() {
                     <div className="flex items-center gap-2">
                       <div className="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                         <motion.div 
-                          className="h-full bg-linear-to-r from-blue-500 to-blue-600 rounded-full"
+                          className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"
                           initial={{ width: 0 }}
                           animate={{ width: `${progressPercentage}%` }}
                           transition={{ duration: 0.5, ease: "easeOut" }}
@@ -1136,6 +1453,14 @@ export default function PayrunCreate() {
                     <p className="text-xxs text-slate-500">Add employees to include them in this payrun</p>
                   </motion.div>
                 )}
+
+                {/* Employee validation error */}
+                {validationErrors.employees && (
+                  <p className="text-xxs text-red-500 mt-2">{validationErrors.employees}</p>
+                )}
+                {validationErrors.unavailable && (
+                  <p className="text-xxs text-red-500 mt-2">{validationErrors.unavailable}</p>
+                )}
               </div>
             </motion.div>
 
@@ -1148,10 +1473,10 @@ export default function PayrunCreate() {
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
                 type="submit"
-                disabled={create.isLoading || selectedCount === 0}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 bg-linear-to-r from-green-600 to-green-700 text-white rounded-lg font-medium text-xs shadow-sm shadow-green-500/25 hover:shadow-md hover:shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all"
+                disabled={create.isLoading || isSubmitting || selectedCount === 0}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg font-medium text-xs shadow-sm shadow-green-500/25 hover:shadow-md hover:shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all"
               >
-                {create.isLoading ? (
+                {create.isLoading || isSubmitting ? (
                   <>
                     <motion.div
                       animate={{ rotate: 360 }}
@@ -1188,8 +1513,9 @@ export default function PayrunCreate() {
         employee={activeEmployeeForPayroll}
         isOpen={!!activeEmployeeForPayroll}
         onClose={() => setActiveEmployeeForPayroll(null)}
-        onSave={(payload) => {
+        onSave={() => {
           setActiveEmployeeForPayroll(null);
+          showNotification('Employee data added successfully', 'success');
         }}
       />
     </div>

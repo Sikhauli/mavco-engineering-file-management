@@ -645,7 +645,6 @@ export default function SignIn() {
         email, 
         otp: otpValue 
       });
-      
       dispatch(setUser(response));
       enqueueSnackbar("Login successful!", { variant: "success" });
       handleRoutes(response);
@@ -1027,22 +1026,6 @@ export default function SignIn() {
           variants={containerVariants}
           className="relative z-20 w-full h-full flex flex-col justify-center px-8 py-6"
         >
-          {/* Header Badge */}
-          <motion.div variants={itemVariants} className="mb-6">
-            <div className="inline-flex items-center gap-2 bg-white/5 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-              <Zap className="w-3 h-3 text-emerald-500" />
-              <span className="text-xxs font-medium text-white">Enterprise Dashboard Preview</span>
-              <span className="text-xxs bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full">Live</span>
-            </div>
-          </motion.div>
-
-          {/* Title */}
-          <motion.h2 
-            variants={itemVariants}
-            className="text-2xl font-bold text-white mb-2 leading-tight"
-          >
-            Complete workforce<br />management platform
-          </motion.h2>
           <motion.p 
             variants={itemVariants}
             className="text-xs text-slate-400 mb-6 max-w-lg"

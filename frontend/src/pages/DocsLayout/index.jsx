@@ -44,21 +44,15 @@ import { FaUser, FaMoneyCheck } from "react-icons/fa";
 
 // Lucide Icons for modern look
 import { 
-  Users, GraduationCap, DollarSign, TrendingUp, 
   AlertCircle, FileText, Settings, Download,
-  PlusCircle, CreditCard, Clock, CheckCircle,
-  TrendingDown, UserPlus, BookOpen, Calendar,
   Bell, Menu, X, ChevronRight as ChevronRightIcon,
-  BarChart3, PieChart, Activity, Upload,
   Lock, LogOut, Home, Building2, Sparkles,
   MoreVertical, ArrowUpRight, ArrowDownRight,
-  Target, Award, Wallet, Shield, Globe,
-  Mail, Phone, MapPin, Link, Github, Twitter, Linkedin
+  Target, Award, Wallet, Shield, Globe, Github, 
+  Twitter, Linkedin, ChevronDown, User, HelpCircle, 
 } from 'lucide-react';
 
 import Icon from "../../assets/mavco_new_dark.png";
-
-import DropdownMenu from '../../components/dropdown';
 
 // Animation variants
 const containerVariants = {
@@ -121,11 +115,12 @@ const NotificationItem = ({ alert, index, onClose }) => (
 );
 
 export default function Dashboard() {
+
   const [documents, setDocuments] = useState([]);
   const [unapprovedCount, setUnapprovedCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const dispatch = useDispatch();
   const location = useLocation();
@@ -160,6 +155,7 @@ export default function Dashboard() {
     }
   }, [location, dispatch]);
 
+
   useEffect(() => {
     if (!currentUser) {
       dispatch(showLoading());
@@ -169,14 +165,15 @@ export default function Dashboard() {
           dispatch(setUser(userData));
         })
         .catch((error) => {
-          navigate("/auth/signin");
+          const status = error?.response?.status;
+          
+          // Show error message
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
-          if (
-            error?.response?.status === 401 ||
-            error?.response?.status === 402 ||
-            error?.response?.status === 403
-          ) {
-            navigate("/auth/signin");
+          
+          // Navigate to signin for any auth error or if no current user
+          if (status === 401 || status === 402 || status === 403 || !currentUser) {
+            navigate("/auth/signin", { replace: true });
+            window.location.href = "/auth/signin"; 
           }
         })
         .finally(() => dispatch(hideLoading()));
@@ -273,7 +270,7 @@ export default function Dashboard() {
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="flex h-screen w-screen bg-gradient-to-br from-slate-50 to-gray-100 overflow-hidden font-sans"
+      className="flex h-screen w-screen bg-linear-to-br from-slate-50 to-gray-100 overflow-hidden font-sans"
     >
       {/* Custom font sizes */}
       <style>{`
@@ -538,36 +535,65 @@ export default function Dashboard() {
                     )}
                   </AnimatePresence>
                 </div>
-
-                {/* Mail */}
-                <button className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors">
-                  <Mail className="w-4 h-4 text-slate-600" />
-                </button>
-
-                {/* User Profile */}
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  className="flex items-center gap-2 pl-2 pr-1 py-1 hover:bg-slate-100 rounded-lg transition"
-                >
-                  <div className="w-7 h-7 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white text-xs font-medium shadow-lg shadow-emerald-500/20">
-                    {isLearner(currentUser) ? ( 
-                      `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
-                    ) : (
-                      currentUser?.firstName && currentUser?.lastName
-                        ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
-                        : 'U'
+                
+                {/* User Profile with Dropdown */}
+                <div className="relative">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    onClick={() => setShowProfileMenu(!showProfileMenu)}
+                    className="flex items-center gap-2 pl-2 pr-1 py-1 hover:bg-slate-100 rounded-xl transition"
+                  >
+                    <div className="w-7 h-7 bg-linear-to-br from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center text-white text-xs font-medium shadow-lg shadow-blue-500/20">
+                      {isLearner(currentUser) ? ( 
+                        `${currentUser?.learnerName?.charAt(0)}${currentUser?.surname?.charAt(0)}`
+                      ) : (
+                        currentUser?.firstName && currentUser?.lastName
+                          ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
+                          : 'U'
+                      )}
+                    </div>
+                    <div className="text-left hidden sm:block">
+                      <p className="text-xs font-medium text-slate-700">
+                        {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
+                      </p>
+                      <p className="text-xxs text-slate-400 capitalize">
+                        {currentUser?.type?.toLowerCase()}
+                      </p>
+                    </div>
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
+                  </motion.button>
+  
+                  <AnimatePresence>
+                    {showProfileMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50"
+                      >
+                        <div className="relative p-2">
+                          <button className="w-full px-3 py-2 text-xs text-left text-slate-700 hover:bg-slate-100 rounded-lg flex items-center gap-2">
+                            <User className="w-3.5 h-3.5" />
+                            Profile
+                          </button>
+                          <button className="w-full px-3 py-2 text-xs text-left text-slate-700 hover:bg-slate-100 rounded-lg flex items-center gap-2">
+                            <Settings className="w-3.5 h-3.5" />
+                            Settings
+                          </button>
+                          <button className="w-full px-3 py-2 text-xs text-left text-slate-700 hover:bg-slate-100 rounded-lg flex items-center gap-2">
+                            <HelpCircle className="w-3.5 h-3.5" />
+                            Help
+                          </button>
+                          <div className="border-t border-slate-100 my-1" />
+                          <button className="w-full px-3 py-2 text-xs text-left text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2">
+                            <LogOut className="w-3.5 h-3.5" />
+                            Sign out
+                          </button>
+                        </div>
+                      </motion.div>
                     )}
-                  </div>
-                  <div className="text-left hidden sm:block">
-                    <p className="text-xs font-medium text-slate-700">
-                      {isLearner(currentUser) ? currentUser?.learnerName : currentUser?.firstName}
-                    </p>
-                    <p className="text-xxs text-slate-400 capitalize">
-                      {currentUser?.type?.toLowerCase()}
-                    </p>
-                  </div>
-                  <FiChevronDown className="w-3 h-3 text-slate-400" />
-                </motion.button>
+                  </AnimatePresence>
+                </div>
               </div>
             </div>
           </div>

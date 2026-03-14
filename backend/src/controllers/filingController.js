@@ -229,7 +229,7 @@ const generateEMP201 = async (req, res) => {
     }
     const payruns = await Payrun.find({
       'payPeriod.startDate': { $gte: startDate, $lte: endDate },
-      status: 'paid',
+      status: { $in: ['paid', 'on_going'] },
       company: company._id,
     }).populate('employees.employee');
 

@@ -2,7 +2,6 @@
 const dotenv = require("dotenv");
 const express = require("express");
 const { createServer } = require('http');
-
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const helmet = require('helmet');
@@ -18,8 +17,10 @@ const authRoute = require("./routes/auth");
 const folderRoute = require("./routes/folder");
 const uploadRoute = require("./routes/upload")
 const learnersRoute = require("./routes/learner")
-const checkInRoute = require("./routes/checkIn")
 const examRoute = require("./routes/exam")
+const attendanceRoutes = require('./routes/attendanceRoutes');
+const holidayRoutes = require('./routes/holidayRoutes')
+const featureFlagsRoutes = require('./routes/featureFlagsRoutes');
 
 // Payroll routes
 const employeeRoutes = require('./routes/employee');
@@ -30,8 +31,11 @@ const filingRoutes = require('./routes/filing');
 const reportsRoutes = require('./routes/reports');
 const settingsRoutes = require('./routes/settings');
 const webhooksRoute = require('./routes/webhooks');
-const payrollRoutes = require('./routes/payroll');
+const payslipRoutes = require('./routes/payslip')
 
+// service
+const holidayService = require('./services/holidayService')
+const sarsTaxService = require('./services/SARSTaxService');
 
 dotenv.config();
 const app = express();
@@ -98,6 +102,7 @@ app.use(hpp());
 app.use(mongoSanitize());
 
 app.set('trust proxy', true);
+app.set('trust proxy', 1); // If behind one proxy (like Nginx)
 
 // middlewares
 app.use(express.json());
@@ -110,15 +115,24 @@ app.use(
   })
 );
 
+(async () => {
+  await sarsTaxService.initialize();
+})();
+
 // route middlewares
 app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
 app.use("/api/folder", folderRoute);
 app.use("/api/upload", uploadRoute);
 app.use("/api/learner", learnersRoute);
-app.use("/api/checkin", checkInRoute);
 app.use("/api/exam", examRoute);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/holidays', holidayRoutes);
+app.use('/api/payslip', payslipRoutes);
+app.use('/api/feature-flags', featureFlagsRoutes);
 
+// Initialize cron jobs
+require('./utils/cronJobs');
 
 // payroll route middleware
 app.use("/api/employees", employeeRoutes);
@@ -129,7 +143,23 @@ app.use("/api/filing", filingRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/webhooks", webhooksRoute);
-app.use("/api/payroll", payrollRoutes);
+
+//Initial sync on server start
+const initializeHolidays = async () => {
+  try {
+    const currentYear = new Date().getFullYear();
+    await holidayService.syncHolidaysForYears([
+      currentYear - 1, 
+      currentYear, 
+      currentYear + 1
+    ]);
+    console.log('Initial holiday sync completed');
+  } catch (error) {
+    console.error('Initial holiday sync failed:', error);
+  }
+};
+
+initializeHolidays()
 
 // Enhanced error handlers (should be after all other middlewares ALWAYS!!!)
 const { handleMulterError, errorHandler, notFoundHandler } = require('./Middleware/errorHandler');

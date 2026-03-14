@@ -133,9 +133,9 @@ export const PAYRUN_ENDPOINTS = {
 };
 
 export const PAYSLIP_ENDPOINTS = {
-  getMyPayslips: (params) => API.get('/payroll/payslips/my-payslips', { params }),
-  emailPayslip: (id) => API.post(`/payroll/payslips/${id}/email`),
-  getPayslip: (id) => API.get(`/payroll/payslips/${id}`),
+  getMyPayslips: (params) => API.get('/payslip/payslips', { params }),
+  emailPayslip: (id) => API.post(`/payslip/payslips/${id}/email`),
+  getPayslip: (id) => API.get(`/payslip/payslips/${id}`),
 };
 
 // Reports API
@@ -166,7 +166,28 @@ export const LEAVE_ENDPOINTS = {
   updateLeaveBalance: (employeeId, data) => API.put(`/leaves/balance/${employeeId}`, data),
 };
 
-
+// Attendance API
+export const ATTENDANCE_ENDPOINTS = {
+  // Employee endpoints
+  clockIn: (data) => API.post('/attendance/clock-in', data),
+  clockOut: (data) => API.post('/attendance/clock-out', data),
+  startBreak: (data) => API.post('/attendance/break/start', data),
+  endBreak: (data) => API.post('/attendance/break/end', data),
+  getMyAttendance: (params) => API.get('/attendance/my-attendance', { params }),
+  getMyTimesheet: (params) => API.get('/attendance/my-timesheet', { params }),
+  getMyOvertime: (params) => API.get('/attendance/my-overtime', { params }),
+  requestOvertime: (data) => API.post('/attendance/overtime/request', data),
+  manualEntry: (data) => API.post('/attendance/manual-entry', data),
+  getCurrentStatus: () => API.get('/attendance/current-status'),
+  
+  // Admin endpoints
+  getAllAttendance: (params) => API.get('/attendance/admin/all', { params }),
+  approveManualEntry: (id) => API.patch(`/attendance/admin/manual/${id}/approve`),
+  rejectManualEntry: (id, data) => API.delete(`/attendance/admin/manual/${id}/reject`, { data }),
+  getOvertimeRequests: (params) => API.get('/attendance/admin/overtime', { params }),
+  approveOvertime: (id) => API.patch(`/attendance/admin/overtime/${id}/approve`),
+  rejectOvertime: (id, data) => API.patch(`/attendance/admin/overtime/${id}/reject`, data),
+};
 
 // In your constants file, update the EMPLOYEE_ENDPOINTS to use existing user endpoints
 export const EMPLOYEE_ENDPOINTS = {
@@ -245,20 +266,20 @@ export const EMPLOYEE_ENDPOINTS = {
   getMyPayslips: () => API.get('/payroll/payslips/my-payslips'),
 };
 
-  // Update PAYROLL_ENDPOINTS to work with existing user system
-  export const PAYROLL_ENDPOINTS = {
-    get: "payroll/",
-    getPayments: '/payroll/payments/',
-    table: '/payroll/payroll-table/',
-    settings: '/payroll/settings/',
-    update_settings: '/payroll/update_settings',
-    getPayslip: (id) => `/payroll/payslips/${id}`,
-    getMyPayslips: () => '/payroll/payslips/my-payslips',
-    
-    // Additional payroll endpoints that work with user system
-    getEmployeePayroll: (id) => `/payroll/employees/${id}`,
-    processEmployeePayroll: (id, data) => `/payroll/employees/${id}/process`,
-  };
+// Update PAYROLL_ENDPOINTS to work with existing user system
+export const PAYROLL_ENDPOINTS = {
+  get: "payroll/",
+  getPayments: '/payroll/payments/',
+  table: '/payroll/payroll-table/',
+  settings: '/payroll/settings/',
+  update_settings: '/payroll/update_settings',
+  getPayslip: (id) => `/payroll/payslips/${id}`,
+  getMyPayslips: () => '/payroll/payslips/my-payslips',
+  
+  // Additional payroll endpoints that work with user system
+  getEmployeePayroll: (id) => `/payroll/employees/${id}`,
+  processEmployeePayroll: (id, data) => `/payroll/employees/${id}/process`,
+};
 
 
 {/* ********************************* */}

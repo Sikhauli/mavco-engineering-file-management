@@ -1,66 +1,193 @@
 const Leave = require('../models/leave.js');
 const LeaveBalance = require('../models/LeaveBalance.js');
+const Holiday = require('../models/Holiday');
 const Employee = require('../models/user.js');
+
+// Helper function to calculate working days
+const calculateWorkingDays = async (startDate, endDate, companyId) => {
+  let start = new Date(startDate);
+  let end = new Date(endDate);
+  let count = 0;
+  const workingDays = [];
+  const excludedDays = [];
+  
+  // Get holidays in the date range
+  const holidays = await Holiday.find({
+    workDate: { 
+      $gte: start.toISOString().split('T')[0], 
+      $lte: end.toISOString().split('T')[0] 
+    },
+    isActive: true,
+    $or: [
+      { company: companyId },
+      { company: null } // National holidays
+    ]
+  });
+  
+  const holidaySet = new Set(holidays.map(h => h.workDate));
+  
+  while (start <= end) {
+    const dayOfWeek = start.getDay(); // 0 = Sunday, 6 = Saturday
+    const dateStr = start.toISOString().split('T')[0];
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const isHoliday = holidaySet.has(dateStr);
+    
+    if (!isWeekend && !isHoliday) {
+      count++;
+      workingDays.push(dateStr);
+    } else {
+      excludedDays.push({
+        date: dateStr,
+        reason: isHoliday ? 'Holiday' : 'Weekend',
+        holidayName: isHoliday ? 
+          holidays.find(h => h.workDate === dateStr)?.name : null
+      });
+    }
+    
+    start.setDate(start.getDate() + 1);
+  }
+  
+  return { 
+    count, 
+    workingDays, 
+    excludedDays,
+    holidays: Array.from(holidaySet)
+  };
+};
 
 // Create leave application
 const createLeave = async (req, res) => {
   try {
     const { leaveType, startDate, endDate, reason } = req.body;
-    const employeeId = req.user._id; // From authentication
+    const employeeId = req.user._id;
+    const companyId = req.user.company;
+    const currentYear = new Date().getFullYear();
 
-    // Calculate duration
+    // Parse dates
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+    
+    // Calculate working days using the helper function
+    const { count: workingDays, excludedDays } = await calculateWorkingDays(
+      start, 
+      end, 
+      companyId
+    );
+    
+    // If no working days, return error
+    if (workingDays === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected dates contain no working days (weekends or holidays only)',
+        details: { excludedDays }
+      });
+    }
 
     // Validate dates
     if (start >= end) {
       return res.status(400).json({ 
+        success: false,
         message: 'End date must be after start date' 
       });
     }
 
-    // Check leave balance
-    const balance = await LeaveBalance.findOne({ 
+    // Check for overlapping leave requests
+    const overlappingLeave = await Leave.findOne({
       employee: employeeId,
-      year: new Date().getFullYear()
+      status: { $in: ['pending', 'approved'] },
+      $or: [
+        {
+          startDate: { $lte: end },
+          endDate: { $gte: start }
+        }
+      ]
+    });
+
+    if (overlappingLeave) {
+      const overlappingStart = new Date(overlappingLeave.startDate).toLocaleDateString();
+      const overlappingEnd = new Date(overlappingLeave.endDate).toLocaleDateString();
+      
+      return res.status(400).json({
+        success: false,
+        message: `You already have a ${overlappingLeave.status} leave request from ${overlappingStart} to ${overlappingEnd} that overlaps with your requested dates.`,
+        overlappingLeave: {
+          id: overlappingLeave._id,
+          leaveType: overlappingLeave.leaveType,
+          startDate: overlappingLeave.startDate,
+          endDate: overlappingLeave.endDate,
+          status: overlappingLeave.status
+        }
+      });
+    }
+
+    // Find or create leave balance
+    let balance = await LeaveBalance.findOne({ 
+      employee: employeeId,
+      year: currentYear
     });
 
     if (!balance) {
+      balance = new LeaveBalance({
+        employee: employeeId,
+        company: companyId,
+        year: currentYear,
+      });
+      await balance.save();
+    }
+
+    // Check if the leave type exists
+    if (!balance[leaveType]) {
       return res.status(400).json({ 
-        message: 'Leave balance not found for employee' 
+        success: false,
+        message: `Invalid leave type: ${leaveType}` 
       });
     }
 
-    if (balance[leaveType].balance < duration) {
+    // Check leave balance using working days
+    if (balance[leaveType].balance < workingDays) {
       return res.status(400).json({ 
-        message: `Insufficient ${leaveType} leave balance. Available: ${balance[leaveType].balance} days` 
+        success: false,
+        message: `Insufficient ${leaveType} leave balance. Available: ${balance[leaveType].balance} working days, Requested: ${workingDays} working days`,
+        details: {
+          available: balance[leaveType].balance,
+          requested: workingDays,
+          excludedDays
+        }
       });
     }
+
+    // Determine if user is a Learner or User based on role
+    const employeeModel = req.user.role === 'learner' ? 'Learner' : 'User';
 
     const leave = new Leave({
       employee: employeeId,
-      company: req.user.company,
+      employeeModel: employeeModel,
+      company: companyId,
       leaveType,
       startDate: start,
       endDate: end,
-      duration,
+      duration: workingDays, // Store working days
       reason,
       status: 'pending',
       createdBy: req.user._id
     });
-
+    
     await leave.save();
 
     const populatedLeave = await Leave.findById(leave._id)
-      .populate('employee', 'firstName lastName employeeId')
+      .populate('employee')
       .populate('approvedBy', 'firstName lastName');
 
     res.status(201).json({ 
       success: true,
-      message: 'Leave application submitted successfully', 
-      leave: populatedLeave 
+      message: `Leave application submitted successfully for ${workingDays} working days`,
+      leave: populatedLeave,
+      details: {
+        workingDays,
+        excludedDays
+      }
     });
+    
   } catch (error) {
     console.error('Create leave error:', error);
     res.status(500).json({ 
@@ -116,13 +243,63 @@ const getMyLeaves = async (req, res) => {
   }
 };
 
+// Get leave balance and calculate based on taken
+const getLeaveBalance = async (req, res) => {
+  try {
+    const employeeId = req.user._id;
+    const currentYear = new Date().getFullYear();
+
+    // Find leave balance for the current year
+    let balance = await LeaveBalance.findOne({
+      employee: employeeId,
+      year: currentYear
+    });
+
+    if (!balance) {
+      // If no balance exists, create a default one
+      balance = new LeaveBalance({
+        employee: employeeId,
+        company: req.user.company,
+        year: currentYear
+      });
+      await balance.save();
+    }
+
+    // Calculate balances based on taken leaves
+    const updatedBalance = {};
+    for (const leaveType of ['annual', 'sick', 'family', 'maternity', 'paternity']) {
+      const entitlement = balance[leaveType].entitlement;
+      const taken = balance[leaveType].taken;
+      const remainingBalance = entitlement - taken;
+
+      updatedBalance[leaveType] = {
+        entitlement,
+        taken,
+        balance: remainingBalance
+      };
+    }
+
+    res.json({
+      success: true,
+      balance: updatedBalance
+    });
+  } catch (error) {
+    console.error('Get leave balance error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+};
+
 // Get pending leaves for admin
 const getPendingLeaves = async (req, res) => {
   try {
     const { page = 1, limit = 10 } = req.query;
     
     const query = { 
-      company: req.user.company,
+      // company: req.user.company,
       status: 'pending'
     };
 
@@ -172,14 +349,6 @@ const approveLeave = async (req, res) => {
       });
     }
 
-    // Check if user has permission to approve (same company)
-    if (leave.company.toString() !== req.user.company.toString()) {
-      return res.status(403).json({ 
-        success: false,
-        message: 'Access denied' 
-      });
-    }
-
     // Update leave balance
     const balance = await LeaveBalance.findOne({
       employee: leave.employee,
@@ -191,9 +360,6 @@ const approveLeave = async (req, res) => {
       const newBalance = new LeaveBalance({
         employee: leave.employee,
         company: leave.company,
-        annual: { entitlement: 15, taken: 0, balance: 15 },
-        sick: { entitlement: 30, taken: 0, balance: 30 },
-        family: { entitlement: 3, taken: 0, balance: 3 },
         year: new Date().getFullYear()
       });
       await newBalance.save();
@@ -245,14 +411,6 @@ const rejectLeave = async (req, res) => {
       return res.status(400).json({ 
         success: false,
         message: 'Leave request already processed' 
-      });
-    }
-
-    // Check if user has permission to reject (same company)
-    if (leave.company.toString() !== req.user.company.toString()) {
-      return res.status(403).json({ 
-        success: false,
-        message: 'Access denied' 
       });
     }
 
@@ -372,7 +530,9 @@ const getLeaveRequests = async (req, res) => {
   try {
     const { status, page = 1, limit = 10, employeeId } = req.query;
     
-    const query = { company: req.user.company };
+    const query = { 
+      // company: req.user.company
+     };
     if (status) query.status = status;
     if (employeeId) query.employee = employeeId;
 
@@ -411,5 +571,6 @@ module.exports = {
   rejectLeave,
   getLeaveById,
   cancelLeave,
-  getLeaveRequests
+  getLeaveRequests,
+  getLeaveBalance
 };

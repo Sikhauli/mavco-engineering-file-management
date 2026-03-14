@@ -1,5 +1,6 @@
 import { 
   PiGraduationCapLight,
+  PiBuildingOffice,
   PiChalkboardTeacherLight
 } from "react-icons/pi";
 import { 
@@ -36,6 +37,7 @@ import {
   TbCertificate,
   TbReportAnalytics
 } from "react-icons/tb";
+import { FaCalendarCheck } from "react-icons/fa";
 import { 
   HomeIcon, 
   UsersIcon, 
@@ -115,6 +117,11 @@ const menuItems = {
           icon: <ChartBarIcon className="w-4 h-4" />, 
         },
       ]
+    },
+    { 
+      path: "/leave/management", 
+      label: "Time & Attendance", 
+      icon: <FaCalendarCheck className="w-5 h-5" />
     },
     // { 
     //   path: "/hr", 
@@ -316,6 +323,11 @@ const menuItems = {
     //   label: "Achievements", 
     //   icon: <FiAward className="w-5 h-5" />
     // },
+     { 
+      path: "employee/leave/management", 
+      label: "Time & Attendance", 
+      icon: <PiBuildingOffice className="w-5 h-5" />
+    },
     { 
       path: "employee/profile", 
       label: "My Profile", 

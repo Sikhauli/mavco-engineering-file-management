@@ -19,7 +19,7 @@ const earningSchema = new mongoose.Schema({
 const deductionSchema = new mongoose.Schema({
   type: {
     type: String,
-    enum: ['tax', 'uif', 'sdl', 'pension', 'medical', 'loan', 'leave', 'other'],
+    enum: ['tax', 'uif', 'sdl', 'pension', 'medical', 'loan', 'leave', 'paye', 'other'],
     required: true
   },
   amount: {
@@ -106,8 +106,11 @@ const payrunSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['draft', 'pending_approval', 'approved', 'processed', 'paid', 'cancelled'],
+    enum: ['draft', 'pending_approval', 'approved', 'processed','on_going', 'paid', 'cancelled', 'held'],
     default: 'draft'
+  },
+  holdReason: {
+    type: String
   },
   employees: [employeePayrollSchema],
   totals: {
@@ -135,6 +138,49 @@ const payrunSchema = new mongoose.Schema({
       type: Number,
       default: 0
     }
+  },
+  taxYear: {
+    year: Number,
+    assessmentYear: String,
+    sarsDataVersion: Date
+  },
+  
+  enterpriseTotals: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+  stages: {
+    dataCollection: {
+      completed: Boolean,
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    },
+    calculation: {
+      completed: Boolean,
+      at: Date,
+      by: { type: mongoose.Schema.Types.Mixed, ref: 'User' }
+    },
+    review: {
+      completed: Boolean,
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    },
+    approval: {
+      completed: Boolean,
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    },
+    paymentProcessing: {
+      completed: Boolean,
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    }
+  },
+  compliance: {
+    emp501Generated: { type: Boolean, default: false },
+    emp501File: String,
+    emp201Generated: { type: Boolean, default: false },
+    emp201File: String
   },
   notes: String,
   processedBy: {
@@ -228,28 +274,52 @@ payrunSchema.statics.calculatePayday = function(startDate, frequency, payDay) {
   return payDate;
 };
 
+// recalculateTotals method to schema
+payrunSchema.methods.recalculateTotals = function() {
+  if (this.enterpriseTotals) {
+    this.totals = {
+      totalGross: this.enterpriseTotals.totalGrossEarnings || 0,
+      totalDeductions: this.enterpriseTotals.totalDeductions || 0,
+      totalNet: this.enterpriseTotals.totalNetPay || 0,
+      totalEmployer: this.enterpriseTotals.totalEmployerContributions || 0,
+      totalEmployerRelief: this.enterpriseTotals.totalETIUtilized || 0,
+      employeeCount: this.enterpriseTotals.employeeCount || 0
+    };
+  }
+};
+
 // Calculate totals before saving
 payrunSchema.pre('save', function(next) {
   try {
+    // Calculate totals from employees for gross, deductions, net, employer
     if (Array.isArray(this.employees) && this.employees.length > 0) {
       const sums = this.employees.reduce((acc, emp) => {
         acc.gross += Number(emp?.totals?.gross || 0);
         acc.deductions += Number(emp?.totals?.deductions || 0);
         acc.net += Number(emp?.totals?.net || 0);
         acc.employer += Number(emp?.totals?.employerContributions || 0);
-        acc.relief += Number(emp?.totals?.employerRelief || 0);
+        // Don't sum relief - it's 0 per employee
         return acc;
-      }, { gross: 0, deductions: 0, net: 0, employer: 0, relief: 0 });
+      }, { gross: 0, deductions: 0, net: 0, employer: 0 });
 
       this.totals.totalGross = Number(sums.gross.toFixed(2));
       this.totals.totalDeductions = Number(sums.deductions.toFixed(2));
       this.totals.totalNet = Number(sums.net.toFixed(2));
       this.totals.totalEmployer = Number(sums.employer.toFixed(2));
-      this.totals.totalEmployerRelief = Number(sums.relief.toFixed(2));
       this.totals.employeeCount = this.employees.length;
     }
+    
+    // IMPORTANT: Get relief from enterpriseTotals (set by applyETI)
+    if (this.enterpriseTotals) {
+      // Use enterpriseTotals for employer contributions if available
+      if (this.enterpriseTotals.totalEmployerContributions) {
+        this.totals.totalEmployer = Number(this.enterpriseTotals.totalEmployerContributions.toFixed(2));
+      }
+      // Set relief from ETI utilized
+      this.totals.totalEmployerRelief = Number(this.enterpriseTotals.totalETIUtilized || 0).toFixed(2);
+    }
   } catch (e) {
-    // swallow and continue; controller/service will set totals as well
+    console.error('Error in payrun pre-save hook:', e);
   }
   next();
 });

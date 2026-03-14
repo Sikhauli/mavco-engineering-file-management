@@ -6,12 +6,9 @@ const {
     deleteUser,
     getUsers,
     authenticateUser,
-    getEmployeePayslips,
     InviteUser,
   } = require("../controllers/userController");
-  
-  const { FILE_STORAGE_PATH } = require("../utils/constants");
-  
+    
   const router = require("express").Router();
   
   const {
@@ -47,12 +44,6 @@ const {
     getUser
   );
   
-  router.get(
-    '/:id/payslips', 
-    userAuthentication, 
-    getEmployeePayslips
-  );
-
   router.patch(
     "/:id",
     userAuthentication,

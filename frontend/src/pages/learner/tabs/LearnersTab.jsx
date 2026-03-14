@@ -3,16 +3,29 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
+import { motion, AnimatePresence } from 'framer-motion';
 import "react-confirm-alert/src/react-confirm-alert.css";
 
 // Icons
-import { BsSearch, BsPlusLg } from "react-icons/bs";
-import { FaFileImport } from "react-icons/fa";
-import { FiUsers, FiUserCheck, FiUserX, FiAward, FiUserMinus, FiChevronRight } from "react-icons/fi";
-
-import { MdDelete } from "react-icons/md";
-import { IoEyeOutline } from "react-icons/io5";
-import { CgExport } from "react-icons/cg";
+import { 
+  FiSearch, FiPlus, FiFilter, FiRefreshCw, FiDownload,
+  FiUsers, FiUserCheck, FiAward, FiUserMinus, FiChevronRight,
+  FiEye, FiTrash2, FiLock, FiUnlock, FiMail, FiPhone,
+  FiMapPin, FiCalendar, FiStar, FiGrid, FiList,
+  FiAlertCircle, FiCheckCircle, FiClock, FiXCircle
+} from 'react-icons/fi';
+import { 
+  FaFileImport, FaFileExport, FaUserGraduate 
+} from "react-icons/fa";
+import { 
+  BsSearch, BsPlusLg, BsThreeDotsVertical 
+} from "react-icons/bs";
+import { 
+  IoMdPeople, IoMdSchool 
+} from "react-icons/io";
+import { 
+  TbFileAlert, TbFileCheck 
+} from "react-icons/tb";
 
 // Components
 import DataTable from "../../../components/UsersTable";
@@ -28,81 +41,187 @@ import {
 } from "../../../helpers/constants";
 import { hideLoading, showLoading } from "../../../redux/slices/loadingSlice";
 
-const StatCard = ({ description, total, icon, color = "green", onClick }) => {
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
+};
+
+// Status colors configuration
+const statusConfig = {
+  ACTIVE: {
+    label: 'Active',
+    color: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+    dotColor: 'bg-emerald-500',
+    icon: FiUserCheck
+  },
+  PENDING: {
+    label: 'Pending',
+    color: 'bg-amber-100 text-amber-700 border-amber-200',
+    dotColor: 'bg-amber-500',
+    icon: FiClock
+  },
+  BLOCKED: {
+    label: 'Blocked',
+    color: 'bg-red-100 text-red-700 border-red-200',
+    dotColor: 'bg-red-500',
+    icon: FiXCircle
+  },
+  'DROPPED-OUT': {
+    label: 'Dropped Out',
+    color: 'bg-slate-100 text-slate-700 border-slate-200',
+    dotColor: 'bg-slate-500',
+    icon: FiUserMinus
+  },
+  COMPLETE: {
+    label: 'Complete',
+    color: 'bg-blue-100 text-blue-700 border-blue-200',
+    dotColor: 'bg-blue-500',
+    icon: FiCheckCircle
+  }
+};
+
+// Stat Card Component
+const StatCard = ({ description, total, icon, color = "teal", onClick, statusFilter, isActive }) => {
   const colors = {
-    green: {
-      bg: "bg-green-50",
-      text: "text-green-600",
-      hover: "hover:bg-green-50",
-      border: "border-green-200",
-      hoverBorder: "hover:border-green-300",
-      iconBg: "bg-green-100"
+    teal: {
+      bg: "bg-gradient-to-br from-teal-50 to-emerald-50",
+      text: "text-teal-700",
+      hover: "hover:shadow-teal-200/50",
+      border: "border-teal-200",
+      hoverBorder: "hover:border-teal-300",
+      iconBg: "bg-gradient-to-br from-teal-500 to-teal-600",
+      ring: "ring-teal-500"
+    },
+    emerald: {
+      bg: "bg-gradient-to-br from-emerald-50 to-green-50",
+      text: "text-emerald-700",
+      hover: "hover:shadow-emerald-200/50",
+      border: "border-emerald-200",
+      hoverBorder: "hover:border-emerald-300",
+      iconBg: "bg-gradient-to-br from-emerald-500 to-emerald-600",
+      ring: "ring-emerald-500"
     },
     blue: {
-      bg: "bg-blue-50",
-      text: "text-blue-600",
-      hover: "hover:bg-blue-50",
+      bg: "bg-gradient-to-br from-blue-50 to-indigo-50",
+      text: "text-blue-700",
+      hover: "hover:shadow-blue-200/50",
       border: "border-blue-200",
       hoverBorder: "hover:border-blue-300",
-      iconBg: "bg-blue-100"
+      iconBg: "bg-gradient-to-br from-blue-500 to-blue-600",
+      ring: "ring-blue-500"
     },
-    orange: {
-      bg: "bg-orange-50",
-      text: "text-orange-600",
-      hover: "hover:bg-orange-50",
-      border: "border-orange-200",
-      hoverBorder: "hover:border-orange-300",
-      iconBg: "bg-orange-100"
+    amber: {
+      bg: "bg-gradient-to-br from-amber-50 to-orange-50",
+      text: "text-amber-700",
+      hover: "hover:shadow-amber-200/50",
+      border: "border-amber-200",
+      hoverBorder: "hover:border-amber-300",
+      iconBg: "bg-gradient-to-br from-amber-500 to-amber-600",
+      ring: "ring-amber-500"
     },
     purple: {
-      bg: "bg-purple-50",
-      text: "text-purple-600",
-      hover: "hover:bg-purple-50",
+      bg: "bg-gradient-to-br from-purple-50 to-violet-50",
+      text: "text-purple-700",
+      hover: "hover:shadow-purple-200/50",
       border: "border-purple-200",
       hoverBorder: "hover:border-purple-300",
-      iconBg: "bg-purple-100"
+      iconBg: "bg-gradient-to-br from-purple-500 to-purple-600",
+      ring: "ring-purple-500"
     },
     red: {
-      bg: "bg-red-50",
-      text: "text-red-600",
-      hover: "hover:bg-red-50",
+      bg: "bg-gradient-to-br from-red-50 to-rose-50",
+      text: "text-red-700",
+      hover: "hover:shadow-red-200/50",
       border: "border-red-200",
       hoverBorder: "hover:border-red-300",
-      iconBg: "bg-red-100"
+      iconBg: "bg-gradient-to-br from-red-500 to-red-600",
+      ring: "ring-red-500"
     }
   };
 
-  const colorScheme = colors[color] || colors.green;
+  const colorScheme = colors[color] || colors.teal;
 
   return (
-    <div 
-      onClick={onClick || (() => {})}
+    <motion.div 
+      variants={itemVariants}
+      whileHover={{ y: -2 }}
+      onClick={() => onClick?.(statusFilter)}
       className={`
-        p-5 rounded-xl border ${colorScheme.border} ${colorScheme.bg} 
-        transition-all duration-300 cursor-pointer 
-        ${colorScheme.hover} ${colorScheme.hoverBorder}
-        hover:shadow-md hover:-translate-y-1
-        flex flex-col justify-between h-full
+        relative p-5 rounded-xl border ${colorScheme.border} ${colorScheme.bg} 
+        transition-all duration-300 cursor-pointer overflow-hidden group
+        hover:shadow-lg ${colorScheme.hover} ${colorScheme.hoverBorder}
+        ${isActive ? `ring-2 ${colorScheme.ring} ring-offset-2` : ""}
       `}
     >
-      <div className="flex justify-between items-start">
-        <div>
-          <p className={`text-3xl font-bold ${colorScheme.text}`}>{total || 0}</p>
-          <p className="text-sm font-medium mt-2 text-gray-600">{description}</p>
+      {/* Background pattern */}
+      <div className="absolute inset-0 opacity-[0.02]">
+        <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white"></div>
+        <div className="absolute -right-2 -bottom-2 w-16 h-16 rounded-full bg-white"></div>
+      </div>
+
+      {/* Shine effect on hover */}
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
+
+      <div className="relative z-10">
+        <div className="flex justify-between items-start">
+          <div>
+            <p className={`text-2xl font-bold ${colorScheme.text}`}>{total || 0}</p>
+            <p className="text-xs font-medium mt-2 text-slate-600">{description}</p>
+          </div>
+          <div className={`p-3 rounded-lg ${colorScheme.iconBg} text-white shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+            {React.cloneElement(icon, { size: 20 })}
+          </div>
         </div>
-        <div className={`p-3 rounded-lg ${colorScheme.iconBg} ${colorScheme.text}`}>
-          {React.cloneElement(icon, { size: 20 })}
+        
+        <div className="mt-4 pt-3 border-t border-slate-200/50">
+          <div className="text-xxs text-slate-500 font-medium flex items-center group-hover:text-teal-600 transition-colors">
+            <span>View details</span>
+            <FiChevronRight className="ml-1 group-hover:translate-x-1 transition-transform" size={12} />
+          </div>
         </div>
       </div>
-      <div className="mt-4 pt-3 border-t border-gray-100">
-        <div className="text-xs text-gray-500 font-medium flex items-center">
-          <span>View details</span>
-          <FiChevronRight className="ml-1" size={12} />
-        </div>
-      </div>
-    </div>
+
+      {/* Corner accent */}
+      <div className={`absolute top-0 right-0 w-3 h-3 ${colorScheme.border} border-b-2 border-l-2 rounded-bl-2xl`}></div>
+    </motion.div>
   );
 };
+
+// Quick Filter Chip Component
+const FilterChip = ({ label, icon: Icon, active, onClick }) => (
+  <motion.button
+    whileHover={{ scale: 1.02 }}
+    whileTap={{ scale: 0.98 }}
+    onClick={onClick}
+    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-medium transition-all ${
+      active 
+        ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white shadow-md shadow-teal-600/20' 
+        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-teal-300'
+    }`}
+  >
+    {Icon && <Icon size={12} />}
+    {label}
+  </motion.button>
+);
 
 function LearnerManagement() {
   // State Management
@@ -113,6 +232,12 @@ function LearnerManagement() {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState(null);
+  const [viewMode, setViewMode] = useState('table');
+  const [showFilters, setShowFilters] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
 
   // Hooks
   const navigate = useNavigate();
@@ -129,28 +254,40 @@ function LearnerManagement() {
     {
       total: 0,
       description: "Total Learners",
-      icon: <FiUsers />,
-      color: "green"
+      icon: <IoMdPeople />,
+      color: "teal",
+      statusFilter: null
     },
     {
       total: 0,
       description: "Active Learners",
       icon: <FiUserCheck />,
-      color: "blue"
+      color: "emerald",
+      statusFilter: "ACTIVE"
     },
     {
       total: 0,
-      description: "Complete Learners",
+      description: "Completed",
       icon: <FiAward />,
-      color: "purple"
+      color: "blue",
+      statusFilter: "COMPLETE"
     },
     {
       total: 0,
-      description: "Dropped Out Learners",
+      description: "Dropped Out",
       icon: <FiUserMinus />,
-      color: "red"
+      color: "red",
+      statusFilter: "DROPPED-OUT"
     },
   ]);
+
+  // Quick filters
+  const quickFilters = [
+    { label: 'All', value: null, icon: FiGrid },
+    { label: 'Active', value: 'ACTIVE', icon: FiUserCheck },
+    { label: 'Pending', value: 'PENDING', icon: FiClock },
+    { label: 'Complete', value: 'COMPLETE', icon: FiCheckCircle },
+  ];
 
   // Table Configuration
   const columns = [
@@ -160,15 +297,23 @@ function LearnerManagement() {
       sortable: true,
       render: (item) => (
         <div className="flex items-center">
-          <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium uppercase mr-3">
-            {item.learnerName?.charAt(0)}{item.surname?.charAt(0)}
-          </div>
-          <div>
-            <div className="font-medium text-gray-900">
-              {item.learnerName} {item.surname}
-              {item.otherNames && ` (${item.otherNames})`}
+          <div className="relative">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center text-white font-medium text-sm shadow-lg shadow-teal-600/20">
+              {item.learnerName?.charAt(0)}{item.surname?.charAt(0)}
             </div>
-            <div className="text-xs text-gray-500">{item.idNumber}</div>
+            {item.status === 'ACTIVE' && (
+              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
+            )}
+          </div>
+          <div className="ml-3">
+            <div className="text-sm font-medium text-slate-800">
+              {item.learnerName} {item.surname}
+              {item.otherNames && <span className="text-xs text-slate-400 ml-1">({item.otherNames})</span>}
+            </div>
+            <div className="text-xs text-slate-500 flex items-center gap-1">
+              <FiMail className="text-teal-500" size={10} />
+              {item.email || 'No email'}
+            </div>
           </div>
         </div>
       )
@@ -179,8 +324,11 @@ function LearnerManagement() {
       sortable: true,
       render: (item) => (
         <div>
-          <div className="font-medium">{item.tradeDescription}</div>
-          <div className="text-xs text-gray-500">{item.seta}</div>
+          <div className="text-sm font-medium text-slate-800">{item.tradeDescription || '-'}</div>
+          <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+            <FiMapPin className="text-slate-400" size={10} />
+            {item.seta || 'No SETA'}
+          </div>
         </div>
       )
     },
@@ -189,12 +337,19 @@ function LearnerManagement() {
       label: 'Demographics',
       render: (item) => (
         <div className="text-sm">
-          <div className="flex gap-2">
-            <span className="capitalize">{item.gender.toLowerCase()}</span>
-            <span>•</span>
-            <span className="capitalize">{item.race.toLowerCase()}</span>
+          <div className="flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded-full text-xxs font-medium ${
+              item.gender?.toLowerCase() === 'male' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+            }`}>
+              {item.gender || 'N/A'}
+            </span>
+            <span className="text-xs text-slate-400">•</span>
+            <span className="text-xs text-slate-600 capitalize">{item.race?.toLowerCase() || 'N/A'}</span>
           </div>
-          <div className="text-xs text-gray-500">{item.municipality}</div>
+          <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+            <FiMapPin className="text-slate-400" size={10} />
+            {item.municipality || 'No location'}
+          </div>
         </div>
       )
     },
@@ -203,20 +358,22 @@ function LearnerManagement() {
       label: 'Status', 
       sortable: true,
       render: (item) => {
-        const statusColors = {
-          ACTIVE: 'bg-green-100 text-green-800',
-          PENDING: 'bg-amber-100 text-amber-800',
-          INACTIVE: 'bg-gray-100 text-gray-800',
-          BLOCKED: 'bg-red-100 text-red-800'
+        const config = statusConfig[item.status] || { 
+          label: item.status, 
+          color: 'bg-slate-100 text-slate-700 border-slate-200',
+          dotColor: 'bg-slate-500',
+          icon: FiAlertCircle
         };
         
         return (
           <div>
-            <span className={`px-2.5 py-1 inline-flex text-xs leading-4 font-semibold rounded-full capitalize ${statusColors[item.status] || 'bg-gray-100 text-gray-800'}`}>
-              {item.status.toLowerCase()}
-            </span>
+            <div className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xxs font-medium border ${config.color}`}>
+              <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${config.dotColor}`}></span>
+              {config.label}
+            </div>
             {item.agreementCompletionDate && (
-              <div className="text-xs text-gray-500 mt-1">
+              <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                <FiCalendar className="text-slate-400" size={10} />
                 Ends: {new Date(item.agreementCompletionDate).toLocaleDateString()}
               </div>
             )}
@@ -228,49 +385,67 @@ function LearnerManagement() {
 
   const rowActions = [
     {
-      icon: <IoEyeOutline size={18} />,
-      title: 'View Details',
+      icon: () => <FiEye size={14} />,
+      title: 'View',
       onClick: (item) => navigate(`/learner/${item._id}`),
-      colorClass: 'text-blue-500 hover:text-blue-700'
+      colorClass: 'text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50'
     },
     {
-      icon: <MdDelete size={18} />,
-      title: 'Delete Learner',
+      icon: () => <FiTrash2 size={14} />,
+      title: 'Delete',
       onClick: (item) => deleteLearner(item._id),
-      colorClass: 'text-red-500 hover:text-red-700'
-    }
+      colorClass: 'text-red-600 hover:text-red-800 hover:bg-red-50'
+    },
+    {
+      icon: (item) => item.status === 'ACTIVE' ? <FiLock size={14} /> : <FiUnlock size={14} />,
+      title: (item) => item.status === 'ACTIVE' ? 'Deactivate' : 'Activate',
+      onClick: (item) => handleUpdateUserStatus(item),
+      colorClass: (item) => item.status === 'ACTIVE' 
+        ? 'text-amber-600 hover:text-amber-800 hover:bg-amber-50'
+        : 'text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50'
+    },
   ];
 
   const fetchUsers = () => {
     if (currentUser) {
+      setIsLoading(true);
       dispatch(showLoading());
       API.get(LEARNER_ENDPOINTS.get)
         .then((response) => {
-          setUsersData(response);
-          // Update stats when data is fetched
+          const users = response ?? [];
+          setUsersData(users);
+          setTotalUsers(users.length);
+          
+          // Update stats
           setStats([
             {
               ...stats[0],
-              total: response.length
+              total: users.length
             },
             {
               ...stats[1],
-              total: response.filter(u => u.status === 'ACTIVE').length
+              total: users.filter(u => u.status === 'ACTIVE').length
             },
             {
               ...stats[2],
-              total: response.filter(u => u.status === 'COMPLETE').length
+              total: users.filter(u => u.status === 'COMPLETE').length
             },
             {
               ...stats[3],
-              total: response.filter(u => u.status === 'DROPPED-OUT').length
+              total: users.filter(u => u.status === 'DROPPED-OUT').length
             }
           ]);
+          
+          // Update filtered data if no active filter
+          if (!selectedStatus) {
+            setFilteredData(users);
+          }
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
         })
         .finally(() => {
+          setIsLoading(false);
           dispatch(hideLoading());
         });
     }
@@ -281,8 +456,8 @@ function LearnerManagement() {
     dispatch(showLoading());
     API.patch(`${USER_ENDPOINTS.update}${user?._id}`, { status: newStatus })
       .then(() => {
-        fetchUsers();
         enqueueSnackbar(`User status updated to ${newStatus}!`, { variant: "success" });
+        fetchUsers();
       })
       .catch((error) => {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -294,38 +469,50 @@ function LearnerManagement() {
 
   const deleteLearner = (id) => {
     confirmAlert({
-      title: "CONFIRM DELETION",
-      message: "Are you sure you want to delete this learner?",
-      buttons: [
-        {
-          label: "Delete",
-          className: "bg-red-500",
-          onClick: () => {
-            dispatch(showLoading());
-            API.delete(`${LEARNER_ENDPOINTS.delete}${id}`)
-              .then(() => {
-                enqueueSnackbar("Learner deleted successfully!", { variant: "success" });
-                fetchUsers();
-              })
-              .catch((error) => {
-                enqueueSnackbar(getAxiosError(error), { variant: "error" });
-              })
-              .finally(() => {
-                dispatch(hideLoading());
-              });
-          }
-        },
-        {
-          label: "Cancel",
-          onClick: () => {}
-        }
-      ],
-      closeOnEscape: true,
-      closeOnClickOutside: true,
+      customUI: ({ onClose }) => (
+        <div className="bg-white rounded-2xl p-6 max-w-md mx-auto shadow-2xl border border-slate-200">
+          <div className="w-14 h-14 mx-auto bg-red-100 rounded-xl flex items-center justify-center mb-4">
+            <FiAlertCircle className="w-7 h-7 text-red-600" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-800 text-center mb-2">Confirm Deletion</h3>
+          <p className="text-sm text-slate-500 text-center mb-6">
+            Are you sure you want to delete this learner? This action cannot be undone.
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                dispatch(showLoading());
+                API.delete(`${LEARNER_ENDPOINTS.delete}${id}`)
+                  .then(() => {
+                    enqueueSnackbar("Learner deleted successfully!", { variant: "success" });
+                    fetchUsers();
+                  })
+                  .catch((error) => {
+                    enqueueSnackbar(getAxiosError(error), { variant: "error" });
+                  })
+                  .finally(() => {
+                    dispatch(hideLoading());
+                  });
+                onClose();
+              }}
+              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-xl hover:from-red-700 hover:to-rose-700 transition-colors text-sm font-medium shadow-md shadow-red-600/20"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )
     });
   };
 
   const exportLearnersToExcel = () => {
+    dispatch(showLoading());
     API.get(LEARNER_ENDPOINTS.export, {
       responseType: 'blob',
     })
@@ -335,25 +522,25 @@ function LearnerManagement() {
       }));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'MAVCO_APPRENTICESHIP.xlsx');
+      link.setAttribute('download', 'learners_export.xlsx');
       document.body.appendChild(link);
       link.click();
       setTimeout(() => {
         document.body.removeChild(link);
         window.URL.revokeObjectURL(url);
       }, 100);
+      enqueueSnackbar("Export completed successfully!", { variant: "success" });
     })
     .catch(error => {
       console.error('Export failed:', error);
+      enqueueSnackbar("Export failed. Please try again.", { variant: "error" });
+    })
+    .finally(() => {
+      dispatch(hideLoading());
     });
   };
 
-  // useEffect to initialize filteredData
-  useEffect(() => {
-    setFilteredData(usersData);
-  }, [usersData]);
-
-  // Search handler - filters existing data
+  // Search handler
   const handleSearchChange = (e) => {
     const value = e.target.value.toLowerCase();
     setSearchTerm(value);
@@ -367,11 +554,36 @@ function LearnerManagement() {
           learner.surname?.toLowerCase().includes(value) ||
           learner.idNumber?.toLowerCase().includes(value) ||
           learner.ofoCode?.toLowerCase().includes(value) ||
-          learner.tradeDescription?.toLowerCase().includes(value)
+          learner.tradeDescription?.toLowerCase().includes(value) ||
+          learner.email?.toLowerCase().includes(value)
         );
       });
       setFilteredData(filtered);
     }
+  };
+
+  const handleCardClick = (statusFilter) => {
+    setSelectedStatus(statusFilter);
+    if (!statusFilter) {
+      setFilteredData(usersData);
+    } else {
+      const filtered = usersData?.filter(user => user.status === statusFilter);
+      setFilteredData(filtered);
+    }
+  };
+
+  const handleQuickFilter = (status) => {
+    setSelectedStatus(status);
+    if (!status) {
+      setFilteredData(usersData);
+    } else {
+      const filtered = usersData?.filter(user => user.status === status);
+      setFilteredData(filtered);
+    }
+  };
+
+  const handleReload = () => {
+    fetchUsers();
   };
 
   // Effects
@@ -384,7 +596,7 @@ function LearnerManagement() {
       dispatch(showLoading());
       API.get(`${LEARNER_ENDPOINTS.get}?keyword=${search}`)
         .then((response) => {
-          setUsersData(response);
+          setUsersData(response || []);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -396,108 +608,229 @@ function LearnerManagement() {
   }, [search]);
 
   return (
-    <div className="min-h-screen p-6 bg-gray-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-8">
-          {stats.map((data, i) => (
-            <StatCard key={i} {...data} />
-          ))}
-        </div>
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+      `}</style>
 
-        {/* Action Bar */}
-        <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            {/* Search and Bulk Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              <div className={`relative flex items-center transition-all duration-300 ${showSearch ? "w-64" : "w-10"}`}>
-                <input
-                  type="search"
-                  placeholder="Search learners..."
-                  value={searchTerm}
-                  onChange={handleSearchChange}
-                  className={`py-2 pl-10 pr-4 rounded-lg border border-gray-200 text-green-500 text-xs focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none transition-all duration-300 ${
-                    showSearch ? "opacity-100 w-full" : "opacity-0 w-0"
-                  }`}
-                />
-                <BsSearch
-                  onClick={() => {
-                    setShowSearch(!showSearch);
-                    if (!showSearch && searchTerm) {
-                      handleSearchChange({ target: { value: searchTerm } });
-                    }
-                  }}
-                  className={`absolute left-3 cursor-pointer transition-colors ${
-                    showSearch ? "text-green-500" : "text-gray-400 hover:text-gray-500"
-                  }`}
-                />
-                {searchTerm && (
-                  <button
-                    onClick={() => {
-                      setSearchTerm("");
-                      setFilteredData(usersData);
-                    }}
-                    className={`absolute right-3 text-gray-400 justify-end hover:text-gray-600 transition-opacity ${
-                      showSearch ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    ✕
-                  </button>
-                )}
+      <motion.div 
+        initial="hidden"
+        animate="visible"
+        variants={containerVariants}
+        className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-teal-50/30 font-sans"
+      >
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Header */}
+          <motion.div variants={itemVariants} className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800">Learner Management</h2>
+              <p className="text-xs text-slate-500 mt-1">Track and manage all apprentice learners</p>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              {/* View toggle */}
+              <div className="bg-white rounded-lg border border-slate-200 p-1 flex gap-1">
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`p-2 rounded-md transition-colors ${viewMode === 'table' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-600'}`}
+                >
+                  <FiList size={14} />
+                </button>
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-600'}`}
+                >
+                  <FiGrid size={14} />
+                </button>
               </div>
-              <button 
-                onClick={toggleBulkInviteUserModel}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-green-500 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-              >
-                <FaFileImport className="text-green-500" />
-                <span className='text-green-500 text-xs'>Bulk Import</span>
-              </button>
-              <button 
-                onClick={exportLearnersToExcel}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-green-500 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-              >
-                <CgExport className="text-green-500" />
-                <span className='text-green-500 text-xs'>Exports Learners</span>
-              </button>
+            </div>
+          </motion.div>
+
+          {/* Stats Cards */}
+          <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {stats.map((data, i) => (
+              <StatCard 
+                key={i} 
+                {...data}
+                onClick={handleCardClick} 
+                isActive={selectedStatus === data.statusFilter}
+              />
+            ))}
+          </motion.div>
+
+          {/* Quick Filters */}
+          <motion.div variants={itemVariants} className="flex items-center gap-2 flex-wrap">
+            {quickFilters.map((filter, index) => (
+              <FilterChip
+                key={index}
+                label={filter.label}
+                icon={filter.icon}
+                active={selectedStatus === filter.value}
+                onClick={() => handleQuickFilter(filter.value)}
+              />
+            ))}
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-teal-300 transition-colors ml-auto"
+            >
+              <FiFilter size={12} />
+              Advanced Filters
+            </button>
+          </motion.div>
+
+          {/* Action Bar */}
+          <motion.div variants={itemVariants} className="bg-white/70 backdrop-blur-xl rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4">
+              <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                {/* Search and Bulk Actions */}
+                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                  <div className="relative w-full md:w-80">
+                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                    <input
+                      type="search"
+                      placeholder="Search by name, ID, trade..."
+                      value={searchTerm}
+                      onChange={handleSearchChange}
+                      className="w-full pl-9 pr-8 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 placeholder:text-slate-400"
+                    />
+                    {searchTerm && (
+                      <button
+                        onClick={() => {
+                          setSearchTerm("");
+                          setFilteredData(usersData);
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={toggleBulkInviteUserModel}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-teal-300 transition-all text-xs font-medium"
+                    >
+                      <FaFileImport className="text-teal-600" size={14} />
+                      <span className='text-slate-700'>Bulk Import</span>
+                    </button>
+                    
+                    <button 
+                      onClick={exportLearnersToExcel}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-teal-300 transition-all text-xs font-medium"
+                    >
+                      <FiDownload className="text-teal-600" size={14} />
+                      <span className='text-slate-700'>Export</span>
+                    </button>
+
+                    <button
+                      onClick={handleReload}
+                      disabled={isLoading}
+                      className="p-2.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-teal-300 transition-all"
+                    >
+                      <FiRefreshCw className={`h-4 w-4 text-slate-600 ${isLoading ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Add New Button */}
+                <button 
+                  onClick={() => navigate("/learners/add")}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-lg hover:from-teal-700 hover:to-teal-800 transition-all text-xs font-medium shadow-md shadow-teal-600/20 w-full md:w-auto justify-center"
+                >
+                  <FiPlus size={14} />
+                  <span>Add New Learner</span>
+                </button>
+              </div>
             </div>
 
-            {/* Add New Button */}
-            <button 
-              onClick={() => navigate("/learners/add")}
-              className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm font-medium w-full md:w-auto justify-center"
-            >
-              <BsPlusLg size={14} />
-              <span className=' text-xs'>Add New Learner</span>
-            </button>
-          </div>
+            {/* Advanced Filters Panel */}
+            <AnimatePresence>
+              {showFilters && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="border-t border-slate-200 bg-slate-50"
+                >
+                  <div className="p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="block text-xxs font-medium text-slate-600 mb-2">Status</label>
+                      <select className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500">
+                        <option>All Status</option>
+                        <option>Active</option>
+                        <option>Pending</option>
+                        <option>Complete</option>
+                        <option>Dropped Out</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xxs font-medium text-slate-600 mb-2">Trade</label>
+                      <select className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500">
+                        <option>All Trades</option>
+                        <option>Electrical</option>
+                        <option>Plumbing</option>
+                        <option>Carpentry</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xxs font-medium text-slate-600 mb-2">Gender</label>
+                      <select className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500">
+                        <option>All</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button className="w-full px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 text-xs font-medium">
+                        Apply Filters
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Main Content - DataTable */}
+          <motion.div variants={itemVariants}>
+            <DataTable
+              columns={columns}
+              data={filteredData}
+              totalItems={totalUsers}
+              currentPage={currentPage}
+              rowActions={rowActions}
+              onPageChange={setCurrentPage}
+              onReload={handleReload}
+              isLoading={isLoading}
+              onRowClick={(item) => navigate(`/learner/${item._id}`)}
+              enablePagination={true}
+              itemsPerPage={10}
+              viewMode={viewMode}
+              statusConfig={statusConfig}
+            />
+          </motion.div>
         </div>
 
-        {/* Main Content - Using our new DataTable */}
-        <DataTable
-          columns={columns}
-          data={filteredData}
-          rowActions={rowActions}
-          onRowClick={(item) => navigate(`/learner/${item._id}`)}
-          enablePagination={true}
-          itemsPerPage={10}
+        {/* Modals */}
+        <AddLearnerModal 
+          isOpen={isModalOpen} 
+          setIsOpen={setIsModalOpen} 
+          handleOpen={toggleInviteUserModel}
+          fetchUsers={fetchUsers}
         />
-      </div>
 
-      {/* Modals */}
-      <AddLearnerModal 
-        isOpen={isModalOpen} 
-        setIsOpen={setIsModalOpen} 
-        handleOpen={toggleInviteUserModel}
-        fetchUsers={fetchUsers}
-      />
-
-      <AddBulkLearnerModal 
-        isOpen={openModal} 
-        setIsOpen={setOpenModal} 
-        handleOpen={toggleBulkInviteUserModel}
-        fetchUsers={fetchUsers}
-      />
-    </div>
+        <AddBulkLearnerModal 
+          isOpen={openModal} 
+          setIsOpen={setOpenModal} 
+          handleOpen={toggleBulkInviteUserModel}
+          fetchUsers={fetchUsers}
+        />
+      </motion.div>
+    </>
   );
 }
 

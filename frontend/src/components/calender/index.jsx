@@ -84,12 +84,12 @@ function Calendar() {
         }
       });
 
-      setStatusUpdates(response.data);
+      setStatusUpdates(response);
       
       // Set selected day if current day is marked
       const today = new Date();
       if (isSameMonth(date, today)) {
-        const todayEntry = response.data.find(
+        const todayEntry = response.find(
           entry => isSameDay(new Date(entry.date), today)
         );
         if (todayEntry) setSelectedDay(today.getDate());

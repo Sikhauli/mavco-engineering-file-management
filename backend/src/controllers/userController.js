@@ -1,7 +1,5 @@
 const User = require("../models/user");
 const Company = require('../models/Company');
-const PayrollCalculator = require('../services/payrollCalculator');
-const taxUtils = require('../utils/taxUtils');
 const Invitation = require("../models/userInvitation")
 const bcrypt = require("bcrypt");
 const {
@@ -29,7 +27,10 @@ const getUsers = async (req, res) => {
 
   try {
     const filters = {
-      type: { $regex: type, $options: "i" },
+      type: {
+        $ne: "SUPER-ADMIN",
+        ...(type && { $regex: type, $options: "i" })
+      },
       status: { $regex: status, $options: "i" },
       $or: [
         { firstName: { $regex: keyword, $options: "i" } },
@@ -40,7 +41,7 @@ const getUsers = async (req, res) => {
         { permission: { $regex: keyword, $options: "i" } },
       ],
     };
-
+    
     const numUsers = await User.countDocuments(filters);
 
     const users = await User.find(filters)
@@ -55,44 +56,152 @@ const getUsers = async (req, res) => {
 };
 
 const InviteUser = async (req, res) => {
-
-  const { emails: emailData, type} = req.body;
-
-  let emailList = emailData?.emails;
-  
-  if (typeof emailList === 'string') {
-    emailList = [emailList];
-  }
-
-  if (!emailList || emailList.length === 0) {
-    return res.status(400).send("No valid emails provided.");
-  }
-
   try {
-    res.status(201).send("Invitation email sent!");
+    let { emails, type } = req.body;
 
-    const emailPromises = emailList.map(async (email) => {
-      try {
-        const newInvitation = new Invitation({
+    /* ---------------- VALIDATION ---------------- */
+
+    if (!emails) {
+      return res.status(400).json({
+        message: "Emails are required",
+      });
+    }
+
+    if (typeof emails === "string") {
+      emails = [emails];
+    }
+
+    if (!Array.isArray(emails) || emails.length === 0) {
+      return res.status(400).json({
+        message: "No valid emails provided",
+      });
+    }
+
+    /* ---------------- NORMALIZE ---------------- */
+
+    const normalizedEmails = [...new Set(
+      emails.map(email => email.toLowerCase().trim())
+    )];
+
+    /* ---------------- FIND EXISTING ---------------- */
+
+    const existingInvitations = await Invitation.find({
+      email: { $in: normalizedEmails }
+    }).select("email");
+
+    const existingEmails = new Set(
+      existingInvitations.map(inv => inv.email)
+    );
+
+    const duplicateEmails = normalizedEmails.filter(email =>
+      existingEmails.has(email)
+    );
+
+    const uniqueEmails = normalizedEmails.filter(email =>
+      !existingEmails.has(email)
+    );
+
+    const hasDuplicates = duplicateEmails.length > 0;
+
+    /* ---------------- ALL DUPLICATES ---------------- */
+
+    if (hasDuplicates && uniqueEmails.length === 0) {
+      return res.status(409).json({
+        message: "All emails already have invitations",
+        duplicates: duplicateEmails,
+      });
+    }
+
+    /* ---------------- PROCESS INVITES ---------------- */
+
+    const results = await Promise.allSettled(
+      uniqueEmails.map(async (email) => {
+
+        const invitation = await Invitation.create({
+          email,
           type,
-          email
         });
-        await newInvitation.save(); 
 
         await sendEmail(
           email,
           `Invite to create an account for ${process.env.COMPANY_NAME}`,
           EmployeeEmailVerificationTemplate(email)
         );
-      } catch (err) {
-        routeErrors(res, err, `Error sending invitation to ${email}: `);
+
+        return {
+          email,
+          invitationId: invitation._id,
+        };
+      })
+    );
+
+    /* ---------------- PROCESS RESULTS ---------------- */
+
+    const successful = [];
+    const failed = [];
+
+    results.forEach((result, index) => {
+      const email = uniqueEmails[index];
+
+      if (result.status === "fulfilled") {
+        successful.push(result.value);
+      } else {
+        const error = result.reason;
+
+        if (error.code === 11000) {
+          duplicateEmails.push(email);
+        } else {
+          failed.push({
+            email,
+            error: error.message,
+          });
+        }
       }
     });
 
-    await Promise.all(emailPromises);
+    const response = {
+      message: "Invitation processing completed",
+      summary: {
+        totalRequested: normalizedEmails.length,
+        successful: successful.length,
+        duplicates: duplicateEmails.length,
+        failed: failed.length,
+      },
+      successful,
+    };
+
+    if (duplicateEmails.length > 0) {
+      response.duplicates = duplicateEmails;
+    }
+
+    if (failed.length > 0) {
+      response.failed = failed;
+    }
+
+    /* ---------------- STATUS CODE ---------------- */
+
+    let statusCode = 201;
+
+    if (failed.length > 0) {
+      statusCode = 207; // Multi-status
+    } 
+    else if (duplicateEmails.length > 0 && successful.length > 0) {
+      statusCode = 200;
+    } 
+    else if (duplicateEmails.length > 0 && successful.length === 0) {
+      statusCode = 409;
+    }
+
+    return res.status(statusCode).json(response);
 
   } catch (error) {
-    routeErrors(res, error, "Unable to invite user!");
+
+    console.error("InviteUser Error:", error);
+
+    return res.status(500).json({
+      message: "Unable to process invitations",
+      error: error.message,
+    });
   }
 };
 
@@ -115,7 +224,6 @@ const addUser = async (req, res) => {
       return res.status(400).send("User already exists with this email.");
     }
 
-    const statusType = existingInvitation.type === 'EMPLOYEE' ? 'PENDING' : 'ACTIVE';
     const permissionStatus = existingInvitation.type === 'ADMIN' ? 'READ-WRITE' : 'READ-ONLY';
 
     // Hash the password
@@ -125,7 +233,6 @@ const addUser = async (req, res) => {
     const newUser = new User({
       ...req.body,
       password: hashedPassword,
-      status: statusType,
       permission: permissionStatus,
       type: existingInvitation.type,
       email: existingInvitation.email,
@@ -159,69 +266,9 @@ const getUser = (req, res) => {
 const updateUser = async (req, res) => {
   const userExists = await documentExists(res, req.params.id, User);
   if (!userExists) return routeErrors(res, "", "User does not exist.");
-
   // Handle avatar update
   if (req.file) req.body.avatar = newFilePaths(req.file);
   const oldImage = userExists?.avatar;
-
-  const companySettings = await Company.findOne({});
-  let payrollCalculation = null;
-
-  const newSalaryInput = req.body.salary;
-  const oldSalary = userExists.salary;
-
-  const isSalaryChanged = newSalaryInput &&
-    (
-      parseFloat(newSalaryInput.baseSalary) !== oldSalary?.baseSalary ||
-      parseFloat(newSalaryInput.bonus) !== oldSalary?.bonus ||
-      parseFloat(newSalaryInput.overtime) !== oldSalary?.overtime
-    );
-
-  const deductionSettingChanged = Object.keys(req.body).some(key =>
-    key.includes('Enabled') && req.body[key] !== companySettings?.[key]
-  );
-
-  const shouldRecalculate = isSalaryChanged || deductionSettingChanged;
-
-  if (shouldRecalculate && companySettings) {
-    const baseSalary = parseFloat(newSalaryInput?.baseSalary || oldSalary?.baseSalary || 0);
-    const bonus = parseFloat(newSalaryInput?.bonus || oldSalary?.bonus || 0);
-    const overtime = parseFloat(newSalaryInput?.overtime || oldSalary?.overtime || 0);
-
-    const grossSalary = baseSalary + bonus + overtime;
-
-    payrollCalculation = PayrollCalculator.calculatePayroll(
-      grossSalary,
-      companySettings.toObject(),
-      userExists.salary?.payrollCalculation
-    );
-
-    // === Tax calculation from taxUtils ===
-    const annualSalary = baseSalary * 12;
-    const taxInfo = await taxUtils.calculateTax(annualSalary, 'individuals');
-
-    console.log("taxInfo :", taxInfo)
-
-    req.body.salary = {
-      baseSalary,
-      bonus,
-      overtime,
-      deductions: payrollCalculation.deductions,
-      netSalary: payrollCalculation.netSalary - taxInfo.monthlyTax,
-      payrollCalculation,
-    };
-
-    req.body.taxInformation = {
-      ...userExists.taxInformation.toObject?.() || {},
-      taxRate: taxInfo.effectiveRate,
-      monthlyTax: taxInfo.monthlyTax,
-      taxAmount: taxInfo.taxAmount,
-    };    
-
-    if (payrollCalculation.requiresRecalculation) {
-      req.body.requiresPayrollReview = true;
-    }
-  }
 
   // Apply updates
   Object.keys(req.body).forEach((key) => {
@@ -235,10 +282,6 @@ const updateUser = async (req, res) => {
     const response = updatedUser._doc;
     delete response.password;
 
-    if (payrollCalculation) {
-      response.payrollCalculation = payrollCalculation;
-    }
-
     res.send(response);
   } catch (error) {
     routeErrors(res, error, "Unable to update user!");
@@ -246,20 +289,30 @@ const updateUser = async (req, res) => {
 };
 
 const deleteUser = async (req, res) => {
-  //Check if document exists
-  const userExists = await documentExists(res, req.params.id, User);
-  if (!userExists) return routeErrors(res, "", "User does not exist.");
-  const oldImage = userExists?.avatar;
+  try {
+    // Check if document exists
+    const userExists = await documentExists(res, req.params.id, User);
+    if (!userExists) return routeErrors(res, "", "User does not exist.");
 
-  User.findByIdAndDelete(req.params.id)
-    .then((result) => {
-      if (oldImage) deleteFiles(oldImage);
-      res.send("User deleted!");
-    })
-    .catch((error) => {
-      routeErrors(res, error, "Unable to delete user!");
-    });
+    const oldImage = userExists?.avatar;
+    const userEmail = userExists?.email;
+
+    await User.findByIdAndDelete(req.params.id);
+
+    // Delete avatar
+    if (oldImage) deleteFiles(oldImage);
+
+    // Delete invitation linked to the user
+    if (userEmail) {
+      await Invitation.findOneAndDelete({ email: userEmail });
+    }
+
+    res.send("User deleted!");
+  } catch (error) {
+    routeErrors(res, error, "Unable to delete user!");
+  }
 };
+
 
 // for data persistance
 const authenticateUser = async (req, res) => {
@@ -294,11 +347,132 @@ const authenticateUser = async (req, res) => {
   }
 };
 
+const updateUserPayrollData = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const {
+      basicSalary,
+      salaryType,
+      paymentMethod,
+      housingAllowance,
+      transportAllowance,
+      mealAllowance,
+      otherAllowance,
+      taxDeduction,
+      uifDeduction,
+      sdlDeduction,
+      pensionDeduction,
+      otherDeduction,
+      bankName,
+      accountNumber,
+      branchCode,
+      accountType,
+      taxNumber,
+      taxStatus,
+      uifExempt,
+      sdlExempt,
+      payrollFrequency,
+      startDate
+    } = req.body;
+
+    // Update employment details
+    if (basicSalary !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.salary = Number(basicSalary);
+    }
+    
+    if (salaryType) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.salaryType = salaryType;
+    }
+
+    if (startDate) {
+      user.employmentDetails.startDate = startDate;
+    }
+    
+    if (paymentMethod) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.paymentMethod = paymentMethod;
+    }
+    
+    if (payrollFrequency) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.payrollFrequency = payrollFrequency;
+    }
+
+    // Update bank details
+    if (bankName || accountNumber || branchCode || accountType) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.bankDetails = {
+        bankName: bankName || user.employmentDetails.bankDetails?.bankName,
+        accountNumber: accountNumber || user.employmentDetails.bankDetails?.accountNumber,
+        branchCode: branchCode || user.employmentDetails.bankDetails?.branchCode,
+        accountType: accountType || user.employmentDetails.bankDetails?.accountType
+      };
+    }
+
+    // Update tax details
+    if (taxNumber || taxStatus || uifExempt !== undefined || sdlExempt !== undefined) {
+      user.taxDetails = user.taxDetails || {};
+      if (taxNumber) user.taxDetails.taxNumber = taxNumber;
+      if (taxStatus) user.taxDetails.taxStatus = taxStatus;
+      if (uifExempt !== undefined) user.taxDetails.uifExempt = Boolean(uifExempt);
+      if (sdlExempt !== undefined) user.taxDetails.sdlExempt = Boolean(sdlExempt);
+    }
+
+    // Update allowances and deductions (store as additional data)
+    if (housingAllowance !== undefined || transportAllowance !== undefined || 
+        mealAllowance !== undefined || otherAllowance !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.allowances = {
+        housing: Number(housingAllowance || 0),
+        transport: Number(transportAllowance || 0),
+        meal: Number(mealAllowance || 0),
+        other: Number(otherAllowance || 0)
+      };
+    }
+
+    if (taxDeduction !== undefined || uifDeduction !== undefined || 
+        sdlDeduction !== undefined || pensionDeduction !== undefined || 
+        otherDeduction !== undefined) {
+      user.employmentDetails = user.employmentDetails || {};
+      user.employmentDetails.deductions = {
+        tax: Number(taxDeduction || 0),
+        uif: Number(uifDeduction || 0),
+        sdl: Number(sdlDeduction || 0),
+        pension: Number(pensionDeduction || 0),
+        other: Number(otherDeduction || 0)
+      };
+    }
+
+    await user.save();
+
+    const { password, ...userResponse } = user.toObject();
+    res.json({
+      message: 'Payroll data updated successfully',
+      user: userResponse
+    });
+
+  } catch (error) {
+    console.error('Error updating user payroll data:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
   getUser,
   addUser,
   deleteUser,
   updateUser,
+  getUsers,
+  InviteUser,
+  updateUserPayrollData,
   getUsers,
   InviteUser,
   authenticateUser,

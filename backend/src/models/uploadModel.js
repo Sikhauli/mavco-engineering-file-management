@@ -16,6 +16,11 @@ const uploadSchema = new mongoose.Schema(
     type:{
       type: String,
     },
+    isApproved: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending"
+    },
     status: {
         type: String,
         trim: true,

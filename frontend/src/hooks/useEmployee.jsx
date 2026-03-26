@@ -22,7 +22,7 @@ const useEmployee = () => {
           dispatch(showLoading());
           API.get(`${USER_ENDPOINTS.get}${id}`)
             .then((response) => {
-                setEmployee(response.data);
+                setEmployee(response);
                 dispatch(hideLoading());
             })
             .catch((error) => {

@@ -57,7 +57,7 @@ const index = () => {
       dispatch(showLoading());
       API.get(`${LEARNER_ENDPOINTS.get}${id}`)
         .then((response) => {
-          setUser(response.data);
+          setUser(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });

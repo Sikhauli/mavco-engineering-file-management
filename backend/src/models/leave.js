@@ -1,28 +1,56 @@
-const mongoose = require("mongoose");
+// models/Leave.js
+const mongoose = require('mongoose');
 
 const leaveSchema = new mongoose.Schema({
-  employee: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User', 
-    required: true 
+  employee: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    refPath: 'employeeModel'  // This should match the field name below
   },
-  leaveType: { 
-    type: String, 
-    required: true 
+  employeeModel: {  // This field must exist and match refPath
+    type: String,
+    required: true,
+    enum: ['User', 'Learner']
   },
-  start: { type: Date, required: true },
-  end: { type: Date, required: true },
-  days: { type: Number, required: true },
-  status: { 
-    type: String, 
-    enum: ['pending', 'approved', 'rejected', 'cancelled'], 
-    default: 'pending' 
+  company: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Company',
   },
-  reason: { type: String },
-  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  reviewedAt: { type: Date }
+  leaveType: {
+    type: String,
+    enum: ['annual', 'sick', 'family', 'maternity', 'paternity', 'unpaid'],
+    required: true
+  },
+  startDate: {
+    type: Date,
+    required: true
+  },
+  endDate: {
+    type: Date,
+    required: true
+  },
+  duration: {
+    type: Number,
+    required: true
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected', 'cancelled'],
+    default: 'pending'
+  },
+  reason: String,
+  approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  approvedAt: Date,
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  }
+}, {
+  timestamps: true
+});
 
-}, 
-{ timestamps: true });
-
-module.exports = mongoose.model("Leave", leaveSchema);
+module.exports = mongoose.model('Leave', leaveSchema);

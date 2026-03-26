@@ -132,6 +132,90 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} is an invalid permission.",
       },
     },
+    maritalStatus: {
+      type: String,
+      enum: ['single', 'married', 'divorced', 'widowed']
+    },
+    nextOfKin: {
+      fullName: {
+        type: String,
+        trim: true
+      },
+      relationship: {
+        type: String,
+        trim: true
+      },
+      phoneNumber: {
+        type: String,
+        trim: true,
+        validate: [validator.isMobilePhone, "Invalid phone number."]
+      },
+      email: {
+        type: String,
+        trim: true,
+        lowercase: true,
+        validate: [validator.isEmail, "Invalid email."]
+      },
+    },
+    employmentDetails: {
+      position: {
+        type: String,
+        // required: true
+      },
+      department: String,
+      employmentType: {
+        type: String,
+        enum: ['full-time', 'part-time', 'contract', 'temporary'],
+        default: 'full-time'
+      },
+      startDate: {
+        type: Date,
+        // required: true
+      },
+      endDate: Date,
+      salary: {
+        type: Number,
+        // required: true,
+        min: 0
+      },
+      salaryType: {
+        type: String,
+        enum: ['monthly', 'hourly', 'daily'],
+        default: 'monthly'
+      },
+      paymentMethod: {
+        type: String,
+        enum: ['bank', 'cash'],
+        default: 'bank'
+      },
+      bankDetails: {
+        bankName: String,
+        accountNumber: String,
+        branchCode: String,
+        accountType: String
+      },
+      payrollFrequency: {
+        type: String,
+        enum: ['monthly', 'weekly', 'biweekly'],
+        default: 'monthly'
+      }
+    },
+    taxDetails: {
+      taxNumber: String,
+      taxStatus: String,
+      deductions: {
+        type: Number,
+        default: 0
+      },
+      uifExempt: {
+        type: Boolean,
+        default: true
+      },
+      sdlExempt: {
+        type: Boolean,
+        default: true
+      }
+    },
     address: {
       street: {
           type: String,
@@ -166,121 +250,28 @@ const userSchema = new mongoose.Schema(
     department: {
       type: String, // Optional: Department the employee works in
     },
-    // Salary Information (optional)
-    salary: {
-      baseSalary: {
-        type: Number,
-      },
-      bonus: {
-        type: Number,
-      },
-      overtime: {
-        type: Number,
-      },
-      deductions: {
-        healthInsurance: {
-          type: Number,
-          default: 0,
-        },
-        retirementFund: {
-          type: Number,
-          default: 0,
-        },
-        uif: {
-          type: Number,
-          default: 0,
-        },
-        medicalAid: {
-          type: Number,
-          default: 0,
-        },
-        sdl: {
-          type: Number,
-          default: 0,
-        },
-      },
-      netSalary: {
-        type: Number,
-      },
-      status: {
-        type: String,
-        default: 'Pending',
-        enum: {
-          values: [
-            "Paid",
-            "Pending",
-          ],
-        }
-      }
-    },
-    // Tax Information (optional)
-    taxInformation: {
-      taxNumber: { 
-        type: Number, 
-      },
-      taxRate: { 
-        type: Number 
-      },
-      monthlyTax: { 
-        type: Number 
-      },
-      taxAmount: { 
-        type: Number 
-      },
-      taxFilingStatus: {
-        type: String,
-        default: "SINGLE",
-        enum: ["SINGLE", "MARRIED", "DIVORCED", 'DIVORCE'],
-        uppercase: true
-      }
-    },
-    department: {
+    SalaryStatus: {
       type: String,
-      uppercase: true,
-      validate: {
-        validator: (value) => ["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].includes(value),
-        message: () => `Invalid department. Valid options are: ${["HR", "FINANCE", "ENGINEERING", "SALES", "MARKETING", "SUPPORT", "ADMIN"].join(", ")}`
-      },
+      default: 'Pending',
+      enum: {
+        values: [
+          "Paid",
+          "Pending",
+        ],
+      }
     },
     position: {
       type: String,
     },
-    documents: [
-      {
-        name: String,
-        url: String,
-        type: String,
-      },
-    ],
-    payslips: [
-      {
-        payslipId: { 
-          type: mongoose.Schema.Types.ObjectId, 
-          ref: "Payslip" 
-        },
-        dateIssued: Date,
-        grossSalary: Number,
-        netSalary: Number,
-        fileURL: String,
-      },
-    ],
-    bankingDetails: {
-      bankName: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-      branchCode: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-      bankAccountNumber: {
-        type: String,
-        trim: true,
-        // required: true,
-      },
-    }     
+    wallet: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet' }, // Auto-link on create
+    kycStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }, // For payments
+    riskScore: { type: Number, default: 0 }, // Fraud baseline
+    mfaEnabled: { type: Boolean, default: false }, // MFA secret (encrypted)
+    mfaSecret: String,
+    company: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Company'
+    },    
   },
   { timestamps: true }
 );

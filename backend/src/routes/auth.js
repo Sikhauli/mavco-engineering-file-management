@@ -1,5 +1,7 @@
 const {
-    login,
+    // login,
+    sendOtp,
+    verifyOtp,
     registerUser,
     logout,
     forgotPassword,
@@ -13,7 +15,9 @@ const {
   
   router.post("/register-user", registerUser);
 
-  router.post("/login", login);
+  router.post("/sendOtp", sendOtp);
+
+  router.post("/verifyOtp", verifyOtp);
   
   router.get("/logout", logout);
   

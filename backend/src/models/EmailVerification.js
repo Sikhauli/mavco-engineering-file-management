@@ -29,8 +29,10 @@ const emailVerificationSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    expiresAt: { type: Date, default: Date.now + 10 * 60 * 3000 }, // 30min
   },
   { timestamps: true }
 );
+emailVerificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("EmailVerification", emailVerificationSchema);

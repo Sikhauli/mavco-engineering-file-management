@@ -33,11 +33,12 @@ import { TbTaxPound } from "react-icons/tb";
 const EmployeeTaxSection = ({ employee, open }) => {
   const taxInfo = employee?.taxInformation || {};
   const currentYear = new Date().getFullYear();
+  const salaryBase = (employee?.employmentDetails?.salary ?? employee?.salary?.baseSalary ?? employee?.stipendAmount ?? 0);
   const taxHistory = [
     {
       year: currentYear,
       status: 'Pending',
-      amount: (employee?.salary?.baseSalary * (taxInfo.taxRate || 0) / 100) || 0
+      amount: (salaryBase * (taxInfo.taxRate || 0) / 100) || 0
     },
     {
       year: currentYear - 1,
@@ -71,28 +72,8 @@ const EmployeeTaxSection = ({ employee, open }) => {
             value={taxInfo.taxNumber || 'Not provided'}
             icon={<FiHash />}
           />
-          <InfoItem
-            label="Tax Rate"
-            value={employee?.taxInformation?.taxRate ? `${taxInfo.taxRate}%` : 'Not set'}
-            icon={<FiPercent />}
-          />
-          <InfoItem
-            label="Filing Status"
-            value={taxInfo.taxFilingStatus || 'Not provided'}
-            icon={<FiFileText />}
-          />
         </div>
         <div className="grid grid-cols-3 space-y-4">
-          <InfoItem
-            label="Estimated Annual Tax"
-            value={`R${(employee?.taxInformation?.taxAmount || 0).toLocaleString()}`}
-            icon={<TbTaxPound />}
-          />
-          <InfoItem
-            label="Last Payment"
-            value={formatDate(new Date())}
-            icon={<FiCalendar />}
-          />
           <InfoItem
             label="Payment Status"
             value={<Badge variant="success">Up to date</Badge>}

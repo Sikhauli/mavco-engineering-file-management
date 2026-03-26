@@ -182,65 +182,314 @@ const adminEmailVerificationTemplate = (companyNumber, email) => {
   </html>`;
 };
 
-const EmployeeEmailVerificationTemplate = (email) => {
-
-  return `<!DOCTYPE html>
-  <html>
+const EmployeeEmailVerificationTemplate = (email, token, companyName = process.env.COMPANY_NAME) => {
+  const currentYear = new Date().getFullYear();
+  const clientWebsite = process.env.CLIENT_WEBSITE || 'https://yourwebsite.com';
+  const onboardingLink = `${clientWebsite}/auth/onboarding?email=${encodeURIComponent(email)}&token=${token}`;
+  const expiryHours = process.env.INVITATION_EXPIRY_HOURS || 168; 
+  
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
     <head>
-      <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <meta name="x-apple-disable-message-reformatting" />
-      <title></title>
-      <link
-        href="https://fonts.googleapis.com/css?family=Raleway:400,700&display=swap"
-        rel="stylesheet"
-        type="text/css"
-      />
-      <link
-        href="https://fonts.googleapis.com/css?family=Rubik:400,700&display=swap"
-        rel="stylesheet"
-        type="text/css"
-      />
-      
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Account Invitation - ${companyName}</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            
+            body {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+                line-height: 1.6;
+                color: #374151;
+                background-color: #f9fafb;
+                margin: 0;
+                padding: 20px;
+            }
+            
+            .email-container {
+                max-width: 600px;
+                margin: 0 auto;
+                background: white;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+            
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 32px 40px;
+                text-align: center;
+                color: white;
+            }
+            
+            .logo {
+                font-size: 28px;
+                font-weight: 700;
+                margin-bottom: 8px;
+                letter-spacing: -0.5px;
+            }
+            
+            .logo-subtitle {
+                font-size: 16px;
+                font-weight: 400;
+                opacity: 0.9;
+            }
+            
+            .content {
+                padding: 40px;
+            }
+            
+            .greeting {
+                font-size: 24px;
+                font-weight: 600;
+                color: #111827;
+                margin-bottom: 16px;
+            }
+            
+            .message {
+                font-size: 16px;
+                color: #6b7280;
+                margin-bottom: 32px;
+                line-height: 1.7;
+            }
+            
+            .highlight {
+                color: #111827;
+                font-weight: 500;
+                background: #f3f4f6;
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-family: 'SF Mono', Monaco, 'Cascadia Mono', monospace;
+            }
+            
+            .cta-button {
+                display: inline-block;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                text-decoration: none;
+                padding: 16px 32px;
+                border-radius: 8px;
+                font-weight: 600;
+                font-size: 16px;
+                text-align: center;
+                margin: 32px 0;
+                transition: all 0.3s ease;
+                box-shadow: 0 4px 6px rgba(102, 126, 234, 0.2);
+            }
+            
+            .cta-button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 8px rgba(102, 126, 234, 0.3);
+            }
+            
+            .expiry-notice {
+                background: #fef3c7;
+                border-left: 4px solid #f59e0b;
+                padding: 16px;
+                border-radius: 6px;
+                margin: 24px 0;
+            }
+            
+            .expiry-notice strong {
+                color: #92400e;
+            }
+            
+            .expiry-notice p {
+                margin: 0;
+                color: #92400e;
+                font-size: 14px;
+            }
+            
+            .alternative-link {
+                font-size: 14px;
+                color: #6b7280;
+                margin-top: 16px;
+                word-break: break-all;
+            }
+            
+            .alternative-link a {
+                color: #667eea;
+                text-decoration: none;
+            }
+            
+            .security-notice {
+                background: #f0f9ff;
+                border: 1px solid #e0f2fe;
+                border-radius: 8px;
+                padding: 20px;
+                margin-top: 40px;
+            }
+            
+            .security-title {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 600;
+                color: #0369a1;
+                margin-bottom: 8px;
+            }
+            
+            .security-text {
+                font-size: 14px;
+                color: #4b5563;
+                line-height: 1.5;
+            }
+            
+            .footer {
+                background: #f9fafb;
+                padding: 32px 40px;
+                text-align: center;
+                border-top: 1px solid #e5e7eb;
+            }
+            
+            .company-info {
+                font-size: 14px;
+                color: #6b7280;
+                margin-bottom: 16px;
+            }
+            
+            .copyright {
+                font-size: 13px;
+                color: #9ca3af;
+            }
+            
+            .divider {
+                height: 1px;
+                background: #e5e7eb;
+                margin: 24px 0;
+            }
+            
+            .steps {
+                margin: 24px 0;
+            }
+            
+            .step {
+                display: flex;
+                align-items: flex-start;
+                margin-bottom: 16px;
+            }
+            
+            .step-number {
+                background: #667eea;
+                color: white;
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                font-weight: 600;
+                margin-right: 12px;
+                flex-shrink: 0;
+            }
+            
+            .step-text {
+                font-size: 14px;
+                color: #4b5563;
+            }
+            
+            @media (max-width: 600px) {
+                body {
+                    padding: 12px;
+                }
+                
+                .header {
+                    padding: 24px 20px;
+                }
+                
+                .content {
+                    padding: 24px;
+                }
+                
+                .greeting {
+                    font-size: 20px;
+                }
+                
+                .cta-button {
+                    display: block;
+                    padding: 14px 24px;
+                    font-size: 15px;
+                }
+            }
+        </style>
     </head>
-    <body style="font-family:'Rubik','Raleway', sans-serif;margin:0;padding:0;box-sizing: border-box;line-height:1.5">
-      <div style="color:#37474f; background-color:#eeeeee;">
-        <div style="background-color:#37474f;display:flex;justify-content:center;align-items:center;padding:1rem;">
-          <h1 style="font-weight:bold; font-size:1.28rem;color:white;margin-right:auto">${companyName}</h1>
+    <body>
+        <div class="email-container">
+            <div class="header">
+                <div class="logo">${companyName}</div>
+                <div class="logo-subtitle">Team Invitation</div>
+            </div>
+            
+            <div class="content">
+                <h1 class="greeting">You're Invited to Join ${companyName}! 👋</h1>
+                
+                <p class="message">
+                    Hello! You've been invited to create an account at <strong>${companyName}</strong>. 
+                    This invitation gives you access to our internal platform where you'll be able to collaborate with the team.
+                </p>
+                
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Click the button below to start your onboarding process</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">Create your account with a secure password</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">Complete your profile and get started</div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <a href="${onboardingLink}" class="cta-button">
+                        🚀 Accept Invitation & Create Account
+                    </a>
+                </div>
+                
+                <div class="expiry-notice">
+                    <p><strong>⏰ Important:</strong> This invitation link will expire in ${expiryHours / 24} days. Please complete your registration before then.</p>
+                </div>
+                
+                <p class="alternative-link">
+                    If the button above doesn't work, copy and paste this link into your browser:<br>
+                    <a href="${onboardingLink}">${onboardingLink}</a>
+                </p>
+                
+                <div class="divider"></div>
+                
+                <div class="security-notice">
+                    <div class="security-title">🔒 Security Information</div>
+                    <p class="security-text">
+                        <strong>${companyName}</strong> will never email you asking for your password, credit card, or banking details. 
+                        If you received this invitation unexpectedly, please contact our support team immediately.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <div class="company-info">
+                    This invitation was sent to: <span class="highlight">${email}</span>
+                </div>
+                <div class="copyright">
+                    © ${currentYear} ${companyName}. All rights reserved.<br>
+                    This email was sent automatically by the ${companyName} invitation system.
+                </div>
+            </div>
         </div>
-  
-        <div style="padding:1.5rem; background-color:white">
-          <h1 style="font-size:1.13rem;font-weight:bold;margin-bottom:1rem">Verify your email address</h1>
-          <p style="font-size:0.8rem">
-            Thanks for using ${companyName}. We want to make sure it's really you. Please click the following link
-            to create account, If you don&#39;t want to create an account, you
-            can ignore this message.
-          </p>                  
-          
-          <p style="font-size:0.8rem text-align:center;">
-            <a href="${CLIENT_WEBSITE}/auth/onboarding?email=${email}">
-              Click here to Onboard
-            </a>
-          </p>
-
-          <p style="font-size:0.8rem;margin-top:0.2rem; text-align:center;" >
-          &#40;This email is valid for 30 minutes	&#41;
-          </p>
-        </div>
-        <div style="padding:1rem 1.5rem; background-color:white; border-top:1px solid #bdbdbd;font-size:0.8rem;" >
-          <p>
-            ${companyName} will never email you and ask you to disclose or verify your
-            password, credit card, or banking account number.
-          </p>
-        </div>
-  
-        <div style="padding:1rem 1.5rem; font-size:0.75rem;margin-top:0.2rem; text-align:center;">
-          <p>This message was produced and distributed by ${companyName}.</p>
-          <p>©${year} ${companyName} | All rights reserved.</p>
-        </div>
-      </div>
     </body>
-  </html>`;
+    </html>`;
 };
 
 const PayslipEmailTemplate = (employee, company, payPeriod) => {
@@ -676,6 +925,61 @@ const CompanyPayrollSummaryTemplate = (company, payrollPeriod, payrollTotals) =>
   </html>`;
 };
 
+const minimalOtpTemplate = (otpCode, userName) => {
+  const year = new Date().getFullYear();
+  const companyName = "Mavco Engineering";
+  
+  return `<!DOCTYPE html>
+  <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Your OTP Code</title>
+      <link href="https://fonts.googleapis.com/css?family=Inter:400,500,600&display=swap" rel="stylesheet">
+    </head>
+    <body style="margin:0;padding:0;font-family:'Inter',Helvetica,Arial,sans-serif;background:#f9f9f9;">
+      <div style="max-width:400px;margin:0 auto;padding:20px;">
+        
+        <!-- Simple Card -->
+        <div style="background:#fff;border-radius:12px;padding:32px 24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);border:1px solid #eee;">
+          
+          <!-- Logo Placeholder -->
+          <div style="width:40px;height:40px;background:#10b981;border-radius:8px;margin:0 auto 20px auto;"></div>
+          
+          <h2 style="font-size:16px;font-weight:500;color:#111;margin:0 0 8px 0;text-align:center;">
+            Verification Code
+          </h2>
+          
+          <p style="font-size:14px;color:#666;margin:0 0 24px 0;text-align:center;">
+            Hello ${userName}, use this code to sign in
+          </p>
+          
+          <!-- OTP Display -->
+          <div style="background:#f5f5f5;padding:16px;border-radius:8px;text-align:center;margin-bottom:24px;">
+            <span style="font-size:32px;font-weight:500;letter-spacing:8px;color:#10b981;font-family:monospace;">
+              ${otpCode}
+            </span>
+          </div>
+          
+          <p style="font-size:12px;color:#999;text-align:center;margin:0 0 8px 0;">
+            ⏱️ Valid for 10 minutes
+          </p>
+          
+          <p style="font-size:11px;color:#aaa;text-align:center;margin:0;">
+            If you didn't request this, please ignore.
+          </p>
+          
+        </div>
+        
+        <!-- Footer -->
+        <p style="font-size:11px;color:#bbb;text-align:center;margin-top:20px;">
+          ©${year} ${companyName}
+        </p>
+      </div>
+    </body>
+  </html>`;
+};
+
 
 module.exports = {
   forgotPasswordEmailVerificationTemplate, 
@@ -683,5 +987,6 @@ module.exports = {
   adminEmailVerificationTemplate,
   EmployeeEmailVerificationTemplate,
   PayslipEmailTemplate,
-  CompanyPayrollSummaryTemplate
+  CompanyPayrollSummaryTemplate,
+  minimalOtpTemplate
 };

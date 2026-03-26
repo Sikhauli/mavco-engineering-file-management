@@ -1,460 +1,714 @@
-// import { 
-// FiLogOut, 
-// FiHome, 
-// FiUsers, 
-// FiFileText, 
-// FiActivity,
-// FiMoreHorizontal,
-// FiSettings,
-// FiChevronRight,
-// FiFolder,
-// FiUser, FiLock, FiBell, FiDatabase, FiHelpCircle
-// } from "react-icons/fi";
-// import { motion, AnimatePresence } from 'framer-motion';
-
-
-// // Dashboard Page
-// export const DashboardPage = () => {
-//   return (
-//     <div className="p-6 space-y-6">
-//       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-//         {/* Stats Cards */}
-//         {[
-//           { title: 'Total Files', value: '1,248', change: '+12%', icon: <FiFileText className="w-6 h-6" /> },
-//           { title: 'Active Users', value: '56', change: '+5%', icon: <FiUsers className="w-6 h-6" /> },
-//           { title: 'Storage Used', value: '78%', change: '-2%', icon: <FiDatabase className="w-6 h-6" /> },
-//           { title: 'Recent Activity', value: '24', change: '+8%', icon: <FiActivity className="w-6 h-6" /> },
-//         ].map((stat, index) => (
-//           <motion.div 
-//             key={index}
-//             whileHover={{ y: -5 }}
-//             className="bg-white rounded-xl shadow-sm p-6 border border-gray-100"
-//           >
-//             <div className="flex justify-between">
-//               <div>
-//                 <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-//                 <p className="text-2xl font-bold mt-1">{stat.value}</p>
-//                 <p className={`text-xs mt-1 ${stat.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
-//                   {stat.change} from last week
-//                 </p>
-//               </div>
-//               <div className="bg-blue-50 p-3 rounded-lg text-blue-600">
-//                 {stat.icon}
-//               </div>
-//             </div>
-//           </motion.div>
-//         ))}
-//       </div>
-
-//       {/* Recent Files Section */}
-//       <div className="bg-white rounded-xl shadow-sm p-6 border">
-//         <div className="flex justify-between items-center mb-6">
-//           <h2 className="text-lg font-semibold">Recent Files</h2>
-//         </div>
-//         <div className="flex items-center justify-center h-96 rounded-md shadow-inner">
-//         <div className="text-center">
-//           <h1 className="text-4xl font-bold text-gray-800 mb-4">🚧 Coming Soon</h1>
-//           <p className="text-lg text-gray-600 mb-6">We’re working hard to bring you this feature. Stay tuned!</p>
-//           <button className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-blue-700 transition">
-//             Notify Me
-//           </button>
-//         </div>
-//       </div>
-
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default DashboardPage
-
-
-
-
-import React, { useState, useEffect } from 'react';
-import {
-  BsCurrencyDollar,
-  BsClockHistory,
-  BsCheckCircle,
-  BsPeople,
-  BsCalendarCheck
-} from 'react-icons/bs';
-import {
-  FiTrendingUp,
-  FiTrendingDown,
-  FiUser,
-  FiCalendar,
-  FiChevronRight,
-  FiDollarSign,
-  FiPlus,
-  FiDownload,
-  FiSettings,
-  FiFileText,
-  FiUsers,
-  FiActivity,
-  FiDatabase,
-  FiHome,
-  FiLogOut,
-  FiMoreHorizontal,
-  FiFolder,
-  FiLock,
-  FiBell,
-  FiHelpCircle
-} from 'react-icons/fi';
-import { MdOutlinePayments, MdWorkOutline } from 'react-icons/md';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Users, GraduationCap, DollarSign, TrendingUp, 
+  AlertCircle, FileText, Download, Filter,
+  UserPlus, BookOpen, Upload, Clock,
+  Bell, Search, ChevronRight, Menu,
+  BarChart3, PieChart, Activity, Settings,
+  CreditCard, Calendar, ArrowUpRight,
+  ArrowDownRight, MoreVertical, CheckCircle,
+  XCircle, Clock3, DownloadCloud, Eye,
+  ChevronDown, Briefcase, Wallet,
+  Target, Award, Shield, Sparkles,
+  Building2, Globe, LineChart, Zap,
+  Mail, Phone, MapPin, Link,
+  Github, Twitter, Linkedin
+} from 'lucide-react';
 
-const HRDashboard = () => {
+import { 
+  UPLOAD_ENDPOINTS,
+  API,
+  getAxiosError
+ } from '../../helpers/constants'
+ import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+ import { useSnackbar } from "notistack";
+ import { useDispatch, useSelector } from "react-redux";
 
-  const [dashboardData, setDashboardData] = useState(null);
-  const [employees, setEmployees] = useState([]);
-
-      // Fetch data from backend
-  useEffect(() => {
-    // Simulate API calls
-    const fetchData = async () => {
-      // In a real app, these would be actual API calls
-      const mockPayrollData = await mockFetchPayrollData();
-      const mockEmployees = await mockFetchEmployees();
-      
-      setPayrollData(mockPayrollData);
-      setEmployees(mockEmployees);
-    };
-    
-    fetchData();
-  }, []);
-
-  // Mock API functions
-  const mockFetchPayrollData = () => {
-    return Promise.resolve([
-      { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
-        amount: '$3,200.00', method: 'Direct deposit', overtime: '$240.00', deductions: '$420.00' },
-        { id: '#0001', employee: 'John Smith', date: 'Jan 25, 2023', status: 'Completed', 
-          amount: '$3,200.00', method: 'Direct deposit', overtime: '240.00', deductions: '$420.00' },
-          { id: '#0001', employee: 'John Doe', date: 'June 25, 2023', status: 'drafted', 
-            amount: '3,200.00', method: 'Direct deposit', overtime: '240.00', deductions: '420.00' },
-      // ... more data
-    ]);
-  };
-
-  const mockFetchEmployees = () => {
-    return Promise.resolve([
-      { id: 'E001', name: 'John Smith', position: 'Developer', department: 'IT', 
-        salary: '$3,200.00', clockIn: '08:30', clockOut: '17:15', overtime: '2.5h' },
-        { id: 'E001', name: 'John Smith', position: 'Developer', department: 'IT', 
-          salary: '$3,200.00', clockIn: '08:30', clockOut: '17:15', overtime: '2.5h' },
-          { id: 'E001', name: 'John Smith', position: 'Developer', department: 'IT', 
-            salary: '$3,200.00', clockIn: '08:30', clockOut: '17:15', overtime: '2.5h' },
-            { id: 'E001', name: 'John Smith', position: 'Developer', department: 'IT', 
-              salary: '$3,200.00', clockIn: '08:30', clockOut: '17:15', overtime: '2.5h' },
-      // ... more data
-    ]);
-  };
-
-
-
-  return (
-    <div className="p-6 space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Payroll Card */}
-        <StatCard 
-          title="Total Payroll" 
-          value="$124,560" 
-          icon={<BsCurrencyDollar className="w-6 h-6" />}
-          change="+12% from last month"
-          trend="up"
-          color="green"
-        />
-        
-        {/* Employees Card */}
-        <StatCard 
-          title="Employees" 
-          value="87" 
-          icon={<FiUsers className="w-6 h-6" />}
-          change="5 new hires"
-          trend="up"
-          color="blue"
-        />
-        
-        {/* Departments Card */}
-        <StatCard 
-          title="Departments" 
-          value="8" 
-          icon={<BsPeople className="w-6 h-6" />}
-          change="2 new teams"
-          trend="up"
-          color="indigo"
-        />
-        
-        {/* Next Payroll Card */}
-        <StatCard 
-          title="Next Payroll" 
-          value="June 25" 
-          icon={<FiCalendar className="w-6 h-6" />}
-          change="3 days remaining"
-          trend="neutral"
-          color="purple"
-        />
-      </div>
-
-      {/* HR Management Sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Activity */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <SectionHeader 
-            title="Recent HR Activity" 
-            actionText="View All" 
-            onAction={() => setActiveTab('activity')} 
-          />
-          
-          <div className="space-y-4">
-            {[
-              { id: 1, type: 'Hiring', name: 'John Doe', department: 'Engineering', date: 'Today', status: 'Completed' },
-              { id: 2, type: 'Promotion', name: 'Jane Smith', department: 'Marketing', date: 'Yesterday', status: 'Pending' },
-              { id: 3, type: 'Leave', name: 'Mike Johnson', department: 'Sales', date: '2 days ago', status: 'Approved' },
-              { id: 4, type: 'Training', name: 'Sarah Williams', department: 'HR', date: '1 week ago', status: 'Completed' },
-            ].map(activity => (
-              <ActivityItem key={activity.id} activity={activity} />
-            ))}
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <h2 className="text-lg font-semibold mb-6 text-gray-700">HR Quick Actions</h2>
-          <div className="space-y-3">
-            <QuickActionButton 
-              text="Add Employee" 
-              icon={<FiPlus />} 
-              color="green" 
-              onClick={() => setShowNewEmployeeModal(true)} 
-            />
-            <QuickActionButton 
-              text="Run Payroll" 
-              icon={<MdOutlinePayments />} 
-              color="indigo" 
-              onClick={() => setActiveTab('payroll')} 
-            />
-            <QuickActionButton 
-              text="Manage Leaves" 
-              icon={<BsCalendarCheck />} 
-              color="blue" 
-              onClick={() => setActiveTab('leaves')} 
-            />
-            <QuickActionButton 
-              text="HR Settings" 
-              icon={<FiSettings />} 
-              color="yellow" 
-              onClick={() => setShowSettings(true)} 
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Employee Attendance */}
-      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-        <SectionHeader 
-          title="Employee Attendance" 
-          actionText="View All" 
-          onAction={() => setActiveTab('attendance')} 
-        />
-        
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="text-left text-gray-500 border-b">
-                <th className="pb-3 font-medium">Employee</th>
-                <th className="pb-3 font-medium">Department</th>
-                <th className="pb-3 font-medium">Status</th>
-                <th className="pb-3 font-medium">Clock In</th>
-                <th className="pb-3 font-medium">Clock Out</th>
-                <th className="pb-3 font-medium">Overtime</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {employees.slice(0, 5).map(employee => (
-                <motion.tr 
-                  key={employee.id} 
-                  className="hover:bg-gray-50"
-                  whileHover={{ x: 2 }}
-                >
-                  <td className="py-3">
-                    <div className="flex items-center">
-                      <div className="bg-indigo-100 text-indigo-800 w-8 h-8 rounded-full flex items-center justify-center mr-3">
-                        {employee.name.charAt(0)}
-                      </div>
-                      <span className="text-gray-700">{employee.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 text-gray-600">{employee.department}</td>
-                  <td className="py-3">
-                    <StatusBadge status={employee.status} />
-                  </td>
-                  <td className="py-3 text-gray-600">{employee.clockIn || '--:--'}</td>
-                  <td className="py-3 text-gray-600">{employee.clockOut || '--:--'}</td>
-                  <td className="py-3 text-gray-600">{employee.overtime || '0h'}</td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Upcoming Events */}
-      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-        <SectionHeader 
-          title="Upcoming HR Events" 
-          actionText="View Calendar" 
-          onAction={() => setActiveTab('calendar')} 
-        />
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { id: 1, title: 'Team Building', date: 'Jun 15', type: 'event', department: 'All' },
-            { id: 2, title: 'Payroll Processing', date: 'Jun 20', type: 'payroll', department: 'Finance' },
-            { id: 3, title: 'Quarterly Review', date: 'Jun 25', type: 'meeting', department: 'Management' },
-          ].map(event => (
-            <EventCard key={event.id} event={event} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
 };
 
-// ===== Subcomponents =====
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
+};
 
-const StatCard = ({ title, value, icon, change, trend, color }) => {
-  const colorClasses = {
-    green: { bg: 'bg-green-50', text: 'text-green-600' },
-    blue: { bg: 'bg-blue-50', text: 'text-blue-600' },
-    indigo: { bg: 'bg-indigo-50', text: 'text-indigo-600' },
-    purple: { bg: 'bg-purple-50', text: 'text-purple-600' },
-    yellow: { bg: 'bg-yellow-50', text: 'text-yellow-600' }
+// Stat Card Component
+const StatCard = ({ icon: Icon, label, value, change, trend = 'up', color = 'emerald', subtitle }) => {
+  const colors = {
+    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', icon: 'text-emerald-600', light: 'bg-emerald-100' },
+    blue: { bg: 'bg-blue-50', text: 'text-blue-600', icon: 'text-blue-600', light: 'bg-blue-100' },
+    purple: { bg: 'bg-purple-50', text: 'text-purple-600', icon: 'text-purple-600', light: 'bg-purple-100' },
+    amber: { bg: 'bg-amber-50', text: 'text-amber-600', icon: 'text-amber-600', light: 'bg-amber-100' },
+    pink: { bg: 'bg-pink-50', text: 'text-pink-600', icon: 'text-pink-600', light: 'bg-pink-100' },
+    indigo: { bg: 'bg-indigo-50', text: 'text-indigo-600', icon: 'text-indigo-600', light: 'bg-indigo-100' },
+    cyan: { bg: 'bg-cyan-50', text: 'text-cyan-600', icon: 'text-cyan-600', light: 'bg-cyan-100' },
+    slate: { bg: 'bg-slate-50', text: 'text-slate-600', icon: 'text-slate-600', light: 'bg-slate-100' }
   };
+
+  const theme = colors[color] || colors.emerald;
 
   return (
     <motion.div 
-      whileHover={{ y: -5 }}
-      className="bg-white rounded-xl shadow-sm p-6 border border-gray-100"
+      variants={itemVariants}
+      whileHover={{ y: -2 }}
+      className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-lg transition-all"
     >
-      <div className="flex justify-between">
-        <div>
-          <p className="text-sm font-medium text-gray-500">{title}</p>
-          <p className="text-2xl font-bold mt-1 text-gray-800">{value}</p>
-          <p className={`text-xs mt-1 ${trend === 'up' ? 'text-green-500' : trend === 'down' ? 'text-red-500' : 'text-gray-500'} flex items-center`}>
-            {trend === 'up' ? <FiTrendingUp className="mr-1" /> : 
-             trend === 'down' ? <FiTrendingDown className="mr-1" /> : null}
-            {change}
-          </p>
+      <div className="flex items-center justify-between mb-3">
+        <div className={`w-10 h-10 ${theme.bg} rounded-xl flex items-center justify-center`}>
+          <Icon className={`w-5 h-5 ${theme.icon}`} />
         </div>
-        <div className={`${colorClasses[color].bg} p-3 rounded-lg ${colorClasses[color].text}`}>
-          {icon}
+        {change && (
+          <span className={`flex items-center gap-0.5 text-xxs font-medium px-1.5 py-0.5 rounded-full ${
+            trend === 'up' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+          }`}>
+            {trend === 'up' ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
+            {change}
+          </span>
+        )}
+      </div>
+      
+      <div>
+        <p className="text-xxs text-slate-500 font-medium uppercase tracking-wider mb-1">{label}</p>
+        <div className="flex items-baseline gap-1">
+          <p className="text-lg font-bold text-slate-800">{value}</p>
+          {subtitle && <span className="text-xxs text-slate-400">{subtitle}</span>}
         </div>
       </div>
     </motion.div>
   );
 };
 
-const ActivityItem = ({ activity }) => {
-  const statusColors = {
-    Completed: 'green',
-    Pending: 'yellow',
-    Approved: 'blue'
+// Metric Card Component
+const MetricCard = ({ title, value, icon: Icon, color = 'emerald', children }) => {
+  const colors = {
+    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', icon: 'text-emerald-600' },
+    blue: { bg: 'bg-blue-50', text: 'text-blue-600', icon: 'text-blue-600' },
+    purple: { bg: 'bg-purple-50', text: 'text-purple-600', icon: 'text-purple-600' },
+    amber: { bg: 'bg-amber-50', text: 'text-amber-600', icon: 'text-amber-600' }
   };
 
+  const theme = colors[color] || colors.emerald;
+
   return (
-    <div className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors">
-      <div className="flex items-center">
-        <div className={`bg-${statusColors[activity.status]}-100 p-2 rounded-full mr-3`}>
-          <MdWorkOutline className={`text-${statusColors[activity.status]}-600`} />
+    <motion.div variants={itemVariants} className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-lg transition-all">
+      <div className="flex items-start justify-between mb-4">
+        <div className={`w-10 h-10 ${theme.bg} rounded-xl flex items-center justify-center`}>
+          <Icon className={`w-5 h-5 ${theme.icon}`} />
         </div>
-        <div>
-          <p className="font-medium text-gray-700">{activity.type}: {activity.name}</p>
-          <p className="text-xs text-gray-500">{activity.department} • {activity.date}</p>
-        </div>
+        <button className="text-slate-400 hover:text-slate-600 transition-colors">
+          <MoreVertical className="w-4 h-4" />
+        </button>
       </div>
-      <div className="text-right">
-        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-${statusColors[activity.status]}-100 text-${statusColors[activity.status]}-600`}>
-          {activity.status}
-        </span>
+      
+      <h3 className="text-xxs text-slate-500 font-medium uppercase tracking-wider mb-1">{title}</h3>
+      <div className="flex items-end gap-2 mb-4">
+        <span className="text-2xl font-bold text-slate-800">{value}</span>
       </div>
-    </div>
+
+      {children}
+    </motion.div>
   );
 };
 
-const QuickActionButton = ({ text, icon, color, onClick }) => {
-  const colorClasses = {
-    green: { bg: 'bg-green-50', text: 'text-green-700', hover: 'hover:bg-green-100' },
-    blue: { bg: 'bg-blue-50', text: 'text-blue-700', hover: 'hover:bg-blue-100' },
-    indigo: { bg: 'bg-indigo-50', text: 'text-indigo-700', hover: 'hover:bg-indigo-100' },
-    yellow: { bg: 'bg-yellow-50', text: 'text-yellow-700', hover: 'hover:bg-yellow-100' },
-    purple: { bg: 'bg-purple-50', text: 'text-purple-700', hover: 'hover:bg-purple-100' }
+// Quick Action Button Component
+const QuickActionButton = ({ icon: Icon, label, count, color = 'emerald', onClick }) => {
+  const colors = {
+    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', hover: 'hover:bg-emerald-100' },
+    blue: { bg: 'bg-blue-50', text: 'text-blue-600', hover: 'hover:bg-blue-100' },
+    purple: { bg: 'bg-purple-50', text: 'text-purple-600', hover: 'hover:bg-purple-100' },
+    amber: { bg: 'bg-amber-50', text: 'text-amber-600', hover: 'hover:bg-amber-100' },
+    pink: { bg: 'bg-pink-50', text: 'text-pink-600', hover: 'hover:bg-pink-100' },
+    indigo: { bg: 'bg-indigo-50', text: 'text-indigo-600', hover: 'hover:bg-indigo-100' },
+    cyan: { bg: 'bg-cyan-50', text: 'text-cyan-600', hover: 'hover:bg-cyan-100' },
+    slate: { bg: 'bg-slate-50', text: 'text-slate-600', hover: 'hover:bg-slate-100' }
   };
+
+  const theme = colors[color] || colors.emerald;
 
   return (
     <motion.button
+      whileHover={{ y: -2, scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className={`w-full flex items-center justify-between p-3 ${colorClasses[color].bg} ${colorClasses[color].text} ${colorClasses[color].hover} rounded-lg transition-colors`}
+      className="bg-white border border-slate-200 rounded-xl p-4 text-left hover:shadow-lg transition-all group"
     >
-      <span className="text-sm font-medium">{text}</span>
-      <div className={`p-1 rounded-full ${colorClasses[color].bg} ${colorClasses[color].text}`}>
-        {icon}
+      <div className={`w-10 h-10 ${theme.bg} rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+        <Icon className={`w-5 h-5 ${theme.text}`} />
       </div>
+      <h4 className="text-xs font-semibold text-slate-800 mb-1">{label}</h4>
+      <p className="text-xxs text-slate-400">{count}</p>
     </motion.button>
   );
 };
 
-const StatusBadge = ({ status }) => {
-  const statusConfig = {
-    Present: { color: 'green', icon: <BsCheckCircle className="mr-1" /> },
-    Absent: { color: 'red', icon: <FiUser className="mr-1" /> },
-    Late: { color: 'yellow', icon: <BsClockHistory className="mr-1" /> },
-    Leave: { color: 'blue', icon: <FiCalendar className="mr-1" /> }
-  };
-
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-${statusConfig[status]?.color || 'gray'}-100 text-${statusConfig[status]?.color || 'gray'}-800`}>
-      {statusConfig[status]?.icon}
-      {status}
-    </span>
-  );
-};
-
-const EventCard = ({ event }) => {
-  const eventColors = {
-    event: 'purple',
-    payroll: 'indigo',
-    meeting: 'blue'
-  };
-
-  return (
-    <div className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-      <div className="flex items-start">
-        <div className={`bg-${eventColors[event.type]}-100 p-2 rounded-lg mr-3 text-${eventColors[event.type]}-600`}>
-          <FiCalendar />
-        </div>
-        <div>
-          <h3 className="font-medium text-gray-800">{event.title}</h3>
-          <p className="text-xs text-gray-500 mt-1">{event.date} • {event.department}</p>
+// Notification Item Component
+const NotificationItem = ({ alert, index }) => (
+  <motion.div
+    variants={itemVariants}
+    custom={index}
+    className="p-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 group"
+  >
+    <div className="flex gap-3">
+      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+        alert.severity === 'high' ? 'bg-red-100' :
+        alert.severity === 'medium' ? 'bg-amber-100' : 'bg-sky-100'
+      }`}>
+        <AlertCircle className={`w-4 h-4 ${
+          alert.severity === 'high' ? 'text-red-600' :
+          alert.severity === 'medium' ? 'text-amber-600' : 'text-sky-600'
+        }`} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs text-slate-700 line-clamp-1">{alert.message}</p>
+        <div className="flex items-center gap-2 mt-1">
+          <span className="text-xxs text-slate-400">{alert.time}</span>
+          <span className={`text-xxs px-1.5 py-0.5 rounded-full ${
+            alert.severity === 'high' ? 'bg-red-50 text-red-700' :
+            alert.severity === 'medium' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
+          }`}>
+            {alert.severity}
+          </span>
         </div>
       </div>
+      <button className="opacity-0 group-hover:opacity-100 transition">
+        <MoreVertical className="w-3.5 h-3.5 text-slate-400" />
+      </button>
     </div>
+  </motion.div>
+);
+
+// Activity Item Component
+const ActivityItem = ({ activity, index }) => (
+  <motion.div
+    variants={itemVariants}
+    custom={index}
+    className="flex items-start gap-3 group hover:bg-slate-50 p-2 rounded-lg transition"
+  >
+    <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
+      <activity.icon className="w-4 h-4 text-slate-600" />
+    </div>
+    <div className="flex-1 min-w-0">
+      <p className="text-xs text-slate-700 line-clamp-1">
+        <span className="font-semibold">{activity.user}</span> {activity.action}{' '}
+        <span className="font-medium text-emerald-600">{activity.target}</span>
+      </p>
+      <p className="text-xxs text-slate-400 mt-1">{activity.time}</p>
+    </div>
+    <button className="opacity-0 group-hover:opacity-100 transition">
+      <MoreVertical className="w-3 h-3 text-slate-400" />
+    </button>
+  </motion.div>
+);
+
+const AdminDashboard = () => {
+  const [selectedPeriod, setSelectedPeriod] = useState('week');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [documents, setDocuments] = useState([]);
+  const [unapprovedCount, setUnapprovedCount] = useState(0);
+
+  const dispatch = useDispatch();
+  const { enqueueSnackbar } = useSnackbar();
+  const currentUser = useSelector((state) => state.user.value);
+
+  useEffect(() => {
+    dispatch(showLoading());
+    API.get(UPLOAD_ENDPOINTS.approve)
+      .then((response) => {
+        setDocuments(response || []);
+        setUnapprovedCount(response.length);
+      })
+      .catch((error) => {
+        enqueueSnackbar(getAxiosError(error), { variant: "error" });
+      })
+      .finally(() => {
+        dispatch(hideLoading());
+      });
+  }, [currentUser, dispatch, enqueueSnackbar]);
+ 
+  const alerts = [
+    { id: 1, type: 'invoice', message: '5 invoices overdue', severity: 'high', time: '2h ago' },
+    { id: 2, type: 'payroll', message: 'Payroll pending approval', severity: 'medium', time: '5h ago' },
+    { id: 3, type: 'contract', message: '3 contracts expiring soon', severity: 'medium', time: '1d ago' },
+    { id: 4, type: 'document', message: '2 employees missing documents', severity: 'low', time: '2d ago' },
+    ...(unapprovedCount > 0 ? [{
+      id: 5, 
+      type: 'Approve document', 
+      message: `${unapprovedCount} employee document${unapprovedCount > 1 ? 's' : ''} pending approval`, 
+      severity: unapprovedCount > 5 ? 'high' : unapprovedCount > 2 ? 'medium' : 'low', 
+      time: 'Now'
+    }] : [])
+  ];
+
+  const metrics = {
+    employees: { 
+      total: 156, 
+      active: 142, 
+      newHires: 8,
+      change: '+5.2%',
+      trend: 'up'
+    },
+    learners: { 
+      total: 89, 
+      active: 67, 
+      completions: 23,
+      change: '+12.3%',
+      trend: 'up'
+    },
+    payroll: { 
+      cycle: 'Mar 1-15', 
+      amount: 245000, 
+      pending: 3,
+      change: '+2.1%',
+      trend: 'up'
+    },
+    finances: { 
+      revenue: 520000, 
+      expenses: 380000, 
+      profit: 140000,
+      margin: '26.9%',
+      change: '+8.4%',
+      trend: 'up'
+    },
+    invoices: { 
+      paid: 45, 
+      pending: 12, 
+      overdue: 5,
+      total: 62
+    }
+  };
+
+  const recentActivities = [
+    { id: 1, user: 'John Smith', action: 'added new employee', target: 'Sarah Johnson', time: '10 min ago', icon: UserPlus },
+    { id: 2, user: 'Emma Watson', action: 'completed payroll', target: 'March cycle', time: '25 min ago', icon: DollarSign },
+    { id: 3, user: 'Mike Chen', action: 'uploaded documents', target: '5 contracts', time: '1 hour ago', icon: Upload },
+    { id: 4, user: 'Lisa Ray', action: 'approved invoice', target: '#INV-2024-089', time: '2 hours ago', icon: CheckCircle }
+  ];
+
+  const quickStats = [
+    { label: 'Active Projects', value: '23', icon: Target, color: 'emerald', change: '+12%' },
+    { label: 'Completion Rate', value: '94%', icon: Award, color: 'blue', change: '+5%' },
+    { label: 'Budget Utilization', value: '78%', icon: Wallet, color: 'purple', change: '-2%', trend: 'down' },
+    { label: 'Team Efficiency', value: '92%', icon: Activity, color: 'amber', change: '+8%' }
+  ];
+
+  return (
+    <motion.div 
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="min-h-screen bg-slate-50 font-sans"
+    >
+      {/* Custom font sizes */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .line-clamp-1 {
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      `}</style>
+
+      <main className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
+        {/* Welcome Banner */}
+        <motion.div
+          variants={itemVariants}
+          className="bg-linear-to-r from-emerald-600 to-teal-600 rounded-xl p-4 text-white shadow-lg shadow-emerald-600/20"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold mb-1">Welcome back, John! 👋</h2>
+              <p className="text-xxs text-emerald-50/90">Here's what's happening with your business today</p>
+            </div>
+            <div className="flex gap-2">
+              <button className="px-3 py-1.5 bg-white/20 rounded-lg text-xxs font-medium hover:bg-white/30 transition backdrop-blur-sm">
+                View Reports
+              </button>
+              <button className="px-3 py-1.5 bg-white rounded-lg text-emerald-600 text-xxs font-medium hover:bg-white/90 transition">
+                Take Action
+              </button>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {quickStats.map((stat, index) => (
+            <StatCard
+              key={index}
+              icon={stat.icon}
+              label={stat.label}
+              value={stat.value}
+              change={stat.change}
+              trend={stat.trend || 'up'}
+              color={stat.color}
+            />
+          ))}
+        </div>
+
+        {/* Main Metrics Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+          {/* Employees Card */}
+          <MetricCard
+            title="Total Employees"
+            value={metrics.employees.total}
+            icon={Users}
+            color="emerald"
+          >
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-xxs mb-1">
+                  <span className="text-slate-500">Active</span>
+                  <span className="font-medium text-slate-700">{metrics.employees.active}</span>
+                </div>
+                <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-emerald-500 rounded-full"
+                    style={{ width: `${(metrics.employees.active / metrics.employees.total) * 100}%` }}
+                  />
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between text-xxs">
+                <span className="text-slate-500">New hires</span>
+                <span className="font-medium text-emerald-600 flex items-center gap-0.5">
+                  <ArrowUpRight className="w-2.5 h-2.5" />
+                  +{metrics.employees.newHires}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xxs">
+                <span className="text-slate-500">Change</span>
+                <span className="font-medium text-emerald-600">{metrics.employees.change}</span>
+              </div>
+            </div>
+
+            <button className="w-full mt-4 text-xxs text-emerald-600 font-medium flex items-center justify-center gap-1 py-2 hover:bg-emerald-50 rounded-lg transition">
+              View all employees
+              <ChevronRight className="w-2.5 h-2.5" />
+            </button>
+          </MetricCard>
+
+          {/* Learners Card */}
+          <MetricCard
+            title="Active Learners"
+            value={metrics.learners.active}
+            icon={GraduationCap}
+            color="blue"
+          >
+            <div className="space-y-3">
+              <div className="flex justify-between text-xxs">
+                <span className="text-slate-500">Total enrolled</span>
+                <span className="font-medium text-slate-700">{metrics.learners.total}</span>
+              </div>
+              <div className="flex justify-between text-xxs">
+                <span className="text-slate-500">Completions</span>
+                <span className="font-medium text-emerald-600">{metrics.learners.completions}</span>
+              </div>
+              <div className="flex justify-between text-xxs">
+                <span className="text-slate-500">Completion rate</span>
+                <span className="font-medium text-slate-700">
+                  {Math.round((metrics.learners.completions / metrics.learners.active) * 100)}%
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-1">
+              {[85, 70, 92].map((value, i) => (
+                <div key={i} className="text-center">
+                  <div className="text-xs font-semibold text-slate-800">{value}%</div>
+                  <div className="text-xxs text-slate-400">Course {i+1}</div>
+                </div>
+              ))}
+            </div>
+          </MetricCard>
+
+          {/* Financial Overview Card - Spans 2 columns */}
+          <motion.div
+            variants={itemVariants}
+            className="lg:col-span-2 bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-4 text-white"
+          >
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <p className="text-xxs text-slate-400 mb-1">Total Revenue</p>
+                <h2 className="text-xl font-bold">${(metrics.finances.revenue / 1000).toFixed(1)}K</h2>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-xxs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">
+                    +8.2% from last month
+                  </span>
+                  <span className="text-xxs text-slate-400">vs ${(metrics.finances.expenses / 1000).toFixed(1)}K expenses</span>
+                </div>
+              </div>
+              <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-emerald-400" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-4">
+              <div className="bg-white/5 rounded-lg p-3">
+                <p className="text-xxs text-slate-400 mb-1">Net Profit</p>
+                <p className="text-sm font-semibold">${(metrics.finances.profit / 1000).toFixed(1)}K</p>
+                <p className="text-xxs text-slate-400 mt-1">Margin {metrics.finances.margin}</p>
+              </div>
+              <div className="bg-white/5 rounded-lg p-3">
+                <p className="text-xxs text-slate-400 mb-1">Payroll</p>
+                <p className="text-sm font-semibold">${(metrics.payroll.amount / 1000).toFixed(1)}K</p>
+                <p className="text-xxs text-slate-400 mt-1">{metrics.payroll.cycle}</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full" />
+                <span className="text-xxs text-slate-400">Revenue</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-slate-500 rounded-full" />
+                <span className="text-xxs text-slate-400">Expenses</span>
+              </div>
+              <span className="text-xxs text-emerald-400">+12.3% vs last period</span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Charts and Activities */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {/* Revenue Chart */}
+          <motion.div
+            variants={itemVariants}
+            className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-800">Revenue Overview</h3>
+                <p className="text-xxs text-slate-400">Monthly performance</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {['week', 'month', 'year'].map(period => (
+                  <button
+                    key={period}
+                    onClick={() => setSelectedPeriod(period)}
+                    className={`px-2 py-1 text-xxs rounded-lg capitalize transition-colors ${
+                      selectedPeriod === period
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-500 hover:bg-slate-100'
+                    }`}
+                  >
+                    {period}
+                  </button>
+                ))}
+                <button className="p-1.5 hover:bg-slate-100 rounded-lg">
+                  <Filter className="w-3.5 h-3.5 text-slate-400" />
+                </button>
+              </div>
+            </div>
+
+            <div className="h-36 flex items-end gap-2">
+              {[42, 38, 45, 48, 52, 58, 55, 62, 68, 72, 78, 85].map((value, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1 group">
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${value}%` }}
+                    transition={{ duration: 0.5, delay: i * 0.02 }}
+                    className="w-full bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-t-lg relative group-hover:from-emerald-600 transition-all"
+                  >
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xxs px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
+                      ${value}K
+                    </div>
+                  </motion.div>
+                  <span className="text-xxs text-slate-400">W{i+1}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-between mt-4 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full" />
+                <span className="text-xxs text-slate-500">Revenue</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-slate-300 rounded-full" />
+                <span className="text-xxs text-slate-500">Expenses</span>
+              </div>
+              <span className="text-xxs text-slate-400">vs last period +12.3%</span>
+            </div>
+          </motion.div>
+
+          {/* Recent Activity */}
+          <motion.div
+            variants={itemVariants}
+            className="bg-white rounded-xl border border-slate-200 p-4"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-semibold text-slate-800">Recent Activity</h3>
+              <button className="text-xxs text-emerald-600 hover:text-emerald-700 font-medium">
+                View all
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {recentActivities.map((activity, index) => (
+                <ActivityItem key={activity.id} activity={activity} index={index} />
+              ))}
+            </div>
+
+            <button className="w-full mt-3 text-xxs text-slate-500 font-medium flex items-center justify-center gap-1 py-2 hover:bg-slate-50 rounded-lg transition">
+              <Clock className="w-3 h-3" />
+              Load more activities
+            </button>
+          </motion.div>
+        </div>
+
+        {/* Invoice Status & Quick Actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+          {/* Invoice Status */}
+          <motion.div
+            variants={itemVariants}
+            className="lg:col-span-1 bg-white rounded-xl border border-slate-200 p-4"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-semibold text-slate-800">Invoice Status</h3>
+              <CreditCard className="w-4 h-4 text-slate-400" />
+            </div>
+
+            <div className="relative w-24 h-24 mx-auto mb-4">
+              <svg className="w-full h-full" viewBox="0 0 100 100">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke="#e2e8f0"
+                  strokeWidth="12"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 40 * (metrics.invoices.paid / metrics.invoices.total)} ${2 * Math.PI * 40}`}
+                  strokeDashoffset={2 * Math.PI * 40 * 0.25}
+                  transform="rotate(-90 50 50)"
+                />
+                <text
+                  x="50"
+                  y="50"
+                  textAnchor="middle"
+                  dy="0.3em"
+                  className="text-xs font-bold fill-slate-800"
+                >
+                  {Math.round((metrics.invoices.paid / metrics.invoices.total) * 100)}%
+                </text>
+              </svg>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-xxs">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-emerald-500 rounded-full" />
+                  Paid ({metrics.invoices.paid})
+                </span>
+                <span className="font-medium text-slate-700">{Math.round((metrics.invoices.paid / metrics.invoices.total) * 100)}%</span>
+              </div>
+              <div className="flex justify-between text-xxs">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-amber-500 rounded-full" />
+                  Pending ({metrics.invoices.pending})
+                </span>
+                <span className="font-medium text-slate-700">{Math.round((metrics.invoices.pending / metrics.invoices.total) * 100)}%</span>
+              </div>
+              <div className="flex justify-between text-xxs">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-red-500 rounded-full" />
+                  Overdue ({metrics.invoices.overdue})
+                </span>
+                <span className="font-medium text-slate-700">{Math.round((metrics.invoices.overdue / metrics.invoices.total) * 100)}%</span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Quick Actions Grid */}
+          <motion.div
+            variants={itemVariants}
+            className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-3"
+          >
+            <QuickActionButton
+              icon={UserPlus}
+              label="Add Employee"
+              count="+3 today"
+              color="emerald"
+            />
+            <QuickActionButton
+              icon={BookOpen}
+              label="Add Learner"
+              count="8 pending"
+              color="blue"
+            />
+            <QuickActionButton
+              icon={DollarSign}
+              label="Process Payroll"
+              count="Due today"
+              color="purple"
+            />
+            <QuickActionButton
+              icon={Upload}
+              label="Upload Docs"
+              count="12 files"
+              color="amber"
+            />
+            <QuickActionButton
+              icon={FileText}
+              label="Create Invoice"
+              count="5 drafts"
+              color="pink"
+            />
+            <QuickActionButton
+              icon={DownloadCloud}
+              label="Export Data"
+              count="CSV/PDF"
+              color="indigo"
+            />
+            <QuickActionButton
+              icon={Eye}
+              label="Preview Reports"
+              count="Analytics"
+              color="cyan"
+            />
+            <QuickActionButton
+              icon={Settings}
+              label="Settings"
+              count="Configure"
+              color="slate"
+            />
+          </motion.div>
+        </div>
+      </main>
+    </motion.div>
   );
 };
 
-const SectionHeader = ({ title, actionText, onAction }) => (
-  <div className="flex justify-between items-center mb-6">
-    <h2 className="text-lg font-semibold text-gray-800">{title}</h2>
-    <button 
-      onClick={onAction}
-      className="text-indigo-600 hover:text-indigo-800 flex items-center text-sm"
-    >
-      {actionText} <FiChevronRight className="ml-1" />
-    </button>
-  </div>
-);
-
-export default HRDashboard;
+export default AdminDashboard;

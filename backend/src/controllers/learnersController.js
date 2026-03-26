@@ -13,14 +13,44 @@ const jwt = require('jsonwebtoken');
 
 require("dotenv").config();
 
-async function getLearners(req, res) {
-    try {
-        const learners = await Learner.find().populate("editor");
-        res.status(200).json(learners);
-    } catch (error) {
-        routeErrors(res, error);
-    }
-}
+const getLearners = async (req, res) => {
+  const page = req.query.page ? Number(req.query.page) - 1 : 0;
+  const keyword = req.query.keyword || "";
+  const type = req.query?.type || "";
+  const status = req.query?.status || "";
+  const dataPerPage = req.query.dataPerPage
+    ? Number(req.query.dataPerPage)
+    : 10;
+
+  try {
+    const filters = {
+      $and: [
+        { type: { $regex: type, $options: "i" } },
+        // Add any exclusions if needed here
+      ],
+      status: { $regex: status, $options: "i" },
+      $or: [
+        { firstName: { $regex: keyword, $options: "i" } },
+        { lastName: { $regex: keyword, $options: "i" } },
+        { learnerId: { $regex: keyword, $options: "i" } },  // adjust field names accordingly
+        { status: { $regex: keyword, $options: "i" } },
+        { email: { $regex: keyword, $options: "i" } },
+      ],
+    };
+
+    const numLearners = await Learner.countDocuments(filters);
+
+    const learners = await Learner.find(filters)
+      .populate("editor")
+      .skip(page * dataPerPage)
+      .limit(dataPerPage)
+      .sort({ createdAt: -1 });
+
+    res.send({ learners, numLearners });
+  } catch (error) {
+    routeErrors(res, error, "Unable to get learners!");
+  }
+};
 
 async function uploadLearners(req, res) {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
@@ -242,6 +272,117 @@ async function exportLearners(req, res){
   }
 };
 
+const updateLearnerPayrollData = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const learner = await Learner.findById(id);
+    
+    if (!learner) {
+      return res.status(404).json({ message: 'Learner not found' });
+    }
+ 
+    const {
+      stipendAmount,
+      stipendType,
+      paymentMethod,
+      housingAllowance,
+      transportAllowance,
+      mealAllowance,
+      otherAllowance,
+      taxDeduction,
+      uifDeduction,
+      sdlDeduction,
+      pensionDeduction,
+      otherDeduction,
+      bankName,
+      accountNumber,
+      branchCode,
+      accountType,
+      taxNumber,
+      taxStatus,
+      uifExempt,
+      sdlExempt,
+      payrollFrequency,
+      startDate
+    } = req.body;
+    
+    // Update stipend details
+    if (stipendAmount !== undefined) {
+      learner.employmentDetails.stipendAmount = stipendAmount;
+    }
+    
+    if (startDate) {
+      learner.employmentDetails.startDate = startDate;
+    }
+    
+    if (stipendType) {
+      learner.stipendType = stipendType;
+    }
+    
+    if (paymentMethod) {
+      learner.paymentMethod = paymentMethod;
+    }
+    
+    if (payrollFrequency) {
+      learner.payrollFrequency = payrollFrequency;
+    }
+
+    // Update bank details
+    if (bankName || accountNumber || branchCode || accountType) {
+      learner.employmentDetails.bankDetails = {
+        bankName: bankName || learner.employmentDetails?.bankDetails?.bankName,
+        accountNumber: accountNumber || learner.employmentDetails?.bankDetails?.accountNumber,
+        branchCode: branchCode || learner.employmentDetails?.bankDetails?.branchCode,
+        accountType: accountType || learner.employmentDetails?.bankDetails?.accountType
+      };
+    }
+
+    // Update tax details
+    if (taxNumber || taxStatus || uifExempt !== undefined || sdlExempt !== undefined) {
+      learner.taxDetails = learner.taxDetails || {};
+      if (taxNumber) learner.taxDetails.taxNumber = taxNumber;
+      if (taxStatus) learner.taxDetails.taxStatus = taxStatus;
+      if (uifExempt !== undefined) learner.taxDetails.uifExempt = Boolean(uifExempt);
+      if (sdlExempt !== undefined) learner.taxDetails.sdlExempt = Boolean(sdlExempt);
+    }
+
+    // Update allowances and deductions (store as additional data)
+    if (housingAllowance !== undefined || transportAllowance !== undefined || 
+        mealAllowance !== undefined || otherAllowance !== undefined) {
+      learner.allowances = {
+        housing: Number(housingAllowance || 0),
+        transport: Number(transportAllowance || 0),
+        meal: Number(mealAllowance || 0),
+        other: Number(otherAllowance || 0)
+      };
+    }
+
+    if (taxDeduction !== undefined || uifDeduction !== undefined || 
+        sdlDeduction !== undefined || pensionDeduction !== undefined || 
+        otherDeduction !== undefined) {
+      learner.deductions = {
+        tax: Number(taxDeduction || 0),
+        uif: Number(uifDeduction || 0),
+        sdl: Number(sdlDeduction || 0),
+        pension: Number(pensionDeduction || 0),
+        other: Number(otherDeduction || 0)
+      };
+    }
+
+    await learner.save();
+
+    const { password, ...learnerResponse } = learner.toObject();
+    res.json({
+      message: 'Learner payroll data updated successfully',
+      learner: learnerResponse
+    });
+
+  } catch (error) {
+    console.error('Error updating learner payroll data:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
     getLearners,
     addLearner,
@@ -250,6 +391,7 @@ module.exports = {
     completeLearnerUpdate,
     getLearner,
     updateLearner,
+    updateLearnerPayrollData,
     deleteLearner,
     uploadLearners,
     exportLearners

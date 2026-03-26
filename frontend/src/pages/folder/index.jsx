@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useSnackbar } from "notistack";
 import { confirmAlert } from "react-confirm-alert";
+import { motion, AnimatePresence } from "framer-motion";
 import "react-confirm-alert/src/react-confirm-alert.css";
 
 // Icons
@@ -10,9 +11,12 @@ import {
   IoNewspaperOutline,
   IoFolderOpenOutline,
   IoChevronBackSharp,
-  IoAdd 
+  IoAdd,
+  IoFolder 
 } from "react-icons/io5";
-import { FiFolderPlus } from "react-icons/fi";
+import { FiFolderPlus, FiTrash2, FiMoreVertical, FiHome } from "react-icons/fi";
+import { BsThreeDotsVertical } from "react-icons/bs";
+import { MdKeyboardArrowRight } from "react-icons/md";
 
 // Components
 import DocumentTable from '../../components/tables/DocumentTable';
@@ -27,6 +31,177 @@ import {
   getAxiosError,
 } from "../../helpers/constants";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
+
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      ease: [0.25, 0.46, 0.45, 0.94]
+    }
+  }
+};
+
+// Stat Card Component
+const StatCard = ({ icon: Icon, label, value, color = 'blue' }) => {
+  const colors = {
+    blue: 'from-blue-50 to-blue-100 text-blue-600 border-blue-200',
+    green: 'from-green-50 to-green-100 text-green-600 border-green-200',
+    purple: 'from-purple-50 to-purple-100 text-purple-600 border-purple-200',
+    amber: 'from-amber-50 to-amber-100 text-amber-600 border-amber-200',
+  };
+
+  return (
+    <motion.div 
+      whileHover={{ y: -1 }}
+      className={`bg-gradient-to-br ${colors[color]} p-3 rounded-xl border shadow-sm`}
+    >
+      <div className="flex items-center gap-2">
+        <div className="p-1.5 bg-white/60 rounded-lg">
+          <Icon className="w-3.5 h-3.5" />
+        </div>
+        <div>
+          <p className="text-xxs font-medium text-gray-500 uppercase tracking-wider">{label}</p>
+          <p className="text-sm font-bold text-gray-800">{value}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+// Subfolder Card Component
+const SubfolderCard = ({ data, onDelete, onClick }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+
+  return (
+    <motion.div
+      variants={itemVariants}
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      className="min-w-[220px] relative group cursor-pointer"
+      onClick={onClick}
+    >
+      <div 
+        className={`
+          relative p-3 rounded-xl transition-all duration-300 overflow-hidden h-36
+          ${isHovered ? 'scale-[0.98] shadow-xl' : 'shadow-md'}
+        `} 
+        style={{ backgroundColor: data.color }}
+      >
+        {/* Background Pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-white"></div>
+          <div className="absolute -left-4 -bottom-4 w-12 h-12 rounded-full bg-white"></div>
+        </div>
+
+        {/* Menu Button */}
+        <div className="absolute top-2 right-2 z-20">
+          <div className="relative">
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowMenu(!showMenu);
+              }}
+              className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-md hover:bg-white transition-colors"
+            >
+              <BsThreeDotsVertical className="w-3.5 h-3.5 text-gray-600" />
+            </motion.button>
+
+            <AnimatePresence>
+              {showMenu && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                  className="absolute right-0 mt-1 w-32 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-30"
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(data._id);
+                      setShowMenu(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xxs text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
+                  >
+                    <FiTrash2 className="w-3 h-3" />
+                    Delete
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Header */}
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg">
+                <IoFolderOpenOutline className="w-4 h-4 text-green-600" />
+              </div>
+              <span className="text-xxs font-medium text-white/90 bg-black/20 px-2 py-0.5 rounded-full">
+                {data?.documentsCount || 0} {data?.documentsCount === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-white capitalize leading-tight line-clamp-1">
+              {data.title}
+            </h3>
+            <p className="text-xxs text-white/80 line-clamp-2">
+              {data.description || 'No description'}
+            </p>
+          </div>
+        </div>
+
+        {/* Decorative Elements */}
+        <div className="absolute bottom-0 right-0 w-16 h-16 bg-white/10 transform rotate-45 translate-y-1/2 translate-x-1/2 rounded-3xl"></div>
+        <div className="absolute top-1/2 left-1/2 w-20 h-20 bg-white/5 rounded-full transform -translate-x-1/2 -translate-y-1/2"></div>
+      </div>
+
+      {/* Hover Effect Border */}
+      <AnimatePresence>
+        {isHovered && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 border-2 border-white/50 rounded-xl pointer-events-none"
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+// Breadcrumb Component
+const Breadcrumb = ({ folder }) => (
+  <div className="flex items-center gap-1 text-xxs text-gray-500 mb-2">
+    <FiHome className="w-3 h-3" />
+    <span>Home</span>
+    <MdKeyboardArrowRight className="w-3 h-3" />
+    <span className="text-gray-700 font-medium truncate max-w-[200px]">{folder?.title || 'Folder'}</span>
+  </div>
+);
 
 function FolderPage() {
   const [openModal, setOpenModal] = useState(false);
@@ -51,7 +226,7 @@ function FolderPage() {
       dispatch(showLoading());
       API.get(`${FOLDER_ENDPOINTS.sub}?folderId=${id}`)
         .then((response) => {
-          setFolderDatas(response.data);
+          setFolderDatas(response);
         })
         .finally(() => dispatch(hideLoading()));
     }
@@ -62,7 +237,7 @@ function FolderPage() {
       dispatch(showLoading());
       API.get(`${UPLOAD_ENDPOINTS.folder_files}?folder=${data?._id}`)
         .then((response) => {
-          setFolderTableData(response.data);
+          setFolderTableData(response);
         })
         .catch((error) => {
           enqueueSnackbar(getAxiosError(error), { variant: "error" });
@@ -75,12 +250,11 @@ function FolderPage() {
 
   const deleteFile = (id) => {
     confirmAlert({
-      title: "Confirm Deletion",
+      title: "Delete File",
       message: "Are you sure you want to delete this file?",
       buttons: [
         {
           label: "Delete",
-          className: "bg-red-500 hover:bg-red-600",
           onClick: () => {
             dispatch(showLoading());
             API.delete(`${UPLOAD_ENDPOINTS.delete}${id}`)
@@ -98,18 +272,15 @@ function FolderPage() {
         },
         {
           label: "Cancel",
-          className: "bg-gray-500 hover:bg-gray-600"
         }
       ],
-      closeOnEscape: true,
-      closeOnClickOutside: true,
     });
   };
 
   const handleUpdateFileStatus = (file) => {
     const newStatus = file.status === "OPEN" ? "CLOSED" : "OPEN";
     dispatch(showLoading());
-    API.patch(`${UPLOAD_ENDPOINTS.update}${file}`, { status: newStatus })
+    API.patch(`${UPLOAD_ENDPOINTS.update}${file._id}`, { status: newStatus })
       .then(() => {
         fetchFolderFiles();
         enqueueSnackbar(`File status updated to ${newStatus}!`, { variant: "success" });
@@ -125,12 +296,12 @@ function FolderPage() {
   useEffect(() => {
     fetchFolderFiles();
     fetchSubFolders();
-  }, [data]);
+  }, [data, id]);
 
   const deleteFolder = (id) => {
     confirmAlert({
-      title: "DELETE SUB FOLDER",
-      message: "Are you sure you want to do this?",
+      title: "Delete Subfolder",
+      message: "Are you sure you want to delete this subfolder?",
       buttons: [
         {
           label: "Confirm",
@@ -138,7 +309,7 @@ function FolderPage() {
             dispatch(showLoading());
             API.delete(`${FOLDER_ENDPOINTS.delete}${id}`)
               .then(() => {
-                enqueueSnackbar("Successfully deleted!", {
+                enqueueSnackbar("Subfolder deleted successfully!", {
                   variant: "success",
                 });
                 fetchSubFolders();
@@ -153,126 +324,168 @@ function FolderPage() {
         },
         {
           label: "Cancel",
-          onClick: () => {},
         },
       ],
-      closeOnEscape: true,
-      closeOnClickOutside: true,
-      overlayClassName: "react-confirm-alert-overlay",
-      customUI: ({ onClose, title, message, buttons }) => {
-        return (
-          <div className="custom-ui">
-            <h1>{title}</h1>
-            <p>{message}</p>
-            <div className="button-group">
-              {buttons.map((button, i) => (
-                <button
-                  key={i}
-                  className={i === 0 ? "confirm-button" : "cancel-button"}
-                  onClick={() => {
-                    button.onClick();
-                    onClose();
-                  }}
-                >
-                  {button.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      },
     });
   };
 
+  // Calculate stats
+  const totalFiles = folderTableData.length;
+  const totalSubfolders = folderDatas.length;
+
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <motion.div 
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      className="min-h-screen bg-gray-50/80 p-4 font-sans"
+    >
+      {/* Custom font sizes */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .line-clamp-1 {
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .line-clamp-2 {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      `}</style>
+
       {/* Header Section */}
-      <div className="bg-white rounded-xl p-4 shadow-xs border border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-center space-x-4">
-              {/* Title and Description */}
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900 capitalize">
-                  {data?.title || 'Folder'}
-                </h1>
-                <p className="text-sm text-gray-500 mt-1 capitalize">
-                  {data?.description || 'Secure document storage for your team'}
-                </p>
-              </div>
-            </div>
-            
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={toggleSubFolderModal}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-              >
-                <FiFolderPlus size={16} className="text-green-600"/>
-                <span className="text-xs text-green-500">New Subfolder</span>
-              </button>
-              
-              <button
-                onClick={toggleModal}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
-              >
-                <IoAdd size={16} />
-                <span className="text-xs">Add Documents</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <motion.div variants={itemVariants} className="mb-4">
+        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 p-4 shadow-lg">
+          <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
+          
+          <div className="relative">
+            {/* Breadcrumb */}
+            <Breadcrumb folder={data} />
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className='scrollable-wrapper flex gap-4 w-full mb-8'>
-          <div className="scrollable-content flex gap-4 overflow-x-auto scroll-smooth w-full">
-            {folderDatas?.map((data, i) => (
-              <div className="min-w-[25%] cursor-pointer relative group" onClick={() => navigate(`/folder/${data._id}`, { state: { data } })} key={i}>
-                <div className={`p-3 transition-all transform hover:scale-95 hover:shadow-2xl relative overflow-hidden rounded-xl w-full h-40`} style={{ backgroundColor: data.color }}>
-                  <button 
-                      className="absolute top-2 right-2 p-1 bg-white bg-opacity-70 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
-                      onClick={(e) => {
-                        e.stopPropagation(); 
-                        deleteFolder(data._id);
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                  </button>
-
-                  <div className="flex justify-between items-center my-2">
-                    <div className="flex justify-center items-center p-2 bg-white rounded-4xl">
-                      <IoFolderOpenOutline className="text-green-500" />
-                    </div>
-                    <div className="flex justify-center items-center p-1 bg-gray-300 rounded-lg">
-                      <p className="text-[10px] text-black font-medium">{data?.documentsCount} Document{data?.documentsCount !== 1 ? 's' : ''}</p>
-                    </div>
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.05, x: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate(-1)}
+                  className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg backdrop-blur-sm transition-colors"
+                >
+                  <IoChevronBackSharp className="w-4 h-4 text-white" />
+                </motion.button>
+                
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <IoFolderOpenOutline className="w-5 h-5 text-white" />
                   </div>
-                  <div className="flex justify-start items-start my-4 text-xs capitalize">{data.title}</div>
-                  <div className="flex justify-start items-start my-2 text-xs">
-                    <p className='text-[10px] capitalize'>{data.description} </p>
+                  <div>
+                    <h1 className="text-sm font-bold text-white capitalize flex items-center gap-2">
+                      {data?.title || 'Folder'}
+                      <span className="px-1.5 py-0.5 bg-white/20 rounded-full text-xxs">
+                        {totalFiles} files
+                      </span>
+                    </h1>
+                    <p className="text-xxs text-green-100 capitalize max-w-md">
+                      {data?.description || 'Secure document storage for your team'}
+                    </p>
                   </div>
-                  <div className="absolute bottom-0 right-0 w-12 h-12 bg-green-500 bg-opacity-10 transform rotate-45 translate-y-1/2 translate-x-1/2"></div>
                 </div>
               </div>
-            ))}
+              
+              {/* Action Buttons */}
+              <div className="flex gap-2 w-full md:w-auto">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={toggleSubFolderModal}
+                  className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-white/10 backdrop-blur-sm text-white rounded-lg hover:bg-white/20 transition-colors text-xxs font-medium border border-white/20"
+                >
+                  <FiFolderPlus className="w-3.5 h-3.5" />
+                  New Subfolder
+                </motion.button>
+                
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={toggleModal}
+                  className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-white text-green-600 rounded-lg hover:bg-green-50 transition-colors text-xxs font-medium shadow-sm"
+                >
+                  <IoAdd className="w-3.5 h-3.5" />
+                  Add Documents
+                </motion.button>
+              </div>
+            </div>
           </div>
-        </div> 
+        </div>
+      </motion.div>
 
-        {/* Files Table */}
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-gray-200">
-            <h2 className="text-lg font-medium text-gray-800">Files</h2>
+      {/* Stats Cards */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <StatCard icon={IoFolderOpenOutline} label="Total Files" value={totalFiles} color="blue" />
+        <StatCard icon={IoFolder} label="Subfolders" value={totalSubfolders} color="green" />
+        <StatCard icon={IoNewspaperOutline} label="File Types" value="5" color="purple" />
+        <StatCard icon={IoFolder} label="Storage Used" value="2.4 GB" color="amber" />
+      </motion.div>
+
+      {/* Subfolders Section */}
+      {folderDatas.length > 0 && (
+        <motion.div variants={itemVariants} className="mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-green-100 rounded-lg">
+                <IoFolderOpenOutline className="w-4 h-4 text-green-600" />
+              </div>
+              <h2 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">Subfolders</h2>
+            </div>
+            <span className="text-xxs px-2 py-1 bg-gray-100 rounded-full text-gray-600 font-medium">
+              {folderDatas.length} {folderDatas.length === 1 ? 'folder' : 'folders'}
+            </span>
           </div>
+
+          <div className="relative w-full overflow-x-auto pb-2">
+            <div className="flex gap-4">
+              {folderDatas.map((subfolder, index) => (
+                <SubfolderCard
+                  key={subfolder._id}
+                  data={subfolder}
+                  onDelete={deleteFolder}
+                  onClick={() => navigate(`/folder/${subfolder._id}`, { state: { data: subfolder } })}
+                />
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Files Section */}
+      <motion.div variants={itemVariants}>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 bg-green-100 rounded-lg">
+              <IoNewspaperOutline className="w-4 h-4 text-green-600" />
+            </div>
+            <h2 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">Files</h2>
+          </div>
+          <span className="text-xxs px-2 py-1 bg-gray-100 rounded-full text-gray-600 font-medium">
+            {totalFiles} {totalFiles === 1 ? 'file' : 'files'}
+          </span>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <DocumentTable
             documents={folderTableData}
-            fetchFiles={fetchFolderFiles}   
+            fetchFiles={fetchFolderFiles}
+            onStatusChange={handleUpdateFileStatus}
+            onDelete={deleteFile}
           />
         </div>
-      </div>
+      </motion.div>
 
       {/* Modals */}
       <AddDocumentToFolder
@@ -290,9 +503,8 @@ function FolderPage() {
         folder={id}
         navigate={navigate}
       />
-    </div>
+    </motion.div>
   );
 }
 
 export default FolderPage;
-

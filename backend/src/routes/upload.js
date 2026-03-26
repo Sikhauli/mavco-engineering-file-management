@@ -7,7 +7,9 @@ const {
     updateFileController,
     uploadToFolderController,
     getFolderFilesController,
-    getPresignedUrl
+    getPresignedUrl,
+    getPostUnapprovedController,
+    getRejectedPostController
   } = require("../controllers/uploadController");
   
   const { upload } = require('../services/fileUploadService');
@@ -22,6 +24,18 @@ const {
     '/get-presigned-url',
     userAuthentication,
     getPresignedUrl
+  );
+
+  router.get(
+    '/get-owner-unapproved-files',
+    userAuthentication,
+    getPostUnapprovedController
+  );
+
+  router.get(
+    '/get-owner-rejected-files',
+    userAuthentication,
+    getRejectedPostController
   );
 
   router.post(
@@ -77,7 +91,7 @@ const {
 
   router.delete(
     '/:id',
-    adminAuthentication,
+    userAuthentication,
     deletePostController
     );
   

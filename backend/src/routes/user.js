@@ -2,22 +2,19 @@ const {
     addUser,
     getUser,
     updateUser,
+    updateUserPayrollData,
     deleteUser,
     getUsers,
     authenticateUser,
     InviteUser,
   } = require("../controllers/userController");
-  
-  const { FILE_STORAGE_PATH } = require("../utils/constants");
-  
+    
   const router = require("express").Router();
   
   const {
     adminAuthentication,
     userAuthentication,
   } = require("../Middleware/authVerification");
-
-  const uploadFiles = require("../Middleware/uploads");
   
   router.get(
     "/",
@@ -25,8 +22,10 @@ const {
     getUsers
   );
     
-  
-  router.get("/authenticate", authenticateUser);
+  router.get(
+    "/authenticate",
+    authenticateUser
+  );
   
   router.post(
     "/onbording",
@@ -47,15 +46,21 @@ const {
   
   router.patch(
     "/:id",
-    adminAuthentication,
-    uploadFiles(FILE_STORAGE_PATH.avatar).single("file"),
+    userAuthentication,
     updateUser
+  );
+
+  router.patch(
+    "/:id/payroll-data",
+    userAuthentication,
+    updateUserPayrollData
   );
   
   router.delete(
     "/:id", 
     adminAuthentication, 
-    deleteUser);
+    deleteUser
+  );
   
   module.exports = router;
   

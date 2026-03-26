@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import url('https://fonts.googleapis.com/css?family=Roboto');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -82,8 +83,74 @@ button:focus-visible {
   display: none;  /* Chrome, Safari and Opera */
 }
 
-/*  */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.react-confirm-alert-overlay {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease;
+}
+
+.react-confirm-alert {
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 
+disabling the use of smaller devices. 
+we believe it is more efficient to use dashboard apps on devices with bigger screens 
+*/
+@media (max-width: 639px) {
+  body {
+    position: relative;
+  }
+
+  body::after {
+    content: "We discourage using our dashboard webapps in smaller devices. We believe it is more efficient to use dashboard apps on devices with bigger screens. The minimum width size of your device should be at least 640px.";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    text-align: center;
+    padding: 30px;
+    z-index: 1000;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: white;
+  }
+}
+
+/*  */
 
 .react-confirm-alert-overlay {
   background: rgba(0, 0, 0, 0.5) !important;
@@ -144,11 +211,6 @@ button:focus-visible {
 .cancel-button:hover {
   background-color: #5a6268;
 }
-
-
-/*  
-Calender UI
-*/
 
 /* Tailwind or global CSS */
 .rbc-calendar {

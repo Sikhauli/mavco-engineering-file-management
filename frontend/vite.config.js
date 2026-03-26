@@ -1,9 +1,16 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import path from 'path'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+      '@emotion/react': path.resolve(__dirname, 'node_modules', '@emotion/react'),
+      '@emotion/styled': path.resolve(__dirname, 'node_modules', '@emotion/styled'),
+    },
+  },
   optimizeDeps: {
     include: ['react-confirm-alert'],
   },
@@ -11,5 +18,8 @@ export default defineConfig({
     commonjsOptions: {
       transformMixedEsModules: true,
     },
+  },
+  server: {
+    allowedHosts: ['sb-7eejdru8wlj3.vercel.run'], // ✅ Add this line
   },
 })

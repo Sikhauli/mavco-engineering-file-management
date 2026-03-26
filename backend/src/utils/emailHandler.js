@@ -1,25 +1,43 @@
 const nodemailer = require("nodemailer");
+const sgMail = require('@sendgrid/mail');
+
 require("dotenv").config();
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: parseInt(process.env.EMAIL_PORT),
-  // secure: Boolean(process.env.EMAIL_SECURE),
-  // service: process.env.EMAIL_SERVICE,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+// Initialize SendGrid with your API key
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
 async function sendEmail(email, subject, html, attachments = []) {
-  await transporter.sendMail({
-    from: `"${process.env.COMPANY_NAME}" <${process.env.EMAIL_USER}>`,
-    to: email,
-    subject,
-    html,
-    attachments
-  });
+  try {
+    // Format attachments for SendGrid if any
+    const formattedAttachments = attachments.map(att => ({
+      content: att.content,
+      filename: att.filename,
+      type: att.contentType,
+      disposition: 'attachment'
+    }));
+
+    const msg = {
+      to: email,
+      from: {
+        email: process.env.SENDGRID_FROM_EMAIL,
+        name: process.env.COMPANY_NAME
+      },
+      subject: subject,
+      html: html,
+      attachments: formattedAttachments.length > 0 ? formattedAttachments : undefined
+    };
+
+    const response = await sgMail.send(msg);
+    console.log(`Email sent successfully to ${email}`);
+    return response;
+  } catch (error) {
+    console.error(`Error sending email to ${email}:`, error);
+    if (error.response) {
+      console.error('SendGrid error details:', error.response.body);
+    }
+    throw error;
+  }
 }
 
 module.exports = sendEmail;
+

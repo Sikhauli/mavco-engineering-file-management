@@ -1,67 +1,418 @@
-import { useState, useEffect } from 'react';
-import { FiFileText, FiEye, FiDownload, FiSearch, FiChevronLeft, FiChevronRight, FiCalendar, FiUser } from 'react-icons/fi';
+import { useState, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  FiFileText, 
+  FiEye, 
+  FiDownload, 
+  FiSearch, 
+  FiChevronLeft, 
+  FiChevronRight, 
+  FiCalendar, 
+  FiUser,
+  FiArrowUp,
+  FiArrowDown,
+  FiType,
+  FiClock,
+  FiCheckCircle,
+  FiXCircle,
+  FiAlertCircle
+} from 'react-icons/fi';
+import { 
+  BsFileEarmarkPdf, 
+  BsFileEarmarkWord, 
+  BsFileEarmarkExcel, 
+  BsFileEarmarkImage,
+  BsFileEarmarkZip
+} from 'react-icons/bs';
+import { FaCheckCircle, FaTimesCircle, FaClock } from 'react-icons/fa';
+import { useSnackbar } from 'notistack';
+import { useDispatch } from 'react-redux';
+import { API, UPLOAD_ENDPOINTS, getAxiosError } from '../helpers/constants';
+import { hideLoading, showLoading } from '../redux/slices/loadingSlice';
 
-const PayslipViewer = ({ documents, profileData }) => {
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
-  const itemsPerPage = 10;
-
-  // Extract employee name from filename
-  const getEmployeeName = (filename) => {
-    const match = filename.match(/^([^_]+)_([^_]+)_/);
-    if (match && match[2]) {
-      return `${match[1]} ${match[2]}`.replace(/_/g, ' ');
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.03
     }
-    return 'Employee';
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 5 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.2
+    }
+  }
+};
+
+// Get file icon based on file type
+const getFileIcon = (filename) => {
+  const extension = filename?.split('.').pop()?.toLowerCase() || '';
+  
+  switch(extension) {
+    case 'pdf':
+      return <BsFileEarmarkPdf className="w-4 h-4 text-red-500" />;
+    case 'doc':
+    case 'docx':
+      return <BsFileEarmarkWord className="w-4 h-4 text-blue-500" />;
+    case 'xls':
+    case 'xlsx':
+      return <BsFileEarmarkExcel className="w-4 h-4 text-green-600" />;
+    case 'jpg':
+    case 'jpeg':
+    case 'png':
+    case 'gif':
+    case 'bmp':
+    case 'svg':
+      return <BsFileEarmarkImage className="w-4 h-4 text-purple-500" />;
+    case 'zip':
+    case 'rar':
+    case '7z':
+    case 'tar':
+    case 'gz':
+      return <BsFileEarmarkZip className="w-4 h-4 text-yellow-600" />;
+    case 'txt':
+    case 'csv':
+    case 'json':
+    case 'xml':
+      return <FiFileText className="w-4 h-4 text-gray-500" />;
+    default:
+      return <FiFileText className="w-4 h-4 text-gray-400" />;
+  }
+};
+
+// Format file size
+const formatFileSize = (size) => {
+  if (!size) return '0 MB';
+  if (typeof size === 'string') return size;
+  if (typeof size === 'number') {
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return '0 MB';
+};
+
+// Format date
+const formatDate = (dateString) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const statusConfig = {
+    approved: {
+      bg: 'bg-green-100',
+      text: 'text-green-700',
+      icon: FaCheckCircle,
+      label: 'Approved'
+    },
+    pending: {
+      bg: 'bg-amber-100',
+      text: 'text-amber-700',
+      icon: FaClock,
+      label: 'Pending'
+    },
+    rejected: {
+      bg: 'bg-red-100',
+      text: 'text-red-700',
+      icon: FaTimesCircle,
+      label: 'Rejected'
+    }
   };
 
-  // Process documents with additional metadata
-  const processedDocuments = documents.map(doc => ({
-    ...doc,
-    employeeName: getEmployeeName(doc.filename),
-    formattedDate: new Date(doc.date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    }),
-    shortDate: new Date(doc.date).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
-  }));
+  const config = statusConfig[status] || statusConfig.pending;
+  const Icon = config.icon;
+
+  return (
+    <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xxs font-medium ${config.bg} ${config.text}`}>
+      <Icon className="w-2.5 h-2.5" />
+      {config.label}
+    </span>
+  );
+};
+
+// Sort Button Component
+const SortButton = ({ label, active, direction, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`flex items-center gap-1 px-2 py-1 rounded text-xxs font-medium transition-colors ${
+      active 
+        ? 'bg-green-50 text-green-700' 
+        : 'text-gray-500 hover:bg-gray-100'
+    }`}
+  >
+    {label}
+    {active && (
+      <span>
+        {direction === 'asc' ? <FiArrowUp className="w-2.5 h-2.5" /> : <FiArrowDown className="w-2.5 h-2.5" />}
+      </span>
+    )}
+  </button>
+);
+
+// Document Row Component
+const DocumentRow = ({ document, handleDownload, onApprove, onReject, index }) => {
+
+  const [isHovered, setIsHovered] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const status = ['approved', 'rejected', 'pending'].includes(document.isApproved)
+  ? document.isApproved
+  : 'pending';
+  
+  const handleApprove = async () => {
+    setIsProcessing(true);
+    await onApprove(document._id);
+    setIsProcessing(false);
+  };
+
+  const handleReject = async () => {
+    setIsProcessing(true);
+    await onReject(document._id);
+    setIsProcessing(false);
+  };
+  
+  return (
+    <motion.div
+      variants={itemVariants}
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      className={`flex items-center justify-between p-2 hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors group ${
+        status === 'approved' ? 'bg-green-50/30' : 
+        status === 'rejected' ? 'bg-red-50/30' : ''
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        {/* Icon with hover effect */}
+        <div className={`shrink-0 transition-transform duration-200 ${isHovered ? 'scale-110' : ''}`}>
+          {getFileIcon(document.originalFileName)}
+        </div>
+
+        {/* Document Info */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-gray-800 truncate group-hover:text-green-600 transition-colors">
+              {document.name || document.originalFileName || 'Untitled'}
+            </span>
+            <span className="text-xxs text-gray-400">•</span>
+            <span className="text-xxs text-gray-500 whitespace-nowrap flex items-center gap-1">
+              <FiCalendar className="w-2.5 h-2.5" />
+              {formatDate(document.createdAt)}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 text-xxs text-gray-400">
+            <span className="flex items-center gap-1">
+              <FiType className="w-2.5 h-2.5" />
+              {document.type || 'Document'}
+            </span>
+            <span className="flex items-center gap-1">
+              <FiClock className="w-2.5 h-2.5" />
+              {formatFileSize(document.size)}
+            </span>
+            {document.editor && (
+              <>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <FiUser className="w-2.5 h-2.5" />
+                  {document.editor.firstName} {document.editor.lastName}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Status & Actions */}
+      <div className="flex items-center gap-2 ml-2 shrink-0">
+        {/* Status Badge */}
+        <StatusBadge status={status} />
+
+        {/* View Button */}
+        <button
+          onClick={() => window.open(document.viewUrl || document.imageUrl, '_blank')}
+          className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+          title="View"
+        >
+          <FiEye className="w-3.5 h-3.5" />
+        </button>
+
+        {/* Download Button */}
+        <button
+          onClick={() => handleDownload(document.downloadUrl || document.imageUrl, document.originalFileName)}
+          className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+          title="Download"
+        >
+          <FiDownload className="w-3.5 h-3.5" />
+        </button>
+
+        {/* Approve/Reject Buttons (only for pending documents) */}
+        {status === 'pending' && (
+          <>
+            <button
+              onClick={handleApprove}
+              disabled={isProcessing}
+              className="p-1.5 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Approve"
+            >
+              <FaCheckCircle className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleReject}
+              disabled={isProcessing}
+              className="p-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Reject"
+            >
+              <FaTimesCircle className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
+      </div>
+    </motion.div>
+  );
+};
+
+// Empty State
+const EmptyState = ({ searchTerm, typeFilter }) => (
+  <motion.div 
+    initial={{ opacity: 0, scale: 0.95 }}
+    animate={{ opacity: 1, scale: 1 }}
+    className="flex flex-col items-center justify-center py-12 px-4"
+  >
+    <div className="relative">
+      <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center">
+        <FiFileText className="w-6 h-6 text-gray-400" />
+      </div>
+      <div className="absolute -top-2 -right-2 w-5 h-5 bg-gray-200 rounded-full flex items-center justify-center">
+        <FiSearch className="w-3 h-3 text-gray-500" />
+      </div>
+    </div>
+    <p className="text-xs font-medium text-gray-700 mt-3">
+      {searchTerm || typeFilter !== 'all' ? 'No matching documents' : 'No documents available'}
+    </p>
+    <p className="text-xxs text-gray-400 mt-1 text-center">
+      {searchTerm 
+        ? `No results found for "${searchTerm}"`
+        : typeFilter !== 'all'
+        ? `No ${typeFilter} documents found`
+        : 'Upload documents to get started'}
+    </p>
+  </motion.div>
+);
+
+const DocumentList = ({ documents = [], onDocumentUpdate }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortConfig, setSortConfig] = useState({ key: 'createdAt', direction: 'desc' });
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const itemsPerPage = 10;
+
+  const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
+
+  // Process documents
+  const processedDocuments = useMemo(() => {
+    return documents.map(doc => ({
+      ...doc,
+      sortDate: new Date(doc.createdAt || doc.updatedAt).getTime(),
+      fileType: doc.type || 'Document',
+      displayName: doc.name || doc.originalFileName || 'Untitled',
+      fileSize: doc.size || '0 MB',
+      status: doc.approved ? 'approved' : doc.rejected ? 'rejected' : 'pending'
+    }));
+  }, [documents]);
+
+  // Get unique document types for filter
+  const documentTypes = useMemo(() => {
+    const types = new Set(processedDocuments.map(doc => doc.fileType));
+    return ['all', ...Array.from(types)];
+  }, [processedDocuments]);
 
   // Sort documents
-  const sortedDocuments = [...processedDocuments].sort((a, b) => {
-    if (a[sortConfig.key] < b[sortConfig.key]) {
-      return sortConfig.direction === 'asc' ? -1 : 1;
-    }
-    if (a[sortConfig.key] > b[sortConfig.key]) {
-      return sortConfig.direction === 'asc' ? 1 : -1;
-    }
-    return 0;
-  });
+  const sortedDocuments = useMemo(() => {
+    const sorted = [...processedDocuments];
+    const { key, direction } = sortConfig;
+    
+    sorted.sort((a, b) => {
+      let aVal, bVal;
+      
+      if (key === 'name') {
+        aVal = a.displayName.toLowerCase();
+        bVal = b.displayName.toLowerCase();
+      } else if (key === 'type') {
+        aVal = a.fileType;
+        bVal = b.fileType;
+      } else if (key === 'status') {
+        aVal = a.status;
+        bVal = b.status;
+      } else if (key === 'size') {
+        aVal = parseFloat(a.fileSize) || 0;
+        bVal = parseFloat(b.fileSize) || 0;
+      } else {
+        aVal = a.sortDate;
+        bVal = b.sortDate;
+      }
+      
+      if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+      if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+    
+    return sorted;
+  }, [processedDocuments, sortConfig]);
 
-  // Filter documents based on search term
-  const filteredDocuments = sortedDocuments.filter(doc => 
-    doc.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    doc.date.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    doc.filename.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter documents by search, type, and status
+  const filteredDocuments = useMemo(() => {
+    let filtered = sortedDocuments;
+    
+    // Apply search filter
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(doc => 
+        doc.displayName.toLowerCase().includes(term) ||
+        doc.fileType.toLowerCase().includes(term) ||
+        doc.originalFileName?.toLowerCase().includes(term) ||
+        doc.editor?.firstName?.toLowerCase().includes(term) ||
+        doc.editor?.lastName?.toLowerCase().includes(term)
+      );
+    }
+    
+    // Apply type filter
+    if (typeFilter !== 'all') {
+      filtered = filtered.filter(doc => doc.fileType === typeFilter);
+    }
+    
+    // Apply status filter
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(doc => doc.status === statusFilter);
+    }
+    
+    return filtered;
+  }, [sortedDocuments, searchTerm, typeFilter, statusFilter]);
 
-  // Calculate pagination
+  // Pagination
   const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
   const currentDocuments = filteredDocuments.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  // Reset to first page when search changes
+  // Reset page on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, sortConfig]);
+  }, [searchTerm, sortConfig, typeFilter, statusFilter]);
 
   const requestSort = (key) => {
     let direction = 'asc';
@@ -72,143 +423,193 @@ const PayslipViewer = ({ documents, profileData }) => {
   };
 
   const handleDownload = (url, filename) => {
-    // Check if running in browser environment
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (typeof window !== 'undefined' && url) {
       const link = document.createElement('a');
       link.href = url;
-      link.download = filename || 'payslip.pdf';
+      link.download = filename || 'document.pdf';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } else {
-      console.warn('Download not available in current environment');
-      // Fallback: just open in new tab if download isn't possible
-      window.open(url, '_blank');
+    }
+  };
+
+  const handleApprove = async (documentId) => {
+    dispatch(showLoading());
+    try {
+      await API.patch(`${UPLOAD_ENDPOINTS.update}/${documentId}`, { isApproved: "approved" });
+      enqueueSnackbar('Document approved successfully!', { variant: 'success' });
+      if (onDocumentUpdate) {
+        onDocumentUpdate();
+      }
+    } catch (error) {
+      enqueueSnackbar(getAxiosError(error), { variant: 'error' });
+    } finally {
+      dispatch(hideLoading());
+    }
+  };
+  
+  const handleReject = async (documentId) => {
+    dispatch(showLoading());
+    try {
+      await API.patch(`${UPLOAD_ENDPOINTS.update}/${documentId}`, { isApproved: "rejected" });
+      enqueueSnackbar('Document rejected!', { variant: 'warning' });
+      if (onDocumentUpdate) {
+        onDocumentUpdate();
+      }
+    } catch (error) {
+      enqueueSnackbar(getAxiosError(error), { variant: 'error' });
+    } finally {
+      dispatch(hideLoading());
     }
   };
 
   return (
-    <div className="max-w-6xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-green-600 to-green-300 p-6 text-white">
-        <h4 className="text-2xl font-bold capitalize">{profileData?.firstName} {profileData?.lastName} Payslips</h4>
-        <p className="opacity-90">{documents.length} payslips available</p>
+    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden font-sans">
+      <style>{`
+        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
+      `}</style>
+
+      {/* Toolbar */}
+      <div className="flex flex-col gap-2 p-2 border-b border-gray-200 bg-gray-50/50">
+        {/* Search and Filters Row */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search documents..."
+              className="w-full pl-7 pr-7 py-1.5 text-xs border border-gray-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-green-500/20 focus:border-green-500"
+            />
+            {searchTerm && (
+              <button
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <span className="text-xxs">✕</span>
+              </button>
+            )}
+          </div>
+
+          {/* Type Filter */}
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="px-2 py-1.5 text-xs border border-gray-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-green-500/20 focus:border-green-500"
+          >
+            {documentTypes.map(type => (
+              <option key={type} value={type}>
+                {type === 'all' ? 'All Types' : type}
+              </option>
+            ))}
+          </select>
+
+          {/* Status Filter */}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-2 py-1.5 text-xs border border-gray-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-green-500/20 focus:border-green-500"
+          >
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        {/* Sort controls */}
+        <div className="flex items-center justify-between">
+          <span className="text-xxs text-gray-400">
+            {filteredDocuments.length} document(s)
+            {statusFilter !== 'all' && ` • ${statusFilter}`}
+          </span>
+          <div className="flex items-center gap-1">
+            <span className="text-xxs text-gray-400 mr-1">Sort:</span>
+            <SortButton
+              label="Date"
+              active={sortConfig.key === 'createdAt'}
+              direction={sortConfig.direction}
+              onClick={() => requestSort('createdAt')}
+            />
+            <SortButton
+              label="Name"
+              active={sortConfig.key === 'name'}
+              direction={sortConfig.direction}
+              onClick={() => requestSort('name')}
+            />
+            <SortButton
+              label="Type"
+              active={sortConfig.key === 'type'}
+              direction={sortConfig.direction}
+              onClick={() => requestSort('type')}
+            />
+            <SortButton
+              label="Status"
+              active={sortConfig.key === 'status'}
+              direction={sortConfig.direction}
+              onClick={() => requestSort('status')}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Search and controls */}
-      <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="relative w-full sm:w-96">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <FiSearch className="text-gray-400" />
-          </div>
-          <input
-            type="text"
-            className="block w-full pl-10 pr-3 py-2 text-gray-500 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 sm:text-sm"
-            placeholder="Search by employee or date..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        
-        <div className="flex items-center space-x-2 text-sm">
-          <span className="text-gray-500">Sort by:</span>
-          <button
-            onClick={() => requestSort('date')}
-            className={`px-3 py-1 rounded-md ${sortConfig.key === 'date' ? 'bg-blue-100 text-green-600' : 'text-gray-700 hover:bg-gray-100'}`}
-          >
-            Date {sortConfig.key === 'date' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-          </button>
-          <button
-            onClick={() => requestSort('employeeName')}
-            className={`px-3 py-1 rounded-md ${sortConfig.key === 'employeeName' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-          >
-            Employee {sortConfig.key === 'employeeName' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-          </button>
-        </div>
-      </div>
-
-      {/* Documents list */}
-      <div className="divide-y divide-gray-200">
-        {currentDocuments.length > 0 ? (
-          currentDocuments.map((document) => (
-            <DocumentItem key={document.id} document={document} handleDownload={handleDownload}/>
-          ))
-        ) : (
-          <div className="p-8 text-center text-gray-500">
-            No payslips found matching your search
-          </div>
-        )}
+      {/* Document list */}
+      <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+        <AnimatePresence mode="popLayout">
+          {currentDocuments.length > 0 ? (
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              {currentDocuments.map((doc, index) => (
+                <DocumentRow
+                  key={doc._id || index}
+                  document={doc}
+                  handleDownload={handleDownload}
+                  onApprove={handleApprove}
+                  onReject={handleReject}
+                  index={index}
+                />
+              ))}
+            </motion.div>
+          ) : (
+            <EmptyState searchTerm={searchTerm} typeFilter={typeFilter} />
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-          <div className="flex-1 flex justify-between sm:hidden">
+      {filteredDocuments.length > 0 && (
+        <div className="flex items-center justify-between px-2 py-1.5 border-t border-gray-200 bg-gray-50/50">
+          <p className="text-xxs text-gray-500">
+            Showing {(currentPage - 1) * itemsPerPage + 1}-
+            {Math.min(currentPage * itemsPerPage, filteredDocuments.length)} of {filteredDocuments.length}
+          </p>
+          
+          <div className="flex items-center gap-1">
             <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === 1 ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
+              className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg hover:bg-gray-100 transition-colors"
             >
-              Previous
+              <FiChevronLeft className="w-3.5 h-3.5" />
             </button>
+            
+            <span className="text-xxs text-gray-600 min-w-[60px] text-center">
+              Page {currentPage} of {totalPages}
+            </span>
+            
             <button
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === totalPages ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
+              className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg hover:bg-gray-100 transition-colors"
             >
-              Next
+              <FiChevronRight className="w-3.5 h-3.5" />
             </button>
-          </div>
-          <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm text-gray-700">
-                Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
-                <span className="font-medium">{Math.min(currentPage * itemsPerPage, filteredDocuments.length)}</span> of{' '}
-                <span className="font-medium">{filteredDocuments.length}</span> payslips
-              </p>
-            </div>
-            <div>
-              <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                <button
-                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${currentPage === 1 ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'}`}
-                >
-                  <span className="sr-only">Previous</span>
-                  <FiChevronLeft className="h-5 w-5" />
-                </button>
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum;
-                  if (totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (currentPage <= 3) {
-                    pageNum = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
-                  } else {
-                    pageNum = currentPage - 2 + i;
-                  }
-                  
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => setCurrentPage(pageNum)}
-                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === pageNum ? 'z-10 bg-blue-50 border-blue-500 text-blue-600' : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'}`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                  disabled={currentPage === totalPages}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${currentPage === totalPages ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'}`}
-                >
-                  <span className="sr-only">Next</span>
-                  <FiChevronRight className="h-5 w-5" />
-                </button>
-              </nav>
-            </div>
           </div>
         </div>
       )}
@@ -216,46 +617,4 @@ const PayslipViewer = ({ documents, profileData }) => {
   );
 };
 
-const DocumentItem = ({ document, key, handleDownload }) => (
-  <div className="flex items-center justify-between p-4 hover:bg-blue-50 transition-colors duration-150">
-    <div className="flex items-center min-w-0 flex-1">
-      <div className="p-3 rounded-lg bg-blue-100 text-blue-600 mr-4">
-        <FiFileText className="h-6 w-6" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-lg font-medium text-gray-900 truncate">
-          {document.employeeName || 'Employee Payslip'}
-        </h3>
-        <div className="flex flex-wrap items-center text-sm text-gray-500 gap-2 mt-1">
-          <span className="flex items-center">
-            <FiCalendar className="mr-1" /> {document.shortDate}
-          </span>
-          <span>•</span>
-          <span className="flex items-center">
-            <FiUser className="mr-1" /> {document.employeeName}
-          </span>
-          <span>•</span>
-          <span>PDF</span>
-        </div>
-      </div>
-    </div>
-    <div className="flex space-x-2 ml-4">
-      <button 
-        onClick={() => window.open(document.viewUrl, '_blank')}
-        className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-100 rounded-full transition-colors duration-150"
-        title="View"
-      >
-        <FiEye className="h-5 w-5" />
-      </button>
-      <button
-        onClick={() => handleDownload(document.downloadUrl, document.filename)}
-        className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-100 rounded-full transition-colors duration-150"
-        title="Download"
-      >
-        <FiDownload className="h-5 w-5" />
-      </button>
-    </div>
-  </div>
-);
-
-export default PayslipViewer;
+export default DocumentList;

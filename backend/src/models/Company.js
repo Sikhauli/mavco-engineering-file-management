@@ -20,7 +20,10 @@ const companySchema = new mongoose.Schema({
   },
   uifNumber: String,
   sdlNumber: String,
-  // Added country field for fraud detection
+  payeReference: {
+    type: String,
+    trim: true
+  },
   country: {
     type: String,
     default: 'ZA',

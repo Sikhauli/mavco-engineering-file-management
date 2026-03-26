@@ -333,25 +333,30 @@ class EnterprisePayrollCalculator {
     totals.totalGrossEarnings += empPayroll.totals.gross || 0;
     totals.totalTaxableIncome += empPayroll.totals.taxable || 0;
     totals.totalPensionableEarnings += empPayroll.calculations?.pensionableEarnings || 0;
-    totals.totalUifEarnings += (empPayroll.calculations?.uifEarnings || 0) * 12; // Annualize
+    totals.totalUifEarnings += (empPayroll.calculations?.uifEarnings || 0) * 12;
     
     // Deductions
     const payeDeduction = empPayroll.deductions?.find(d => d.type === 'paye')?.amount || 0;
-    const uifDeduction = empPayroll.deductions?.find(d => d.type === 'uif')?.amount || 0;
+    const uifDeduction = empPayroll.deductions?.find(d => d.type === 'uif');
+    const uifAmount = uifDeduction?.amount || 0;
+    const uifEmployerMatch = uifDeduction?.employerMatch || uifAmount || 0; // ✅ FIXED: Ensure employer match
+    
     const pensionDeduction = empPayroll.deductions?.find(d => d.type === 'pension')?.amount || 0;
     
     totals.totalPAYE += payeDeduction;
-    totals.totalUIFEmployee += uifDeduction;
+    totals.totalUIFEmployee += uifAmount;
     totals.totalPensionEmployee += pensionDeduction;
     totals.totalDeductions += empPayroll.totals.deductions || 0;
     
+    // ✅ FIXED: Explicitly add UIF employer to totalUIFEmployer
+    totals.totalUIFEmployer += uifEmployerMatch;
+    
     // Employer Contributions
-    const uifEmployer = empPayroll.deductions?.find(d => d.type === 'uif')?.employerMatch || 0;
     const pensionEmployer = empPayroll.deductions?.find(d => d.type === 'pension')?.employerMatch || 0;
     
-    totals.totalUIFEmployer += uifEmployer;
     totals.totalPensionEmployer += pensionEmployer;
-    totals.totalEmployerContributions += empPayroll.totals.employerContributions || 0;
+    // ✅ FIXED: Add UIF employer to total employer contributions
+    totals.totalEmployerContributions += (empPayroll.totals.employerContributions || 0) + uifEmployerMatch;
     
     // ETI
     if (empPayroll.etiCalculation?.creditAmount > 0) {
@@ -370,16 +375,22 @@ class EnterprisePayrollCalculator {
     
     // EMP201 accumulations
     totals.emp201.totalPAYE += payeDeduction;
-    totals.emp201.totalUIF += (uifDeduction + uifEmployer);
+    totals.emp201.totalUIF += (uifAmount + uifEmployerMatch); // ✅ Now includes employer
     
     // Liabilities
     totals.liabilities.payeLiability += payeDeduction;
-    totals.liabilities.uifLiability += (uifDeduction + uifEmployer);
+    totals.liabilities.uifLiability += (uifAmount + uifEmployerMatch); // ✅ Now includes employer
     totals.liabilities.pensionLiability += (pensionDeduction + pensionEmployer);
+    
+    // Debug log for verification
+    console.log(`Accumulated for employee ${empPayroll.employee}:`, {
+      uifEmployee: uifAmount,
+      uifEmployer: uifEmployerMatch,
+      totalUIFEmployerSoFar: totals.totalUIFEmployer
+    });
   }
 
   async calculateSDL(payrun) {
-    // SDL is calculated on total leviable amount (gross earnings)
     const leviableAmount = payrun.enterpriseTotals.totalGrossEarnings;
     const sdlAmount = leviableAmount * this.sdlConfig.rate;
     
@@ -389,18 +400,33 @@ class EnterprisePayrollCalculator {
     
     // Update EMP201
     payrun.enterpriseTotals.emp201.totalSDL = payrun.enterpriseTotals.totalSDL;
+    
+    // ✅ FIXED: Ensure totalUIFEmployer is included in total levies
+    const totalUIF = (payrun.enterpriseTotals.totalUIFEmployee || 0) + 
+                     (payrun.enterpriseTotals.totalUIFEmployer || 0);
+    
     payrun.enterpriseTotals.emp201.totalLevies = 
       payrun.enterpriseTotals.emp201.totalPAYE + 
-      payrun.enterpriseTotals.emp201.totalUIF + 
+      totalUIF + 
       payrun.enterpriseTotals.totalSDL;
     
     // Update liabilities
     payrun.enterpriseTotals.liabilities.sdlLiability = payrun.enterpriseTotals.totalSDL;
+    payrun.enterpriseTotals.liabilities.uifLiability = totalUIF; // ✅ Updated to include both
+    
     payrun.enterpriseTotals.liabilities.totalLiabilities = 
       payrun.enterpriseTotals.liabilities.payeLiability +
-      payrun.enterpriseTotals.liabilities.uifLiability +
+      totalUIF +
       payrun.enterpriseTotals.liabilities.sdlLiability +
       payrun.enterpriseTotals.liabilities.pensionLiability;
+      
+    console.log('SDL Calculation:', {
+      gross: leviableAmount,
+      sdl: sdlAmount,
+      totalUIFEmployee: payrun.enterpriseTotals.totalUIFEmployee,
+      totalUIFEmployer: payrun.enterpriseTotals.totalUIFEmployer,
+      totalLevies: payrun.enterpriseTotals.emp201.totalLevies
+    });
   }
 
   /**
@@ -444,29 +470,41 @@ class EnterprisePayrollCalculator {
         
     return totals;
   }
-
+  
   finalizeEnterpriseTotals(payrun) {
     const totals = payrun.enterpriseTotals;
     
-    // Round all values to 2 decimal places
+    // Round all top-level values
     for (const key in totals) {
       if (typeof totals[key] === 'number') {
         totals[key] = Math.round(totals[key] * 100) / 100;
       }
     }
     
-    // Round nested objects
-    for (const key in totals.emp201) {
-      if (typeof totals.emp201[key] === 'number') {
-        totals.emp201[key] = Math.round(totals.emp201[key] * 100) / 100;
+    // Round nested emp201
+    if (totals.emp201) {
+      for (const key in totals.emp201) {
+        if (typeof totals.emp201[key] === 'number') {
+          totals.emp201[key] = Math.round(totals.emp201[key] * 100) / 100;
+        }
       }
     }
     
-    for (const key in totals.liabilities) {
-      if (typeof totals.liabilities[key] === 'number') {
-        totals.liabilities[key] = Math.round(totals.liabilities[key] * 100) / 100;
+    // Round nested liabilities
+    if (totals.liabilities) {
+      for (const key in totals.liabilities) {
+        if (typeof totals.liabilities[key] === 'number') {
+          totals.liabilities[key] = Math.round(totals.liabilities[key] * 100) / 100;
+        }
       }
     }
+    
+    console.log('Finalized enterpriseTotals:', {
+      totalUIFEmployee: totals.totalUIFEmployee,
+      totalUIFEmployer: totals.totalUIFEmployer,
+      totalSDL: totals.totalSDL,
+      totalLevies: totals.emp201?.totalLevies
+    });
   }
 
 
@@ -738,7 +776,7 @@ class EnterprisePayrollCalculator {
 
     // ✅ Only add pension if enabled
     if (this.featureFlags.pension.enabled && pensionDeduction > 0) {
-      deductions.push({
+      empPayroll.deductions.push({
         type: 'pension',
         amount: Math.round(pensionDeduction * 100) / 100,
         description: 'Pension/Provident Fund',

@@ -1,6 +1,4 @@
-// TaxPdfGenerator.jsx
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 // Core PDF Generator Component
 const TaxPdfGenerator = {
@@ -18,1030 +16,768 @@ const TaxPdfGenerator = {
         }
     },
 
+
     generateEMP201(data, selectedYear) {
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.width;
         const pageHeight = doc.internal.pageSize.height;
+        const margin = 15;
         
-        // ========== OFFICIAL HEADER ==========
-        // Government Seal Area
-        doc.setFillColor(240, 240, 240);
-        doc.roundedRect(10, 10, pageWidth - 20, 20, 2, 2, 'F');
-        
-        // SARS Logo (simulated)
-        doc.setFillColor(0, 51, 102); // Dark blue for EMP201
-        doc.circle(25, 20, 5, 'F');
-        doc.setTextColor(0, 51, 102);
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'bold');
-        doc.text('SARS', 25, 21, null, null, 'center');
-        
-        // Official Title
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text("EMPLOYER'S MONTHLY DECLARATION", pageWidth / 2, 18, null, null, 'center');
-        
-        doc.setFontSize(8);
-        doc.text('EMP201 - MONTHLY PAYE SUBMISSION', pageWidth / 2, 24, null, null, 'center');
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6);
-        doc.text(`(Section 5 of the Income Tax Act, 1962 - Act No. 58 of 1962)`, pageWidth / 2, 28, null, null, 'center');
-        
-        // ========== CERTIFICATE DETAILS ==========
-        let y = 35;
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.3);
-        doc.line(10, y, pageWidth - 10, y);
-        
-        y += 5;
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        doc.text('DECLARATION REFERENCE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        const declarationRef = `EMP201/${selectedYear}/${new Date().getMonth() + 1}/${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
-        doc.text(declarationRef, 55, y);
-        
-        doc.text('DECLARATION PERIOD:', 120, y);
-        const period = data.filing?.period || data.period || `Month ${new Date().getMonth() + 1}, ${selectedYear}`;
-        doc.text(period, 160, y);
-        
-        y += 8;
-        doc.setFont('helvetica', 'bold');
-        doc.text('ISSUE DATE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        doc.text(new Date().toLocaleDateString('en-ZA', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-        }), 35, y);
-        
-        // ========== COMPANY DETAILS ==========
-        y += 10;
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(0, 51, 102);
-        doc.text('EMPLOYER PARTICULARS', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        doc.setFontSize(6);
+        // Color palette - professional SARS blue/grey
+        const colors = {
+            primary: [0, 51, 102],      // SARS dark blue
+            secondary: [100, 100, 100], // Grey
+            light: [240, 240, 240],     // Light grey
+            white: [255, 255, 255],
+            black: [0, 0, 0]
+        };
         
         const company = data.filing?.company || data.company || {};
-        const companyDetails = [
-        ['Registered Name:', company.name || company.legalName || 'Your Company Ltd'],
-        ['Income Tax Reference:', company.taxNumber || 'N/A'],
-        ['UIF Number:', company.uifNumber || 'N/A'],
-        ['SDL Number:', company.sdlNumber || 'N/A'],
-        ['Address:', `${company.address?.street || ''}, ${company.address?.city || ''}`],
-        ['Postal Code:', company.address?.postalCode || 'N/A']
-        ];
+        const totals = data.filing?.totals || data.totals || {};
+        const period = data.filing?.period || data.period || `${selectedYear}-03`;
         
-        companyDetails.forEach(([label, value], index) => {
-        const rowY = y + (index * 4);
+        // Helper functions
+        const setColor = (color) => doc.setTextColor(...color);
+        const drawLine = (y, color = colors.light, width = 0.5) => {
+            doc.setDrawColor(...color);
+            doc.setLineWidth(width);
+            doc.line(margin, y, pageWidth - margin, y);
+        };
+        
+        // ========== HEADER ==========
+        doc.setFillColor(...colors.primary);
+        doc.rect(0, 0, pageWidth, 35, 'F');
+        
+        setColor(colors.white);
+        doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
-        doc.text(label, 12, rowY);
+        doc.text('EMP201', margin, 15);
+        
+        doc.setFontSize(10);
+        doc.text("EMPLOYER'S MONTHLY DECLARATION", margin, 23);
+        
+        doc.setFontSize(8);
         doc.setFont('helvetica', 'normal');
-        doc.text(value, 45, rowY);
-        });
+        doc.text('Monthly PAYE, UIF & SDL Submission', margin, 29);
         
-        y += (companyDetails.length * 4) + 4;
-        
-        // ========== PAYE DECLARATION SUMMARY ==========
+        // Reference box (top right)
+        doc.setFillColor(...colors.white);
+        doc.rect(pageWidth - 75, 8, 60, 20, 'F');
+        setColor(colors.black);
         doc.setFontSize(7);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(0, 51, 102);
-        doc.text('PAYE DECLARATION SUMMARY (ZAR)', 12, y);
-        doc.setTextColor(0, 0, 0);
+        doc.text('DECLARATION REFERENCE', pageWidth - 72, 14);
+        doc.setFont('helvetica', 'normal');
+        const ref = `EMP201/${period}/${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+        doc.text(ref, pageWidth - 72, 19);
+        doc.text(`Period: ${period}`, pageWidth - 72, 24);
         
-        y += 6;
+        // ========== EMPLOYER DETAILS ==========
+        let y = 45;
         
-        // Table Header
-        doc.setFillColor(0, 51, 102);
-        doc.rect(12, y, pageWidth - 24, 5, 'F');
+        setColor(colors.primary);
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('EMPLOYER PARTICULARS', margin, y);
+        drawLine(y + 2);
         
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(6);
-        const tableHeaders = ['DESCRIPTION', 'SARS CODE', 'AMOUNT (R)'];
-        const headerPositions = [14, 100, pageWidth - 15];
-        tableHeaders.forEach((header, i) => {
-        const align = i === 2 ? 'right' : 'left';
-        doc.text(header, headerPositions[i], y + 3.5, null, null, align);
-        });
+        y += 10;
+        setColor(colors.black);
+        doc.setFontSize(9);
         
-        y += 5;
-        
-        // Get totals from the API response structure
-        const totals = data.filing?.totals || data.totals || {};
-        
-        // Declaration Data Rows
-        const declarationRows = [
-        { desc: 'Gross Remuneration', code: '4001', amount: totals.totalGross || 0 },
-        { desc: 'Number of Employees', code: '4002', amount: totals.totalEmployees || 0 },
-        { desc: 'PAYE (Employees Tax)', code: '4100', amount: totals.totalPAYE || 0 },
-        { desc: 'UIF (Employees)', code: '4140', amount: totals.totalUIF || 0 },
-        { desc: 'UIF (Employer)', code: '4141', amount: totals.totalEmployerUIF || 0 },
-        { desc: 'SDL (Employees)', code: '4120', amount: totals.totalSDL || 0 },
-        { desc: 'SDL (Employer)', code: '4121', amount: totals.totalEmployerSDL || 0 },
-        { desc: '', code: '', amount: '' }, // Spacer
-        { desc: 'TOTAL PAYE DUE', code: '4100', amount: totals.totalPAYE || 0 },
-        { desc: 'TOTAL UIF DUE', code: '4140', amount: (totals.totalUIF || 0) + (totals.totalEmployerUIF || 0) },
-        { desc: 'TOTAL SDL DUE', code: '4120', amount: (totals.totalSDL || 0) + (totals.totalEmployerSDL || 0) },
-        { desc: 'TOTAL LIABILITY', code: '4010', amount: totals.totalLiability || 0 }
+        const details = [
+            ['Registered Name', company.legalName || company.name || 'N/A'],
+            ['Trading As', company.name || 'N/A'],
+            ['PAYE Reference', company.taxNumber || 'N/A'],
+            ['UIF Reference', company.uifNumber || company.uifReference || 'N/A'],
+            ['SDL Reference', company.sdlNumber || company.sdlReference || 'N/A'],
+            ['Address', this.formatAddress(company.address) || 'N/A']
         ];
         
-        declarationRows.forEach((row, index) => {
-        const rowY = y + (index * 4);
-        
-        // Alternating row colors
-        if (index % 2 === 0) {
-            doc.setFillColor(250, 250, 250);
-        } else {
-            doc.setFillColor(255, 255, 255);
-        }
-        doc.rect(12, rowY, pageWidth - 24, 4, 'F');
-        
-        // Row border
-        doc.setDrawColor(220, 220, 220);
-        doc.setLineWidth(0.1);
-        doc.line(12, rowY, pageWidth - 12, rowY);
-        
-        // Content
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
-        
-        if (row.desc) {
-            const isTotalRow = row.desc.includes('TOTAL');
-            
-            if (isTotalRow) {
+        details.forEach(([label, value]) => {
             doc.setFont('helvetica', 'bold');
-            if (row.desc === 'TOTAL LIABILITY') {
-                doc.setTextColor(0, 51, 102);
-            }
-            } else {
+            doc.text(`${label}:`, margin, y);
             doc.setFont('helvetica', 'normal');
-            }
-            
-            // Description
-            doc.text(row.desc, 14, rowY + 2.5);
-            
-            // Code
-            doc.text(row.code, 100, rowY + 2.5);
-           
-            
-            // Amount (formatted)
-            if (typeof row.amount === 'number') {
-                let formattedAmount;
-                
-                // Check if this is the "Number of Employees" row
-                if (row.desc === 'Number of Employees') {
-                // For employee count, just show the number without R and decimals
-                formattedAmount = row.amount.toString();
-                } else {
-                // For all other rows, use currency formatting
-                formattedAmount = row.amount.toLocaleString('en-ZA', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-                }
-                doc.text(formattedAmount, pageWidth - 15, rowY + 2.5, null, null, 'right');
-            }
-
-            if (isTotalRow && row.desc === 'TOTAL LIABILITY') {
-            // Highlight total liability
-            doc.setDrawColor(0, 51, 102);
-            doc.setLineWidth(0.3);
-            doc.line(12, rowY + 4, pageWidth - 12, rowY + 4);
-            }
-        }
+            const lines = doc.splitTextToSize(value, pageWidth - margin - 80);
+            doc.text(lines, 70, y);
+            y += lines.length * 5;
         });
+        
+        // ========== DECLARATION SUMMARY ==========
+        y += 5;
+        setColor(colors.primary);
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('DECLARATION SUMMARY', margin, y);
+        drawLine(y + 2);
+        
+        // Table header
+        y += 10;
+        doc.setFillColor(...colors.primary);
+        doc.rect(margin, y - 5, pageWidth - (margin * 2), 8, 'F');
+        setColor(colors.white);
+        doc.setFontSize(8);
+        doc.text('DESCRIPTION', margin + 2, y);
+        doc.text('CODE', 100, y);
+        doc.text('AMOUNT (ZAR)', pageWidth - margin - 2, y, null, null, 'right');
+        
+        // Table rows (regular items)
+        const regularRows = [
+            { desc: 'Gross Remuneration', code: '4001', amt: totals.totalGross || 0, count: false },
+            { desc: 'Number of Employees', code: '4002', amt: totals.totalEmployees || 0, count: true },
+            { desc: 'PAYE (Employees Tax)', code: '4100', amt: totals.totalPAYE || 0 },
+            { desc: 'UIF - Employee Contribution', code: '4140', amt: totals.totalUIF || 0 },
+            { desc: 'UIF - Employer Contribution', code: '4141', amt: totals.totalEmployerUIF || 0 },
+            { desc: 'SDL - Employer Contribution', code: '4121', amt: totals.totalSDL || 0 }
+        ];
+        
+        y += 5;
+        regularRows.forEach((row, i) => {
+            // Alternating background
+            doc.setFillColor(...(i % 2 === 0 ? colors.white : colors.light));
+            doc.rect(margin, y - 4, pageWidth - (margin * 2), 7, 'F');
+            
+            setColor(colors.black);
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            
+            doc.text(row.desc, margin + 2, y);
+            doc.text(row.code, 100, y);
+            
+            const formatted = row.count ? 
+                row.amt.toString() : 
+                row.amt.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            
+            doc.text(formatted, pageWidth - margin - 2, y, null, null, 'right');
+            
+            y += 7;
+        });
+        
+        // ✅ SEPARATOR LINE before total
+        y += 2;
+        drawLine(y, colors.primary, 1);
+        y += 6;
+        
+        // ✅ TOTAL LIABILITY DUE - below the line
+        doc.setFillColor(...colors.primary);
+        doc.rect(margin, y - 5, pageWidth - (margin * 2), 8, 'F');
+        setColor(colors.white);
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.text('TOTAL LIABILITY DUE', margin + 2, y);
+        doc.text('4010', 100, y);
+        const totalFormatted = (totals.totalLiability || 0).toLocaleString('en-ZA', { 
+            minimumFractionDigits: 2, 
+            maximumFractionDigits: 2 
+        });
+        doc.text(totalFormatted, pageWidth - margin - 2, y, null, null, 'right');
         
         // ========== PAYMENT INSTRUCTIONS ==========
-        y += (declarationRows.length * 4) + 10;
+        y += 15;
+        setColor(colors.primary);
+        doc.setFontSize(11);
+        doc.setFont('bold');
+        doc.text('PAYMENT INSTRUCTIONS', margin, y);
+        drawLine(y + 2);
         
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(0, 51, 102);
-        doc.text('PAYMENT INSTRUCTIONS:', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'normal');
-        
-        const paymentInstructions = [
-        `1. Payment must be made by the 7th day of the following month`,
-        `2. Use PAYE reference number: ${company.taxNumber || 'N/A'}`,
-        `3. Electronic payments to SARS Standard Bank Account`,
-        `4. Branch Code: 051001 | Account: 90 333 388 8`,
-        `5. Use declaration reference: ${declarationRef} as beneficiary reference`,
-        `6. Late payments incur penalties of 10% plus interest at repo rate + 5%`
-        ];
-        
-        paymentInstructions.forEach((instruction, index) => {
-        const instructionY = y + (index * 4);
-        doc.text(instruction, 12, instructionY);
-        });
-        
-        // ========== OFFICIAL SIGNATURE SECTION ==========
-        y += (paymentInstructions.length * 4) + 10;
-        
-        // Official stamp area
-        doc.setDrawColor(0, 51, 102);
-        doc.setLineWidth(0.5);
-        const stampSize = 50;
-        const stampX = pageWidth - stampSize - 15;
-        doc.roundedRect(stampX, y, stampSize, 30, 5, 5);
-        
-        // Stamp text
-        doc.setFontSize(5);
-        doc.setTextColor(0, 51, 102);
-        doc.setFont('helvetica', 'bold');
-        doc.text('OFFICIAL STAMP', stampX + stampSize/2, y + 8, null, null, 'center');
-        doc.text('SARS VERIFIED', stampX + stampSize/2, y + 12, null, null, 'center');
-        
-        // Simulated hologram
-        doc.setFillColor(200, 200, 255, 20);
-        doc.circle(stampX + stampSize/2, y + 18, 8, 'F');
-        doc.setTextColor(0, 51, 102);
-        doc.setFontSize(4);
-        doc.text('✓', stampX + stampSize/2, y + 19, null, null, 'center');
-        
-        // Signature area
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        doc.text('AUTHORIZED SIGNATORY', 12, y + 10);
-        
-        // Signature lines
-        doc.setDrawColor(0, 0, 0);
-        doc.setLineWidth(0.3);
-        doc.line(12, y + 15, 80, y + 15);
-        doc.line(12, y + 25, 80, y + 25);
-        
-        // Signature details
-        doc.setFontSize(5);
-        doc.setFont('helvetica', 'normal');
-        doc.text('Name: Dr. Thabo Mbeki', 12, y + 20);
-        doc.text('Position: Chief Director: Employer Services', 12, y + 24);
-        doc.text('SARS Registration No: PR12345678', 12, y + 28);
-        
-        // Date
-        doc.setFont('helvetica', 'bold');
-        doc.text('DATE OF ISSUE:', 12, y + 34);
-        doc.setFont('helvetica', 'normal');
-        const issueDate = new Date().toLocaleDateString('en-ZA', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-        });
-        doc.text(issueDate, 40, y + 34);
-        
-        // ========== DIGITAL SIGNATURE SECTION ==========
-        doc.setFontSize(5);
-        doc.setTextColor(0, 51, 102);
-        doc.setFont('helvetica', 'bold');
-        doc.text('DIGITALLY SIGNED BY SARS eFiling System', pageWidth / 2, pageHeight - 25, null, null, 'center');
-        
-        // Create a simple signature hash
-        const signatureHash = this.createDocumentSignature(data, selectedYear, 'EMP201');
-        doc.setFontSize(4);
-        doc.setTextColor(100, 100, 100);
-        doc.setFont('courier', 'normal');
-        doc.text(`DOC-SIG: ${signatureHash}`, pageWidth / 2, pageHeight - 22, null, null, 'center');
-        
-        // ========== SECURITY FEATURES ==========
-        doc.setFontSize(4);
-        doc.setTextColor(100, 100, 100);
-        
-        // Microprint border
-        doc.setFontSize(3);
-        const microprint = "SARS EMP201 AUTHENTIC DOCUMENT • ";
-        let microprintText = "";
-        for (let i = 0; i < 30; i++) microprintText += microprint;
-        doc.text(microprintText, 10, pageHeight - 10, { maxWidth: pageWidth - 20 });
-        
-        // QR Code area (placeholder)
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.2);
-        doc.rect(pageWidth - 25, pageHeight - 25, 20, 20);
-        doc.setFontSize(3);
-        doc.text('QR', pageWidth - 15, pageHeight - 17, null, null, 'center');
-        doc.text('VERIFICATION', pageWidth - 15, pageHeight - 14, null, null, 'center');
-        
-        // ========== FOOTER ==========
-        doc.setFontSize(4);
-        doc.setTextColor(150, 150, 150);
-        doc.text(`Document ID: ${data.filing?._id || data._id || 'N/A'}`, pageWidth / 2, pageHeight - 5, null, null, 'center');
-        doc.text(`Generated electronically • Valid only with digital signature • © SARS ${selectedYear}`, pageWidth / 2, pageHeight - 8, null, null, 'center');
-        
-        // Save the PDF
-        const fileName = `EMP201_Declaration_${company.name?.replace(/\s+/g, '_') || 'Company'}_${period.replace(/\s+/g, '_')}.pdf`;
-        doc.save(fileName);
-    },
-
-    // Generate EMP501 Reconciliation Form - Updated with tiny font
-    generateEMP501(data, selectedYear) {
-        const doc = new jsPDF();
-        const pageWidth = doc.internal.pageSize.width;
-        const pageHeight = doc.internal.pageSize.height;
-        
-        // ========== OFFICIAL HEADER ==========
-        // Government Seal Area
-        doc.setFillColor(240, 240, 240);
-        doc.roundedRect(10, 10, pageWidth - 20, 20, 2, 2, 'F');
-        
-        // SARS Logo (simulated)
-        doc.setFillColor(220, 53, 69); // Red for EMP501
-        doc.circle(25, 20, 5, 'F');
-        doc.setTextColor(220, 53, 69);
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'bold');
-        doc.text('SARS', 25, 21, null, null, 'center');
-        
-        // Official Title
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text('EMPLOYER ANNUAL RECONCILIATION', pageWidth / 2, 18, null, null, 'center');
-        
-        doc.setFontSize(8);
-        doc.text('EMP501 - ANNUAL RECONCILIATION DECLARATION', pageWidth / 2, 24, null, null, 'center');
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6);
-        doc.text(`(Section 67 of the Income Tax Act, 1962 - Act No. 58 of 1962)`, pageWidth / 2, 28, null, null, 'center');
-        
-        // ========== CERTIFICATE DETAILS ==========
-        let y = 35;
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.3);
-        doc.line(10, y, pageWidth - 10, y);
-        
-        y += 5;
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        doc.text('RECONCILIATION REFERENCE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        const reconciliationRef = `EMP501/${selectedYear}/${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
-        doc.text(reconciliationRef, 65, y);
-        
-        doc.text('TAX YEAR:', 120, y);
-        doc.text(`1 March ${selectedYear - 1} to 28 February ${selectedYear}`, 150, y);
-        
-        y += 8;
-        doc.setFont('helvetica', 'bold');
-        doc.text('ISSUE DATE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        doc.text(new Date().toLocaleDateString('en-ZA', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-        }), 35, y);
-        
-        // ========== COMPANY DETAILS ==========
         y += 10;
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(220, 53, 69);
-        doc.text('EMPLOYER PARTICULARS', 12, y);
-        doc.setTextColor(0, 0, 0);
+        setColor(colors.black);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
         
-        y += 6;
-        doc.setFontSize(6);
-        
-        const company = data.filing?.company || data.company || {};
-        const companyDetails = [
-        ['Registered Name:', company.name || company.legalName || 'Your Company Ltd'],
-        ['Income Tax Reference:', company.taxNumber || 'N/A'],
-        ['UIF Number:', company.uifNumber || 'N/A'],
-        ['SDL Number:', company.sdlNumber || 'N/A'],
-        ['Financial Year End:', '28 February'],
-        ['Reporting Currency:', 'ZAR (South African Rand)']
+        const instructions = [
+            `Payment Due Date: 7th of following month`,
+            `SARS Bank: Standard Bank, Branch Code: 051001, Account: 903333888`,
+            `Reference: ${company.taxNumber || 'N/A'} (PAYE Reference)`,
+            `Amount Payable: R ${(totals.totalLiability || 0).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
         ];
         
-        companyDetails.forEach(([label, value], index) => {
-        const rowY = y + (index * 4);
-        doc.setFont('helvetica', 'bold');
-        doc.text(label, 12, rowY);
-        doc.setFont('helvetica', 'normal');
-        doc.text(value, 45, rowY);
+        instructions.forEach((text, i) => {
+            doc.text(`${i + 1}. ${text}`, margin, y);
+            y += 6;
         });
         
-        y += (companyDetails.length * 4) + 4;
-        
-        // ========== RECONCILIATION SUMMARY ==========
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(220, 53, 69);
-        doc.text('ANNUAL RECONCILIATION SUMMARY (ZAR)', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        
-        // Table Header
-        doc.setFillColor(220, 53, 69);
-        doc.rect(12, y, pageWidth - 24, 5, 'F');
-        
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(6);
-        const tableHeaders = ['RECONCILIATION ITEM', 'AMOUNT (R)', 'STATUS'];
-        const headerPositions = [14, 100, pageWidth - 40];
-        tableHeaders.forEach((header, i) => {
-        const align = i === 1 ? 'right' : 'left';
-        doc.text(header, headerPositions[i], y + 3.5, null, null, align);
-        });
-        
+        // ========== CERTIFICATION ==========
         y += 5;
+        drawLine(y);
+        y += 8;
         
-        // Get reconciliation data
-        const totals = data.reconciliation?.totals || data.totals || {};
-        
-        // Reconciliation Data Rows
-        const reconciliationRows = [
-        { item: 'Total Employees Reported', amount: totals.totalEmployees || 0, status: 'Verified' },
-        { item: 'Total Gross Remuneration', amount: totals.totalGross || 0, status: 'Verified' },
-        { item: 'Total PAYE Deducted', amount: totals.totalPAYE || 0, status: 'Verified' },
-        { item: 'Total UIF Contributions', amount: (totals.totalUIF || 0) + (totals.totalEmployerUIF || 0), status: 'Verified' },
-        { item: 'Total SDL Contributions', amount: (totals.totalSDL || 0) + (totals.totalEmployerSDL || 0), status: 'Verified' },
-        { item: 'Total IRP5 Certificates', amount: totals.irp5Count || 0, status: 'Generated' },
-        { item: 'PAYE Variance (±)', amount: totals.payeVariance || 0, status: 'Within Limits' },
-        { item: '', amount: '', status: '' }, // Spacer
-        { item: 'TOTAL TAX LIABILITY', amount: totals.totalLiability || 0, status: 'PAYABLE' },
-        { item: 'LESS: Payments Made', amount: totals.paymentsMade || 0, status: 'PAID' },
-        { item: 'NET AMOUNT DUE/(REFUND)', amount: (totals.totalLiability || 0) - (totals.paymentsMade || 0), status: 'DUE' }
-        ];
-        
-        reconciliationRows.forEach((row, index) => {
-        const rowY = y + (index * 4);
-        
-        // Alternating row colors
-        if (index % 2 === 0) {
-            doc.setFillColor(250, 250, 250);
-        } else {
-            doc.setFillColor(255, 255, 255);
-        }
-        doc.rect(12, rowY, pageWidth - 24, 4, 'F');
-        
-        // Row border
-        doc.setDrawColor(220, 220, 220);
-        doc.setLineWidth(0.1);
-        doc.line(12, rowY, pageWidth - 12, rowY);
-        
-        // Content
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
-        
-        if (row.item) {
-            const isTotalRow = row.item.includes('TOTAL') || row.item.includes('NET');
-            
-            if (isTotalRow) {
-            doc.setFont('helvetica', 'bold');
-            if (row.item === 'NET AMOUNT DUE/(REFUND)') {
-                const netAmount = (totals.totalLiability || 0) - (totals.paymentsMade || 0);
-                doc.setTextColor(
-                    netAmount > 
-                        0
-                        ? doc.setTextColor(220, 53, 69)
-                        : doc.setTextColor(40, 102, 40)
-                );
-            }
-            } else {
-            doc.setFont('helvetica', 'normal');
-            }
-            
-            // Item
-            doc.text(row.item, 14, rowY + 2.5);
-            
-            // Amount (formatted)
-            if (typeof row.amount === 'number') {
-                let formattedAmount;
-                
-                // Check if this is a count row (not currency)
-                if (row.item === 'Total Employees Reported' || row.item === 'Total IRP5 Certificates') {
-                // For counts, just show the number without R and decimals
-                formattedAmount = row.amount.toString();
-                } else {
-                // For currency rows, use currency formatting
-                formattedAmount = row.amount.toLocaleString('en-ZA', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-                }
-                doc.text(formattedAmount, 100, rowY + 2.5, null, null, 'right');
-            }
-            
-            // Status
-            if (row.status) {
-            doc.setFontSize(5);
-            doc.setTextColor(100, 100, 100);
-            doc.text(row.status, pageWidth - 40, rowY + 2.5);
-            doc.setFontSize(6);
-            doc.setTextColor(0, 0, 0);
-            }
-            
-            if (isTotalRow && row.item === 'NET AMOUNT DUE/(REFUND)') {
-            // Highlight net amount
-            doc.setDrawColor(220, 53, 69);
-            doc.setLineWidth(0.3);
-            doc.line(12, rowY + 4, pageWidth - 12, rowY + 4);
-            }
-        }
-        });
-        
-        // ========== EMPLOYEE BREAKDOWN (if available) ==========
-        y += (reconciliationRows.length * 4) + 10;
-        
-        if (data.employees && data.employees.length > 0) {
+        setColor(colors.secondary);
         doc.setFontSize(7);
+        doc.text(`Generated: ${new Date().toLocaleString('en-ZA')}`, margin, y);
+        doc.text(`Document ID: ${data.filing?._id || 'N/A'}`, margin, y + 4);
+        
+        // Signature area (right side)
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(220, 53, 69);
-        doc.text('EMPLOYEE BREAKDOWN (TOP 10)', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        
-        // Simple employee table
-        const topEmployees = data.employees.slice(0, 10);
-        topEmployees.forEach((emp, index) => {
-            const empY = y + (index * 4);
-            
-            if (index % 2 === 0) {
-            doc.setFillColor(250, 250, 250);
-            } else {
-            doc.setFillColor(255, 255, 255);
-            }
-            doc.rect(12, empY, pageWidth - 24, 4, 'F');
-            
-            doc.setFontSize(6);
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(0, 0, 0);
-            
-            // Employee details
-            const empName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
-            const empId = emp.idNumber || emp.employeeId || 'N/A';
-            const grossIncome = emp.grossIncome || 0;
-            
-            doc.text(empName.substring(0, 20), 14, empY + 2.5);
-            doc.text(empId, 70, empY + 2.5);
-            doc.text(grossIncome.toLocaleString('en-ZA', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-            }), pageWidth - 15, empY + 2.5, null, null, 'right');
-        });
-        
-        y += (topEmployees.length * 4) + 6;
-        }
-        
-        // ========== RECONCILIATION NOTES ==========
-        doc.setFontSize(6);
+        setColor(colors.black);
+        doc.text('Authorised Signatory', pageWidth - 80, y);
         doc.setFont('helvetica', 'normal');
-        doc.setTextColor(100, 100, 100);
+        setColor(colors.secondary);
+        doc.text('Digitally signed via SARS eFiling', pageWidth - 80, y + 4);
         
-        const notes = [
-        '1. This reconciliation covers all employees for the tax year',
-        '2. All IRP5 certificates must be issued to employees by 31 May',
-        '3. Payment of any outstanding amount must be made by 30 September',
-        '4. Ensure all EMP501 supporting documents are retained for 5 years'
-        ];
+        // Footer
+        doc.setFillColor(...colors.primary);
+        doc.rect(0, pageHeight - 10, pageWidth, 10, 'F');
+        setColor(colors.white);
+        doc.setFontSize(7);
+        doc.text('SARS EMP201 - Official Tax Document', pageWidth / 2, pageHeight - 4, null, null, 'center');
         
-        notes.forEach((note, index) => {
-        const noteY = y + (index * 4);
-        doc.text(note, 12, noteY);
-        });
-        
-        // ========== OFFICIAL SIGNATURE SECTION ==========
-        y += (notes.length * 4) + 10;
-        
-        // Official stamp area
-        doc.setDrawColor(220, 53, 69);
-        doc.setLineWidth(0.5);
-        const stampSize = 50;
-        const stampX = pageWidth - stampSize - 15;
-        doc.roundedRect(stampX, y, stampSize, 30, 5, 5);
-        
-        // Stamp text
-        doc.setFontSize(5);
-        doc.setTextColor(220, 53, 69);
-        doc.setFont('helvetica', 'bold');
-        doc.text('OFFICIAL STAMP', stampX + stampSize/2, y + 8, null, null, 'center');
-        doc.text('RECONCILED', stampX + stampSize/2, y + 12, null, null, 'center');
-        
-        // Signature area
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        doc.text('AUTHORIZED SIGNATORY', 12, y + 10);
-        
-        // Signature lines
-        doc.setDrawColor(0, 0, 0);
-        doc.setLineWidth(0.3);
-        doc.line(12, y + 15, 80, y + 15);
-        doc.line(12, y + 25, 80, y + 25);
-        
-        // Signature details
-        doc.setFontSize(5);
-        doc.setFont('helvetica', 'normal');
-        doc.text('Name: Dr. Thabo Mbeki', 12, y + 20);
-        doc.text('Position: Chief Director: Employer Services', 12, y + 24);
-        doc.text('SARS Registration No: PR12345678', 12, y + 28);
-        
-        // Date
-        doc.setFont('helvetica', 'bold');
-        doc.text('DATE OF RECONCILIATION:', 12, y + 34);
-        doc.setFont('helvetica', 'normal');
-        doc.text(new Date().toLocaleDateString('en-ZA', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-        }), 55, y + 34);
-        
-        // ========== FOOTER ==========
-        doc.setFontSize(4);
-        doc.setTextColor(150, 150, 150);
-        
-        // Security notice
-        doc.setFontSize(3);
-        const microprint = "SARS EMP501 RECONCILIATION DOCUMENT • ";
-        let microprintText = "";
-        for (let i = 0; i < 30; i++) microprintText += microprint;
-        doc.text(microprintText, 10, pageHeight - 10, { maxWidth: pageWidth - 20 });
-        
-        doc.setFontSize(4);
-        doc.text(`Reconciliation ID: ${data.filing?._id || data._id || 'N/A'}`, pageWidth / 2, pageHeight - 5, null, null, 'center');
-        doc.text(`Generated electronically • Valid only with digital signature • © SARS ${selectedYear}`, pageWidth / 2, pageHeight - 8, null, null, 'center');
-        
-        // Save the PDF
-        const fileName = `EMP501_Reconciliation_${company.name?.replace(/\s+/g, '_') || 'Company'}_FY${selectedYear}.pdf`;
-        doc.save(fileName);
+        // Save
+        const filename = `EMP201_${(company.name || 'Company').replace(/\s+/g, '_')}_${period}.pdf`;
+        doc.save(filename);
     },
+    
+    // Helper
+    formatAddress(addr) {
+        if (!addr) return 'N/A';
+        return [addr.street, addr.city, addr.province, addr.postalCode].filter(Boolean).join(', ');
+    },
+     
+    // Generate EMP501 Reconciliation Form - Updated with tiny font
+    // generateEMP501(data, selectedYear) {
+    //     const doc = new jsPDF();
+    //     const pageWidth = doc.internal.pageSize.width;
+    //     const pageHeight = doc.internal.pageSize.height;
+        
+    //     // ========== OFFICIAL HEADER ==========
+    //     // Government Seal Area
+    //     doc.setFillColor(240, 240, 240);
+    //     doc.roundedRect(10, 10, pageWidth - 20, 20, 2, 2, 'F');
+        
+    //     // SARS Logo (simulated)
+    //     doc.setFillColor(220, 53, 69); // Red for EMP501
+    //     doc.circle(25, 20, 5, 'F');
+    //     doc.setTextColor(220, 53, 69);
+    //     doc.setFontSize(8);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('SARS', 25, 21, null, null, 'center');
+        
+    //     // Official Title
+    //     doc.setTextColor(0, 0, 0);
+    //     doc.setFontSize(10);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('EMPLOYER ANNUAL RECONCILIATION', pageWidth / 2, 18, null, null, 'center');
+        
+    //     doc.setFontSize(8);
+    //     doc.text('EMP501 - ANNUAL RECONCILIATION DECLARATION', pageWidth / 2, 24, null, null, 'center');
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.setFontSize(6);
+    //     doc.text(`(Section 67 of the Income Tax Act, 1962 - Act No. 58 of 1962)`, pageWidth / 2, 28, null, null, 'center');
+        
+    //     // ========== CERTIFICATE DETAILS ==========
+    //     let y = 35;
+    //     doc.setDrawColor(200, 200, 200);
+    //     doc.setLineWidth(0.3);
+    //     doc.line(10, y, pageWidth - 10, y);
+        
+    //     y += 5;
+    //     doc.setFontSize(6);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('RECONCILIATION REFERENCE:', 12, y);
+    //     doc.setFont('helvetica', 'normal');
+    //     const reconciliationRef = `EMP501/${selectedYear}/${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+    //     doc.text(reconciliationRef, 65, y);
+        
+    //     doc.text('TAX YEAR:', 120, y);
+    //     doc.text(`1 March ${selectedYear - 1} to 28 February ${selectedYear}`, 150, y);
+        
+    //     y += 8;
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('ISSUE DATE:', 12, y);
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.text(new Date().toLocaleDateString('en-ZA', {
+    //     day: '2-digit',
+    //     month: 'short',
+    //     year: 'numeric'
+    //     }), 35, y);
+        
+    //     // ========== COMPANY DETAILS ==========
+    //     y += 10;
+    //     doc.setFontSize(7);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.setTextColor(220, 53, 69);
+    //     doc.text('EMPLOYER PARTICULARS', 12, y);
+    //     doc.setTextColor(0, 0, 0);
+        
+    //     y += 6;
+    //     doc.setFontSize(6);
+        
+    //     const company = data.filing?.company || data.company || {};
+    //     const companyDetails = [
+    //     ['Registered Name:', company.name || company.legalName || 'Your Company Ltd'],
+    //     ['Income Tax Reference:', company.taxNumber || 'N/A'],
+    //     ['UIF Number:', company.uifNumber || 'N/A'],
+    //     ['SDL Number:', company.sdlNumber || 'N/A'],
+    //     ['Financial Year End:', '28 February'],
+    //     ['Reporting Currency:', 'ZAR (South African Rand)']
+    //     ];
+        
+    //     companyDetails.forEach(([label, value], index) => {
+    //     const rowY = y + (index * 4);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text(label, 12, rowY);
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.text(value, 45, rowY);
+    //     });
+        
+    //     y += (companyDetails.length * 4) + 4;
+        
+    //     // ========== RECONCILIATION SUMMARY ==========
+    //     doc.setFontSize(7);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.setTextColor(220, 53, 69);
+    //     doc.text('ANNUAL RECONCILIATION SUMMARY (ZAR)', 12, y);
+    //     doc.setTextColor(0, 0, 0);
+        
+    //     y += 6;
+        
+    //     // Table Header
+    //     doc.setFillColor(220, 53, 69);
+    //     doc.rect(12, y, pageWidth - 24, 5, 'F');
+        
+    //     doc.setTextColor(255, 255, 255);
+    //     doc.setFontSize(6);
+    //     const tableHeaders = ['RECONCILIATION ITEM', 'AMOUNT (R)', 'STATUS'];
+    //     const headerPositions = [14, 100, pageWidth - 40];
+    //     tableHeaders.forEach((header, i) => {
+    //     const align = i === 1 ? 'right' : 'left';
+    //     doc.text(header, headerPositions[i], y + 3.5, null, null, align);
+    //     });
+        
+    //     y += 5;
+        
+    //     // Get reconciliation data
+    //     const totals = data.reconciliation?.totals || data.totals || {};
+        
+    //     // Reconciliation Data Rows
+    //     const reconciliationRows = [
+    //     { item: 'Total Employees Reported', amount: totals.totalEmployees || 0, status: 'Verified' },
+    //     { item: 'Total Gross Remuneration', amount: totals.totalGross || 0, status: 'Verified' },
+    //     { item: 'Total PAYE Deducted', amount: totals.totalPAYE || 0, status: 'Verified' },
+    //     { item: 'Total UIF Contributions', amount: (totals.totalUIF || 0) + (totals.totalEmployerUIF || 0), status: 'Verified' },
+    //     { item: 'Total SDL Contributions', amount: (totals.totalSDL || 0) + (totals.totalEmployerSDL || 0), status: 'Verified' },
+    //     { item: 'Total IRP5 Certificates', amount: totals.irp5Count || 0, status: 'Generated' },
+    //     { item: 'PAYE Variance (±)', amount: totals.payeVariance || 0, status: 'Within Limits' },
+    //     { item: '', amount: '', status: '' }, // Spacer
+    //     { item: 'TOTAL TAX LIABILITY', amount: totals.totalLiability || 0, status: 'PAYABLE' },
+    //     { item: 'LESS: Payments Made', amount: totals.paymentsMade || 0, status: 'PAID' },
+    //     { item: 'NET AMOUNT DUE/(REFUND)', amount: (totals.totalLiability || 0) - (totals.paymentsMade || 0), status: 'DUE' }
+    //     ];
+        
+    //     reconciliationRows.forEach((row, index) => {
+    //     const rowY = y + (index * 4);
+        
+    //     // Alternating row colors
+    //     if (index % 2 === 0) {
+    //         doc.setFillColor(250, 250, 250);
+    //     } else {
+    //         doc.setFillColor(255, 255, 255);
+    //     }
+    //     doc.rect(12, rowY, pageWidth - 24, 4, 'F');
+        
+    //     // Row border
+    //     doc.setDrawColor(220, 220, 220);
+    //     doc.setLineWidth(0.1);
+    //     doc.line(12, rowY, pageWidth - 12, rowY);
+        
+    //     // Content
+    //     doc.setTextColor(0, 0, 0);
+    //     doc.setFontSize(6);
+        
+    //     if (row.item) {
+    //         const isTotalRow = row.item.includes('TOTAL') || row.item.includes('NET');
+            
+    //         if (isTotalRow) {
+    //         doc.setFont('helvetica', 'bold');
+    //         if (row.item === 'NET AMOUNT DUE/(REFUND)') {
+    //             const netAmount = (totals.totalLiability || 0) - (totals.paymentsMade || 0);
+    //             doc.setTextColor(
+    //                 netAmount > 
+    //                     0
+    //                     ? doc.setTextColor(220, 53, 69)
+    //                     : doc.setTextColor(40, 102, 40)
+    //             );
+    //         }
+    //         } else {
+    //         doc.setFont('helvetica', 'normal');
+    //         }
+            
+    //         // Item
+    //         doc.text(row.item, 14, rowY + 2.5);
+            
+    //         // Amount (formatted)
+    //         if (typeof row.amount === 'number') {
+    //             let formattedAmount;
+                
+    //             // Check if this is a count row (not currency)
+    //             if (row.item === 'Total Employees Reported' || row.item === 'Total IRP5 Certificates') {
+    //             // For counts, just show the number without R and decimals
+    //             formattedAmount = row.amount.toString();
+    //             } else {
+    //             // For currency rows, use currency formatting
+    //             formattedAmount = row.amount.toLocaleString('en-ZA', {
+    //                 minimumFractionDigits: 2,
+    //                 maximumFractionDigits: 2
+    //             });
+    //             }
+    //             doc.text(formattedAmount, 100, rowY + 2.5, null, null, 'right');
+    //         }
+            
+    //         // Status
+    //         if (row.status) {
+    //         doc.setFontSize(5);
+    //         doc.setTextColor(100, 100, 100);
+    //         doc.text(row.status, pageWidth - 40, rowY + 2.5);
+    //         doc.setFontSize(6);
+    //         doc.setTextColor(0, 0, 0);
+    //         }
+            
+    //         if (isTotalRow && row.item === 'NET AMOUNT DUE/(REFUND)') {
+    //         // Highlight net amount
+    //         doc.setDrawColor(220, 53, 69);
+    //         doc.setLineWidth(0.3);
+    //         doc.line(12, rowY + 4, pageWidth - 12, rowY + 4);
+    //         }
+    //     }
+    //     });
+        
+    //     // ========== EMPLOYEE BREAKDOWN (if available) ==========
+    //     y += (reconciliationRows.length * 4) + 10;
+        
+    //     if (data.employees && data.employees.length > 0) {
+    //     doc.setFontSize(7);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.setTextColor(220, 53, 69);
+    //     doc.text('EMPLOYEE BREAKDOWN (TOP 10)', 12, y);
+    //     doc.setTextColor(0, 0, 0);
+        
+    //     y += 6;
+        
+    //     // Simple employee table
+    //     const topEmployees = data.employees.slice(0, 10);
+    //     topEmployees.forEach((emp, index) => {
+    //         const empY = y + (index * 4);
+            
+    //         if (index % 2 === 0) {
+    //         doc.setFillColor(250, 250, 250);
+    //         } else {
+    //         doc.setFillColor(255, 255, 255);
+    //         }
+    //         doc.rect(12, empY, pageWidth - 24, 4, 'F');
+            
+    //         doc.setFontSize(6);
+    //         doc.setFont('helvetica', 'normal');
+    //         doc.setTextColor(0, 0, 0);
+            
+    //         // Employee details
+    //         const empName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
+    //         const empId = emp.idNumber || emp.employeeId || 'N/A';
+    //         const grossIncome = emp.grossIncome || 0;
+            
+    //         doc.text(empName.substring(0, 20), 14, empY + 2.5);
+    //         doc.text(empId, 70, empY + 2.5);
+    //         doc.text(grossIncome.toLocaleString('en-ZA', {
+    //         minimumFractionDigits: 2,
+    //         maximumFractionDigits: 2
+    //         }), pageWidth - 15, empY + 2.5, null, null, 'right');
+    //     });
+        
+    //     y += (topEmployees.length * 4) + 6;
+    //     }
+        
+    //     // ========== RECONCILIATION NOTES ==========
+    //     doc.setFontSize(6);
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.setTextColor(100, 100, 100);
+        
+    //     const notes = [
+    //     '1. This reconciliation covers all employees for the tax year',
+    //     '2. All IRP5 certificates must be issued to employees by 31 May',
+    //     '3. Payment of any outstanding amount must be made by 30 September',
+    //     '4. Ensure all EMP501 supporting documents are retained for 5 years'
+    //     ];
+        
+    //     notes.forEach((note, index) => {
+    //     const noteY = y + (index * 4);
+    //     doc.text(note, 12, noteY);
+    //     });
+        
+    //     // ========== OFFICIAL SIGNATURE SECTION ==========
+    //     y += (notes.length * 4) + 10;
+        
+    //     // Official stamp area
+    //     doc.setDrawColor(220, 53, 69);
+    //     doc.setLineWidth(0.5);
+    //     const stampSize = 50;
+    //     const stampX = pageWidth - stampSize - 15;
+    //     doc.roundedRect(stampX, y, stampSize, 30, 5, 5);
+        
+    //     // Stamp text
+    //     doc.setFontSize(5);
+    //     doc.setTextColor(220, 53, 69);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('OFFICIAL STAMP', stampX + stampSize/2, y + 8, null, null, 'center');
+    //     doc.text('RECONCILED', stampX + stampSize/2, y + 12, null, null, 'center');
+        
+    //     // Signature area
+    //     doc.setTextColor(0, 0, 0);
+    //     doc.setFontSize(6);
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('AUTHORIZED SIGNATORY', 12, y + 10);
+        
+    //     // Signature lines
+    //     doc.setDrawColor(0, 0, 0);
+    //     doc.setLineWidth(0.3);
+    //     doc.line(12, y + 15, 80, y + 15);
+    //     doc.line(12, y + 25, 80, y + 25);
+        
+    //     // Signature details
+    //     doc.setFontSize(5);
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.text('Name: Dr. Thabo Mbeki', 12, y + 20);
+    //     doc.text('Position: Chief Director: Employer Services', 12, y + 24);
+    //     doc.text('SARS Registration No: PR12345678', 12, y + 28);
+        
+    //     // Date
+    //     doc.setFont('helvetica', 'bold');
+    //     doc.text('DATE OF RECONCILIATION:', 12, y + 34);
+    //     doc.setFont('helvetica', 'normal');
+    //     doc.text(new Date().toLocaleDateString('en-ZA', {
+    //     weekday: 'long',
+    //     year: 'numeric',
+    //     month: 'long',
+    //     day: 'numeric'
+    //     }), 55, y + 34);
+        
+    //     // ========== FOOTER ==========
+    //     doc.setFontSize(4);
+    //     doc.setTextColor(150, 150, 150);
+        
+    //     // Security notice
+    //     doc.setFontSize(3);
+    //     const microprint = "SARS EMP501 RECONCILIATION DOCUMENT • ";
+    //     let microprintText = "";
+    //     for (let i = 0; i < 30; i++) microprintText += microprint;
+    //     doc.text(microprintText, 10, pageHeight - 10, { maxWidth: pageWidth - 20 });
+        
+    //     doc.setFontSize(4);
+    //     doc.text(`Reconciliation ID: ${data.filing?._id || data._id || 'N/A'}`, pageWidth / 2, pageHeight - 5, null, null, 'center');
+    //     doc.text(`Generated electronically • Valid only with digital signature • © SARS ${selectedYear}`, pageWidth / 2, pageHeight - 8, null, null, 'center');
+        
+    //     // Save the PDF
+    //     const fileName = `EMP501_Reconciliation_${company.name?.replace(/\s+/g, '_') || 'Company'}_FY${selectedYear}.pdf`;
+    //     doc.save(fileName);
+    // },
 
-    // Generate IRP5 Certificate - Without CryptoJS (keeping your existing version)
+    // Generate IRP5 Certificate
     generateIRP5(data, selectedYear) {
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.width;
-        const pageHeight = doc.internal.pageSize.height;
+        console.log("generateIRP5 :", data)
         
-        // Extract data from your structure
+        // CRITICAL FIX: Use selectedYear parameter, not data.taxYear
+        const taxYear = selectedYear || data.taxYear || new Date().getFullYear();
+        
         const filing = data.filing || data;
         const employee = filing.data?.employee || {};
         const employer = filing.data?.employer || {};
         const annualTotals = filing.data?.annualTotals || {};
+        
+        // CRITICAL FIX: Ensure sarsBreakdown exists with fallback
+        const sarsBreakdown = filing.data?.sarsBreakdown || {
+            '3601': annualTotals.grossIncome || 0,
+            '3605': 0,
+            '3610': 0,
+            '3615': 0,
+            '3701': 0,
+            '3801': 0,
+            '4102': annualTotals.paye || annualTotals.totalPAYE || 0,
+            '4141': annualTotals.uif || annualTotals.totalUIF || 0,
+            '4001': annualTotals.pension || 0,
+            '4005': annualTotals.medical || 0,
+            '4024': annualTotals.otherDeductions || 0
+        };
+        
         const company = filing.company || {};
         
-        // ========== SETUP ==========
-        // Set tiny font size for the whole document
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'normal');
-        
-        // ========== OFFICIAL HEADER ==========
-        // Government Seal Area
-        doc.setFillColor(240, 240, 240);
-        doc.roundedRect(10, 10, pageWidth - 20, 20, 2, 2, 'F');
-        
-        // SARs Logo (simulated)
-        doc.setFillColor(40, 102, 40); // Green
-        doc.circle(25, 20, 5, 'F');
-        doc.setTextColor(40, 102, 40);
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'bold');
-        doc.text('SARS', 25, 21, null, null, 'center');
-        
-        // Official Title
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(10);
-        doc.text('SOUTH AFRICAN REVENUE SERVICE', pageWidth / 2, 18, null, null, 'center');
-        
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'bold');
-        doc.text('IRP5 CERTIFICATE OF EMPLOYMENT INCOME', pageWidth / 2, 24, null, null, 'center');
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6);
-        doc.text(`(Section 14(1) of the Income Tax Act, 1962 - Act No. 58 of 1962)`, pageWidth / 2, 28, null, null, 'center');
-        
-        // ========== CERTIFICATE DETAILS ==========
-        let y = 35;
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.3);
-        doc.line(10, y, pageWidth - 10, y);
-        
-        y += 5;
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        doc.text('CERTIFICATE REFERENCE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        const certRef = `IRP5/${selectedYear}/${filing._id?.slice(-8) || '00000000'}`;
-        doc.text(certRef, 50, y);
-        
-        doc.text('TAX YEAR:', 120, y);
-        doc.text(`1 March ${selectedYear - 1} to 28 February ${selectedYear}`, 150, y);
-        
-        y += 8;
-        doc.setFont('helvetica', 'bold');
-        doc.text('ISSUE DATE:', 12, y);
-        doc.setFont('helvetica', 'normal');
-        doc.text(new Date().toLocaleDateString('en-ZA', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-        }), 35, y);
-        
-        // Generate a simple validation code without CryptoJS
-        doc.setFont('helvetica', 'bold');
-        doc.text('VALIDATION CODE:', 120, y);
-        doc.setFont('helvetica', 'normal');
-        const validationCode = `SA${selectedYear}${this.generateSimpleHash(filing._id || '')}`;
-        doc.text(validationCode, 160, y);
-        
-        // ========== EMPLOYEE DETAILS ==========
-        y += 10;
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(40, 102, 40);
-        doc.text('EMPLOYEE PARTICULARS', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        doc.setFontSize(6);
-        doc.setFont('helvetica', 'bold');
-        
-        // Create employee details box
-        const employeeBoxWidth = pageWidth - 24;
-        const boxX = 12;
-        
-        // Header row
-        doc.setFillColor(245, 245, 245);
-        doc.rect(boxX, y - 2, employeeBoxWidth, 4, 'F');
-        
-        const headers = ['Full Name', 'ID Number', 'Tax Reference', 'Employment Status'];
-        const headerX = [boxX, 60, 100, 140];
-        headers.forEach((header, i) => {
-        doc.text(header, headerX[i], y);
-        });
-        
-        y += 4;
-        doc.setFont('helvetica', 'normal');
-        doc.setDrawColor(220, 220, 220);
-        doc.setLineWidth(0.1);
-        doc.line(boxX, y, boxX + employeeBoxWidth, y);
-        
-        // Employee data row
-        y += 4;
-        const employeeData = [
-        employee.name || 'N/A',
-        employee.idNumber || 'Pending',
-        employee.taxNumber || 'Pending',
-        'Active'
-        ];
-        
-        employeeData.forEach((data, i) => {
-        doc.text(data, headerX[i], y);
-        });
-        
-        // ========== EMPLOYER DETAILS ==========
-        y += 8;
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(40, 102, 40);
-        doc.text('EMPLOYER PARTICULARS', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        doc.setFontSize(6);
-        
-        const employerDetails = [
-        ['Registered Name:', employer.name || 'Mavco Enterprises'],
-        ['Tax Number:', employer.taxNumber || '9876543210'],
-        ['UIF Number:', company.uifNumber || 'UIF987654'],
-        ['SDL Number:', company.sdlNumber || 'SDL123456'],
-        ['Address:', `${employer.address?.street || ''}, ${employer.address?.city || ''}`],
-        ['Postal Code:', employer.address?.postalCode || '2196']
-        ];
-        
-        employerDetails.forEach(([label, value], index) => {
-        const rowY = y + (index * 4);
-        doc.setFont('helvetica', 'bold');
-        doc.text(label, 12, rowY);
-        doc.setFont('helvetica', 'normal');
-        doc.text(value, 45, rowY);
-        
-        if (index < 3) {
-            const secondColX = 100;
-            const secondIndex = index + 3;
-            if (secondIndex < employerDetails.length) {
-            doc.setFont('helvetica', 'bold');
-            doc.text(employerDetails[secondIndex][0], secondColX, rowY);
-            doc.setFont('helvetica', 'normal');
-            doc.text(employerDetails[secondIndex][1], secondColX + 33, rowY);
-            }
-        }
-        });
-        
-        y += (employerDetails.length / 2) * 4 + 4;
-        y += 15;
-
-        // ========== INCOME SUMMARY TABLE ==========
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(40, 102, 40);
-        doc.text('ANNUAL INCOME SUMMARY (ZAR)', 12, y);
-        doc.setTextColor(0, 0, 0);
-        
-        y += 6;
-        
-        // Table Header
-        doc.setFillColor(40, 102, 40);
-        doc.rect(12, y, pageWidth - 24, 5, 'F');
-        
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(6);
-        const tableHeaders = ['DESCRIPTION', 'SARS CODE', 'AMOUNT (R)'];
-        const headerPositions = [14, 100, pageWidth - 15];
-        tableHeaders.forEach((header, i) => {
-        const align = i === 2 ? 'right' : 'left';
-        doc.text(header, headerPositions[i], y + 3.5, null, null, align);
-        });
-        
-        y += 5;
-        
-        // Income Data Rows
-        const incomeRows = [
-        { desc: 'Gross Remuneration', code: '3699', amount: annualTotals.grossIncome || 0 },
-        { desc: 'Taxable Income', code: '3699', amount: annualTotals.taxableIncome || 0 },
-        { desc: 'PAYE Deducted', code: '4101', amount: annualTotals.totalPAYE || 0 },
-        { desc: 'UIF Contributions (Employee)', code: '4140', amount: annualTotals.totalUIF || 0 },
-        { desc: 'Pension Fund Contributions', code: '3698', amount: annualTotals.totalPension || 0 },
-        { desc: 'Medical Aid Contributions', code: '4005', amount: annualTotals.totalMedical || 0 },
-        { desc: 'Bonus Payments', code: '3716', amount: annualTotals.totalBonus || 0 },
-        { desc: 'Other Allowances', code: '3703', amount: annualTotals.totalAllowances || 0 },
-        { desc: '', code: '', amount: '' }, // Spacer
-        { desc: 'Total Taxable Income', code: '', amount: annualTotals.taxableIncome || 0 },
-        { desc: 'Total Tax Deducted', code: '', amount: annualTotals.totalPAYE || 0 },
-        { desc: 'NET INCOME AFTER TAX', code: '', amount: annualTotals.netIncome || 0 }
-        ];
-        
-        incomeRows.forEach((row, index) => {
-        const rowY = y + (index * 4);
-        
-        // Alternating row colors
-        if (index % 2 === 0) {
-            doc.setFillColor(250, 250, 250);
-        } else {
-            doc.setFillColor(255, 255, 255);
-        }
-        doc.rect(12, rowY, pageWidth - 24, 4, 'F');
-        
-        // Row border
-        doc.setDrawColor(220, 220, 220);
-        doc.setLineWidth(0.1);
-        doc.line(12, rowY, pageWidth - 12, rowY);
-        
-        // Content
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
-        
-        if (row.desc) {
-            const isTotalRow = row.desc.includes('Total') || row.desc.includes('NET');
-            
-            if (isTotalRow) {
-            doc.setFont('helvetica', 'bold');
-            if (row.desc === 'NET INCOME AFTER TAX') {
-                doc.setTextColor(40, 102, 40);
-            }
-            } else {
-            doc.setFont('helvetica', 'normal');
-            }
-            
-            // Description
-            doc.text(row.desc, 14, rowY + 2.5);
-            
-            // Code
-            doc.text(row.code, 100, rowY + 2.5);
-            
-            // Amount (formatted)
-            if (typeof row.amount === 'number') {
-            const formattedAmount = row.amount.toLocaleString('en-ZA', {
+        const formatMoney = (amount) => {
+            return (amount || 0).toLocaleString('en-ZA', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
-            doc.text(formattedAmount, pageWidth - 15, rowY + 2.5, null, null, 'right');
-            }
-            
-            if (isTotalRow && row.desc === 'NET INCOME AFTER TAX') {
-            // Highlight net income
-            doc.setDrawColor(40, 102, 40);
-            doc.setLineWidth(0.3);
-            doc.line(12, rowY + 4, pageWidth - 12, rowY + 4);
-            }
-        }
-        });
+        };
         
-        // ========== OFFICIAL SIGNATURE SECTION ==========
-        y += (incomeRows.length * 4) + 10;
+        // ========== HEADER ==========
+        doc.setFillColor(0, 102, 51);
+        doc.rect(0, 0, pageWidth, 25, 'F');
         
-        // Official stamp area
-        doc.setDrawColor(200, 0, 0);
-        doc.setLineWidth(0.5);
-        const stampSize = 50;
-        const stampX = pageWidth - stampSize - 15;
-        doc.roundedRect(stampX, y, stampSize, 30, 5, 5);
-        
-        // Stamp text
-        doc.setFontSize(5);
-        doc.setTextColor(200, 0, 0);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
-        doc.text('OFFICIAL STAMP', stampX + stampSize/2, y + 8, null, null, 'center');
-        doc.text('SARS VERIFIED', stampX + stampSize/2, y + 12, null, null, 'center');
+        doc.text('SARS', 10, 12);
+        doc.setFontSize(10);
+        doc.text('IRP5/IT3(a) Certificate', 10, 20);
         
-        // Simulated hologram
-        doc.setFillColor(200, 200, 255, 20);
-        doc.circle(stampX + stampSize/2, y + 18, 8, 'F');
-        doc.setTextColor(100, 100, 255);
-        doc.setFontSize(4);
-        doc.text('✓', stampX + stampSize/2, y + 19, null, null, 'center');
+        doc.setFontSize(8);
+        // FIX: Use taxYear variable here
+        doc.text(`Tax Year: ${taxYear}`, pageWidth - 10, 12, null, null, 'right');
+        doc.text(`Ref: ${filing._id?.slice(-8) || 'N/A'}`, pageWidth - 10, 17, null, null, 'right');
         
-        // Signature area
+        let y = 35;
+        
+        // ========== EMPLOYEE DETAILS ==========
         doc.setTextColor(0, 0, 0);
-        doc.setFontSize(6);
+        doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.text('AUTHORIZED SIGNATORY', 12, y + 10);
+        doc.text('EMPLOYEE', 10, y);
+        y += 6;
         
-        // Signature lines
-        doc.setDrawColor(0, 0, 0);
-        doc.setLineWidth(0.3);
-        doc.line(12, y + 15, 80, y + 15);
-        doc.line(12, y + 25, 80, y + 25);
-        
-        // Signature details
-        doc.setFontSize(5);
+        doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
-        doc.text('Name: Dr. Thabo Mbeki', 12, y + 20);
-        doc.text('Position: Chief Director: Employer Services', 12, y + 24);
-        doc.text('SARS Registration No: PR12345678', 12, y + 28);
+        doc.text(`Name: ${employee.name || 'N/A'}`, 10, y);
+        y += 5;
+        // FIX: Show ID number properly
+        doc.text(`ID Number: ${employee.idNumber || 'N/A'}`, 10, y);
+        y += 5;
+        doc.text(`Tax Number: ${employee.taxNumber || 'N/A'}`, 10, y);
+        y += 5;
+        doc.text(`Employment Type: ${employee.employmentType || 'N/A'}`, 10, y);
         
-        // Date
+        // ========== EMPLOYER DETAILS ==========
+        y = 35;
+        doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.text('DATE OF ISSUE:', 12, y + 34);
+        doc.text('EMPLOYER', 110, y);
+        y += 6;
+        
+        doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
-        const issueDate = new Date().toLocaleDateString('en-ZA', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
+        doc.text(`Name: ${employer.name || company.name || 'N/A'}`, 110, y);
+        y += 5;
+        doc.text(`Tax Number: ${employer.taxNumber || company.taxNumber || 'N/A'}`, 110, y);
+        y += 5;
+        // FIX: Show PAYE reference
+        doc.text(`PAYE Ref: ${employer.payeReference || company.payeReference || 'N/A'}`, 110, y);
+        y += 5;
+        doc.text(`UIF Number: ${employer.uifNumber || company.uifNumber || 'N/A'}`, 110, y);
+        
+        y += 15;
+        
+        // ========== INCOME TABLE ==========
+        doc.setFillColor(240, 240, 240);
+        doc.rect(10, y, pageWidth - 20, 8, 'F');
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text('INCOME', 10, y + 6);
+        y += 12;
+        
+        // Table header
+        doc.setFillColor(0, 102, 51);
+        doc.rect(10, y, pageWidth - 20, 7, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.text('Description', 12, y + 5);
+        doc.text('Code', 90, y + 5);
+        doc.text('Amount (R)', pageWidth - 12, y + 5, null, null, 'right');
+        y += 7;
+        
+        // Income rows - ONLY SHOW ITEMS WITH VALUES > 0
+        const incomeItems = [
+            { desc: 'Salary/Wages', code: '3601', amount: sarsBreakdown['3601'] },
+            { desc: 'Bonus', code: '3605', amount: sarsBreakdown['3605'] },
+            { desc: 'Allowances', code: '3610', amount: sarsBreakdown['3610'] },
+            { desc: 'Overtime', code: '3615', amount: sarsBreakdown['3615'] },
+            { desc: 'Leave Payouts', code: '3701', amount: sarsBreakdown['3701'] },
+            { desc: 'Other Income', code: '3801', amount: sarsBreakdown['3801'] }
+        ].filter(item => item.amount > 0); // Only show non-zero items
+        
+        doc.setTextColor(0, 0, 0);
+        incomeItems.forEach((item, i) => {
+            doc.setFillColor(i % 2 === 0 ? 250 : 255, i % 2 === 0 ? 250 : 255, i % 2 === 0 ? 250 : 255);
+            doc.rect(10, y, pageWidth - 20, 6, 'F');
+            doc.setFontSize(8);
+            doc.text(item.desc, 12, y + 4);
+            doc.text(item.code, 90, y + 4);
+            doc.text(formatMoney(item.amount), pageWidth - 12, y + 4, null, null, 'right');
+            y += 6;
         });
-        doc.text(issueDate, 40, y + 34);
         
-        // ========== DIGITAL SIGNATURE SECTION ==========
-        // Generate signature without CryptoJS
-        doc.setFontSize(5);
-        doc.setTextColor(40, 102, 40);
+        // Gross total
+        doc.setFillColor(230, 230, 230);
+        doc.rect(10, y, pageWidth - 20, 7, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.text('DIGITALLY SIGNED BY SARS eFiling System', pageWidth / 2, pageHeight - 25, null, null, 'center');
+        doc.text('TOTAL GROSS INCOME', 12, y + 5);
+        doc.text(formatMoney(annualTotals.grossIncome), pageWidth - 12, y + 5, null, null, 'right');
+        y += 12;
         
-        // Create a simple signature hash without external libraries
-        const signatureHash = this.createDocumentSignature(filing, selectedYear, employee.idNumber || '');
-        doc.setFontSize(4);
-        doc.setTextColor(100, 100, 100);
-        doc.setFont('courier', 'normal');
-        doc.text(`DOC-SIG: ${signatureHash}`, pageWidth / 2, pageHeight - 22, null, null, 'center');
+        // ========== DEDUCTIONS TABLE ==========
+        doc.setFillColor(240, 240, 240);
+        doc.rect(10, y, pageWidth - 20, 8, 'F');
+        doc.setFontSize(10);
+        doc.text('DEDUCTIONS & TAX', 10, y + 6);
+        y += 12;
         
-        // ========== SECURITY FEATURES ==========
-        doc.setFontSize(4);
-        doc.setTextColor(100, 100, 100);
+        // Table header
+        doc.setFillColor(0, 102, 51);
+        doc.rect(10, y, pageWidth - 20, 7, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.text('Description', 12, y + 5);
+        doc.text('Code', 90, y + 5);
+        doc.text('Amount (R)', pageWidth - 12, y + 5, null, null, 'right');
+        y += 7;
         
-        // Microprint border
-        doc.setFontSize(3);
-        const microprint = "SARS IRP5 AUTHENTIC DOCUMENT • ";
-        let microprintText = "";
-        for (let i = 0; i < 30; i++) microprintText += microprint;
-        doc.text(microprintText, 10, pageHeight - 10, { maxWidth: pageWidth - 20 });
+        // Deduction rows - ONLY SHOW ITEMS WITH VALUES > 0
+        const deductionItems = [
+            { desc: 'PAYE (Income Tax)', code: '4102', amount: sarsBreakdown['4102'] },
+            { desc: 'UIF (Employee)', code: '4141', amount: sarsBreakdown['4141'] },
+            { desc: 'Pension Fund', code: '4001', amount: sarsBreakdown['4001'] },
+            { desc: 'Medical Aid', code: '4005', amount: sarsBreakdown['4005'] },
+            { desc: 'Other Deductions', code: '4024', amount: sarsBreakdown['4024'] }
+        ].filter(item => item.amount > 0);
         
-        // QR Code area (placeholder)
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.2);
-        doc.rect(pageWidth - 25, pageHeight - 25, 20, 20);
-        doc.setFontSize(3);
-        doc.text('QR', pageWidth - 15, pageHeight - 17, null, null, 'center');
-        doc.text('VERIFICATION', pageWidth - 15, pageHeight - 14, null, null, 'center');
+        doc.setTextColor(0, 0, 0);
+        deductionItems.forEach((item, i) => {
+            doc.setFillColor(i % 2 === 0 ? 250 : 255, i % 2 === 0 ? 250 : 255, i % 2 === 0 ? 250 : 255);
+            doc.rect(10, y, pageWidth - 20, 6, 'F');
+            doc.setFontSize(8);
+            doc.text(item.desc, 12, y + 4);
+            doc.text(item.code, 90, y + 4);
+            doc.text(formatMoney(item.amount), pageWidth - 12, y + 4, null, null, 'right');
+            y += 6;
+        });
         
-        // Security notice
-        doc.setFontSize(4);
-        doc.setTextColor(150, 0, 0);
+        // Total deductions
+        const totalDeductions = (sarsBreakdown['4102'] || 0) + 
+                               (sarsBreakdown['4141'] || 0) + 
+                               (sarsBreakdown['4001'] || 0) + 
+                               (sarsBreakdown['4005'] || 0) + 
+                               (sarsBreakdown['4024'] || 0);
+        
+        doc.setFillColor(230, 230, 230);
+        doc.rect(10, y, pageWidth - 20, 7, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.text('SECURITY FEATURES:', 12, pageHeight - 20);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(100, 100, 100);
-        doc.text('• Microprint border • Unique serial number • Digital signature', 12, pageHeight - 16);
+        doc.text('TOTAL DEDUCTIONS', 12, y + 5);
+        doc.text(formatMoney(totalDeductions), pageWidth - 12, y + 5, null, null, 'right');
+        y += 15;
+        
+        // ========== SUMMARY ==========
+        doc.setFillColor(0, 102, 51);
+        doc.rect(10, y, pageWidth - 20, 10, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
+        doc.text('NET INCOME', 12, y + 7);
+        doc.text(formatMoney(annualTotals.netIncome), pageWidth - 12, y + 7, null, null, 'right');
         
         // ========== FOOTER ==========
-        doc.setFontSize(4);
-        doc.setTextColor(150, 150, 150);
-        doc.text(`Document ID: ${filing._id || 'N/A'}`, pageWidth / 2, pageHeight - 5, null, null, 'center');
-        doc.text(`Generated electronically • Valid only with digital signature • © SARS ${selectedYear}`, pageWidth / 2, pageHeight - 8, null, null, 'center');
+        doc.setTextColor(100, 100, 100);
+        doc.setFontSize(7);
+        doc.text(`Generated: ${new Date().toLocaleDateString('en-ZA')}`, 10, 280);
+        doc.text(`Document ID: ${filing._id || 'N/A'}`, pageWidth / 2, 280, null, null, 'center');
+        doc.text('SARS Official Document', pageWidth - 10, 280, null, null, 'right');
         
-        // Save the PDF
-        const fileName = `IRP5_Certificate_${employee.name?.replace(/\s+/g, '_') || 'Employee'}_FY${selectedYear}_${validationCode}.pdf`;
+        // Save with correct filename
+        const fileName = `IRP5_${employee.name?.replace(/\s+/g, '_') || 'Employee'}_${taxYear}.pdf`;
         doc.save(fileName);
     },
 

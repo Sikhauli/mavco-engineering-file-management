@@ -410,7 +410,7 @@ const createPayrun = async (req, res) => {
   const session = await mongoose.startSession();
 
   try {
-    const { name, payPeriod, employeeIds, frequency = 'monthly', payDay, autoCollect = true } = req.body;
+    const { name, payPeriod, employeeIds, frequency = 'monthly', payDay, autoCollect = true,  autoCalculate = true  } = req.body;
     
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -502,19 +502,6 @@ const createPayrun = async (req, res) => {
         collectLeaveData(allEmployeeIds, user.company),
         collectOvertimeData(allEmployeeIds, user.company)
       ]);
-
-      // Get monthly summary
-      const monthlySummary = await getCurrentMonthSummary(allEmployeeIds, user.company);
-      
-      console.log('CURRENT MONTH DATA COLLECTION SUMMARY:', {
-        timesheetsFound: timesheetData.length,
-        leaveFound: leaveData.length,
-        overtimeFound: overtimeData.length,
-        totalOvertimeHours: monthlySummary.overtime.totalHours,
-        totalOvertimeAmount: monthlySummary.overtime.totalAmount,
-        totalLeaveDays: monthlySummary.leave.totalDays,
-        monthlySummary
-      });
     }
 
     // Build employee payroll entries with integration data
@@ -567,6 +554,19 @@ const createPayrun = async (req, res) => {
 
     await payrun.save({ session });
     await session.commitTransaction();
+
+    // ✅ AUTO-CALCULATE: If requested, delegate to calculatePayrun
+    if (autoCalculate) {
+      // End session before calling calculatePayrun (it starts its own)
+      session.endSession();
+      
+      // Set up req.params for calculatePayrun
+      req.params = { id: payrun._id.toString() };
+      
+      // Delegate to calculatePayrun - it will handle the response
+      return calculatePayrun(req, res);
+    }
+    
 
     // Populate and return
     const populatedPayrun = await Payrun.findById(payrun._id)
@@ -1548,7 +1548,7 @@ const disburseWallets = async (req, res) => {
 
     if (!payrun) return res.status(404).json({ message: 'Payrun not found' });
 
-    if (!validStatuses.includes('processed', 'on_going')) {
+    if (!['processed', 'on_going'].includes(payrun.status)) {
       return res.status(400).json({ 
         message: 'Payrun must be processed',
         currentStatus: payrun.status 

@@ -61,12 +61,12 @@ const FolderCard = ({ data, onDelete, onClick, isAllowed }) => {
       variants={itemVariants}
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
-      className={`min-w-[200px] relative group ${isRestricted ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+      className={`min-w-50 relative group ${isRestricted ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
       onClick={() => !isRestricted && onClick()}
     >
       <div 
         className={`
-          relative p-3 rounded-xl transition-all duration-300 overflow-hidden h-36
+          relative p-3 mx-1 rounded-xl transition-all duration-300 overflow-hidden h-36
           ${isHovered && !isRestricted ? 'scale-[0.98] shadow-xl' : 'shadow-md'}
         `} 
         style={{ backgroundColor: data.color }}

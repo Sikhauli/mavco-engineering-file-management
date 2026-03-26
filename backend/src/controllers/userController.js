@@ -289,20 +289,30 @@ const updateUser = async (req, res) => {
 };
 
 const deleteUser = async (req, res) => {
-  //Check if document exists
-  const userExists = await documentExists(res, req.params.id, User);
-  if (!userExists) return routeErrors(res, "", "User does not exist.");
-  const oldImage = userExists?.avatar;
+  try {
+    // Check if document exists
+    const userExists = await documentExists(res, req.params.id, User);
+    if (!userExists) return routeErrors(res, "", "User does not exist.");
 
-  User.findByIdAndDelete(req.params.id)
-    .then((result) => {
-      if (oldImage) deleteFiles(oldImage);
-      res.send("User deleted!");
-    })
-    .catch((error) => {
-      routeErrors(res, error, "Unable to delete user!");
-    });
+    const oldImage = userExists?.avatar;
+    const userEmail = userExists?.email;
+
+    await User.findByIdAndDelete(req.params.id);
+
+    // Delete avatar
+    if (oldImage) deleteFiles(oldImage);
+
+    // Delete invitation linked to the user
+    if (userEmail) {
+      await Invitation.findOneAndDelete({ email: userEmail });
+    }
+
+    res.send("User deleted!");
+  } catch (error) {
+    routeErrors(res, error, "Unable to delete user!");
+  }
 };
+
 
 // for data persistance
 const authenticateUser = async (req, res) => {

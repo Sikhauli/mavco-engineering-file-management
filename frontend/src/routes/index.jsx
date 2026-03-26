@@ -90,39 +90,39 @@ const menuItems = {
       label: "Team Management", 
       icon: <RiTeamLine className="w-5 h-5" />
     },
-    { 
-      path: "/payroll", 
-      label: "Payroll", 
-      icon: <RiBankLine className="w-5 h-5" />,
-      badge: "incoming",
-      subItems: [
-        { 
-          path: "/payroll/employees", 
-          label: "Employees",
-          icon: <UsersIcon className="w-4 h-4" />, 
-        },
-        { 
-          path: "/payroll/payruns", 
-          label: "Pay Runs",
-          icon: <CurrencyDollarIcon className="w-4 h-4" />, 
-        },
-        { 
-          path: "/payroll/filing", 
-          label: "Filing",
-          icon: <TfiWrite className="w-4 h-4" />, 
-        },
-        { 
-          path: "/payroll/reports", 
-          label: "Reports",
-          icon: <ChartBarIcon className="w-4 h-4" />, 
-        },
-      ]
-    },
-    { 
-      path: "/leave/management", 
-      label: "Time & Attendance", 
-      icon: <FaCalendarCheck className="w-5 h-5" />
-    },
+    // { 
+    //   path: "/payroll", 
+    //   label: "Payroll", 
+    //   icon: <RiBankLine className="w-5 h-5" />,
+    //   badge: "incoming",
+    //   subItems: [
+    //     { 
+    //       path: "/payroll/employees", 
+    //       label: "Employees",
+    //       icon: <UsersIcon className="w-4 h-4" />, 
+    //     },
+    //     { 
+    //       path: "/payroll/payruns", 
+    //       label: "Pay Runs",
+    //       icon: <CurrencyDollarIcon className="w-4 h-4" />, 
+    //     },
+    //     { 
+    //       path: "/payroll/filing", 
+    //       label: "Filing",
+    //       icon: <TfiWrite className="w-4 h-4" />, 
+    //     },
+    //     { 
+    //       path: "/payroll/reports", 
+    //       label: "Reports",
+    //       icon: <ChartBarIcon className="w-4 h-4" />, 
+    //     },
+    //   ]
+    // },
+    // { 
+    //   path: "/leave/management", 
+    //   label: "Time & Attendance", 
+    //   icon: <FaCalendarCheck className="w-5 h-5" />
+    // },
     // { 
     //   path: "/hr", 
     //   label: "HR Portal", 
@@ -323,11 +323,11 @@ const menuItems = {
     //   label: "Achievements", 
     //   icon: <FiAward className="w-5 h-5" />
     // },
-     { 
-      path: "employee/leave/management", 
-      label: "Time & Attendance", 
-      icon: <PiBuildingOffice className="w-5 h-5" />
-    },
+    //  { 
+    //   path: "employee/leave/management", 
+    //   label: "Time & Attendance", 
+    //   icon: <PiBuildingOffice className="w-5 h-5" />
+    // },
     { 
       path: "employee/profile", 
       label: "My Profile", 

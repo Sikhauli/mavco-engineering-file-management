@@ -5,7 +5,7 @@ const { uploadToS3, deleteFromS3, generateSignedUrl, generateDownloadUrl, genera
 const { routeErrors, documentExists } = require("../helpers/helper");
 const crypto = require('crypto');
 
-// Helper function to generate file names
+// Helper function to generate file names.
 const generateFileName = (bytes = 32) => crypto.randomBytes(bytes).toString('hex');
 
 const uploadForCompanyController = async (req, res) => {
@@ -203,16 +203,18 @@ const getOwnerPostsController = async (req, res) => {
   }
 };
 
-
 const getPostUnapprovedController = async (req, res) => {
   try {
-    // Find all posts where approved is false (for all users)
-    const posts = await Upload.find({ 
-      isApproved: 'pending'  // Only filter by approved false, no user restriction
-    })
-    .sort({ created: -1 })
-    .populate('editor')
-    .populate('owner'); // Also populate owner info to know which user each post belongs to
+    // Always filter for documents that have an owner field (from uploadForOwnerController)
+    const filter = { 
+      isApproved: 'pending',
+      owner: { $exists: true, $ne: null }  // Only documents with owner field
+    };
+    
+    const posts = await Upload.find(filter)
+      .sort({ created: -1 })
+      .populate('editor')
+      .populate('owner');
 
     // Attach image URL to each post asynchronously
     const postsWithUrls = await Promise.all(posts.map(async (post) => {

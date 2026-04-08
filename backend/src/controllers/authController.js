@@ -425,6 +425,7 @@ const authenticateUser = async (req, res) => {
 };
 
 module.exports = {
+  confirmVerificationCode,
   authenticateUser,
   registerUser,
   sendOtp,

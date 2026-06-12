@@ -27,6 +27,7 @@ import ForgotPassword from "./pages/auth/forgot-password";
 import Settings from "./pages/settings"
 import InitiateLearners from './pages/auth/initiateLearners'
 import DocumentManager from './pages/EmployeeManagement/DocumentManager.jsx'
+import Applications from './pages/Applications'
 
 // Dashboards
 import StudentsDashboard from './pages/LearnerManagement/dashboard'
@@ -125,6 +126,10 @@ const router = createBrowserRouter([
       {
         path: "folder/:id",
         element: <Folder />,
+      },
+      {
+        path: "recruitment",
+        element: <Applications />,
       },
       {
         path: "payroll",

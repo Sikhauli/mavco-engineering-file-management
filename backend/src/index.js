@@ -1,10 +1,12 @@
 'use strict'; 
+
 const dotenv = require("dotenv");
 const express = require("express");
 const { createServer } = require('http');
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const helmet = require('helmet');
+const morgan = require('morgan');
 const hpp = require('hpp'); // HTTP Parameter Pollution protection
 const mongoSanitize = require('express-mongo-sanitize'); // Data sanitization
 const cookieParser = require("cookie-parser");
@@ -21,6 +23,7 @@ const examRoute = require("./routes/exam")
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const holidayRoutes = require('./routes/holidayRoutes')
 const featureFlagsRoutes = require('./routes/featureFlagsRoutes');
+const recruitmentRoutes = require('./routes/recruitment.routes');
 
 // Payroll routes
 const employeeRoutes = require('./routes/employee');
@@ -95,11 +98,14 @@ const limiter = rateLimit({
 });
 
 // Security middleware
-// app.use(limiter);
+app.use(limiter);
 app.use(helmet());
 app.use(compression());
 app.use(hpp()); 
 app.use(mongoSanitize());
+app.use(express.json({limit: '10mb'}));
+app.use(express.urlencoded({extended: true,limit: '10mb'}));
+app.use(morgan('dev'));
 
 app.set('trust proxy', true);
 app.set('trust proxy', 1); // If behind one proxy (like Nginx)
@@ -110,7 +116,7 @@ app.use(cookieParser());
 app.use("/api/uploads", express.static("./src/uploads")); //for accessing images
 app.use(
   cors({
-    origin: ['https://mavco-preview.netlify.app', 'https://mavco-client-site.netlify.app', 'http://localhost:5173'],
+    origin: ['https://mavco-preview.netlify.app', 'https://mavco-client-site.netlify.app', 'http://localhost:5173', 'http://localhost:5174'],
     credentials: true,
   })
 );
@@ -130,6 +136,7 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/holidays', holidayRoutes);
 app.use('/api/payslip', payslipRoutes);
 app.use('/api/feature-flags', featureFlagsRoutes);
+app.use('/api/recruitment', recruitmentRoutes);
 
 // Initialize cron jobs
 require('./utils/cronJobs');
@@ -160,6 +167,20 @@ const initializeHolidays = async () => {
 };
 
 initializeHolidays()
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Endpoint not found'
+  });
+});
 
 // Enhanced error handlers (should be after all other middlewares ALWAYS!!!)
 const { handleMulterError, errorHandler, notFoundHandler } = require('./Middleware/errorHandler');

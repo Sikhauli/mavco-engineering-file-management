@@ -9,86 +9,65 @@ const crypto = require('crypto');
 const generateFileName = (bytes = 32) => crypto.randomBytes(bytes).toString('hex');
 
 const uploadForCompanyController = async (req, res) => {
-    const files = req.files; 
-    const editor = req.body.editor;
-    const uploadedFiles = []; 
-  
-    if (!files || files.length === 0) {
-      return res.status(400).send('No files uploaded.');
-    }
-  
-    try {
-      const uploadPromises = files.map(async (file) => {
-        const fileBuffer = file.buffer;
-        const originalFileName = file.originalname;
-        const fileName = generateFileName(); 
-  
-        let processedFileBuffer = fileBuffer;
-        if (file.mimetype.startsWith('image/')) {
-          processedFileBuffer = await processImage(file.buffer);
-        }
-  
-        const post = new Upload({
-          imageName: fileName,
-          originalFileName: originalFileName,
-          editor: editor,
-        });
-  
-        await post.save();
-        uploadedFiles.push(post);
-  
-        uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
-        
-      });
-    
-      await Promise.all(uploadPromises);
-  
-      res.status(201).json(uploadedFiles);
-
-    } catch (err) {
-      console.error(err);
-      routeErrors(res, err, "Error uploading!");
-    }
-};
-
-const uploadForOwnerController = async (req, res) => {
   const files = req.files; 
-  const owner = req.body.owner;
   const editor = req.body.editor;
   const uploadedFiles = []; 
+  const duplicateFiles = [];
 
   if (!files || files.length === 0) {
     return res.status(400).send('No files uploaded.');
   }
 
+  // Check for duplicates by originalFileName (company-wide uploads: no owner, no folder)
+  const existingFiles = await Upload.find({
+    $and: [
+      { $or: [{ folder: null }, { folder: { $exists: false } }] },
+      { $or: [{ owner: null }, { owner: { $exists: false } }] }
+    ]
+  }).select('originalFileName');
+
+  const existingNames = new Set(existingFiles.map(f => f.originalFileName.toLowerCase()));
+
   try {
     const uploadPromises = files.map(async (file) => {
-      const fileBuffer = file.buffer;
       const originalFileName = file.originalname;
+
+      // Skip if duplicate exists
+      if (existingNames.has(originalFileName.toLowerCase())) {
+        duplicateFiles.push(originalFileName);
+        return;
+      }
+
+      const fileBuffer = file.buffer;
       const fileName = generateFileName(); 
 
       let processedFileBuffer = fileBuffer;
       if (file.mimetype.startsWith('image/')) {
         processedFileBuffer = await processImage(file.buffer);
       }
+
       const post = new Upload({
-        ...req.body,
         imageName: fileName,
         originalFileName: originalFileName,
         editor: editor,
-        owner: owner,
-        name: req.body.imageName,        
       });
+
       await post.save();
       uploadedFiles.push(post);
+      existingNames.add(originalFileName.toLowerCase()); // prevent duplicate within same batch
 
       uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
-      
     });
   
     await Promise.all(uploadPromises);
 
-    res.status(201).json(uploadedFiles);
+    res.status(201).json({
+      uploaded: uploadedFiles,
+      duplicates: duplicateFiles,
+      message: duplicateFiles.length > 0 
+        ? `${duplicateFiles.length} file(s) skipped due to duplicate name(s)` 
+        : 'All files uploaded successfully'
+    });
 
   } catch (err) {
     console.error(err);
@@ -96,54 +75,273 @@ const uploadForOwnerController = async (req, res) => {
   }
 };
 
+const uploadForOwnerController = async (req, res) => {
+const files = req.files; 
+const owner = req.body.owner;
+const editor = req.body.editor;
+const uploadedFiles = []; 
+const duplicateFiles = [];
+
+if (!files || files.length === 0) {
+  return res.status(400).send('No files uploaded.');
+}
+
+// Check for duplicates by originalFileName for this specific owner
+const existingFiles = await Upload.find({ owner: owner }).select('originalFileName');
+const existingNames = new Set(existingFiles.map(f => f.originalFileName.toLowerCase()));
+
+try {
+  const uploadPromises = files.map(async (file) => {
+    const originalFileName = file.originalname;
+
+    // Skip if duplicate exists for this owner
+    if (existingNames.has(originalFileName.toLowerCase())) {
+      duplicateFiles.push(originalFileName);
+      return;
+    }
+
+    const fileBuffer = file.buffer;
+    const fileName = generateFileName(); 
+
+    let processedFileBuffer = fileBuffer;
+    if (file.mimetype.startsWith('image/')) {
+      processedFileBuffer = await processImage(file.buffer);
+    }
+    const post = new Upload({
+      ...req.body,
+      imageName: fileName,
+      originalFileName: originalFileName,
+      editor: editor,
+      owner: owner,
+      name: req.body.imageName,        
+    });
+    await post.save();
+    uploadedFiles.push(post);
+    existingNames.add(originalFileName.toLowerCase()); // prevent duplicate within same batch
+
+    uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
+  });
+
+  await Promise.all(uploadPromises);
+
+  res.status(201).json({
+    uploaded: uploadedFiles,
+    duplicates: duplicateFiles,
+    message: duplicateFiles.length > 0 
+      ? `${duplicateFiles.length} file(s) skipped due to duplicate name(s)` 
+      : 'All files uploaded successfully'
+  });
+
+} catch (err) {
+  console.error(err);
+  routeErrors(res, err, "Error uploading!");
+}
+};
+
 const uploadToFolderController = async (req, res) => {
 
-    const files = req.files; 
-    const editor = req.body.editor;
-    const folder = req.body.folder;
-    const uploadedFiles = []; 
+  const files = req.files; 
+  const editor = req.body.editor;
+  const folder = req.body.folder;
+  const uploadedFiles = []; 
+  const duplicateFiles = [];
 
-    if (!files || files.length === 0) {
-      return res.status(400).send('No files uploaded.');
-    }
+  if (!files || files.length === 0) {
+    return res.status(400).send('No files uploaded.');
+  }
 
-    const folderExists = await documentExists(res, folder, Folder);
-    if (!folderExists) return routeErrors(res, "", "Folder does not exist.");
-    
-    try {
-      const uploadPromises = files.map(async (file) => {
-        const fileBuffer = file.buffer;
-        const originalFileName = file.originalname;
-        const fileName = generateFileName(); 
+  const folderExists = await documentExists(res, folder, Folder);
+  if (!folderExists) return routeErrors(res, "", "Folder does not exist.");
+
+  // Check for duplicates by originalFileName within this specific folder
+  const existingFiles = await Upload.find({ folder: folderExists._id }).select('originalFileName');
+  const existingNames = new Set(existingFiles.map(f => f.originalFileName.toLowerCase()));
   
-        let processedFileBuffer = fileBuffer;
-        if (file.mimetype.startsWith('image/')) {
-          processedFileBuffer = await processImage(file.buffer);
-        }
-  
-        const post = new Upload({
-          imageName: fileName,
-          originalFileName: originalFileName,
-          editor: editor,
-          folder: folderExists?._id,
-        });
-  
-        await post.save();
-        uploadedFiles.push(post);
-  
-        uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName, folderExists.title)
-        
+  try {
+    const uploadPromises = files.map(async (file) => {
+      const originalFileName = file.originalname;
+
+      // Skip if duplicate exists in this folder
+      if (existingNames.has(originalFileName.toLowerCase())) {
+        duplicateFiles.push(originalFileName);
+        return;
+      }
+
+      const fileBuffer = file.buffer;
+      const fileName = generateFileName(); 
+
+      let processedFileBuffer = fileBuffer;
+      if (file.mimetype.startsWith('image/')) {
+        processedFileBuffer = await processImage(file.buffer);
+      }
+
+      const post = new Upload({
+        imageName: fileName,
+        originalFileName: originalFileName,
+        editor: editor,
+        folder: folderExists?._id,
       });
-    
-      await Promise.all(uploadPromises);
-  
-      res.status(201).json(uploadedFiles);
 
-    } catch (err) {
-      console.error(err);
-      routeErrors(res, err, "Error uploading!");
-    }
+      await post.save();
+      uploadedFiles.push(post);
+      existingNames.add(originalFileName.toLowerCase()); // prevent duplicate within same batch
+
+      uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName, folderExists.title)
+    });
+  
+    await Promise.all(uploadPromises);
+
+    res.status(201).json({
+      uploaded: uploadedFiles,
+      duplicates: duplicateFiles,
+      message: duplicateFiles.length > 0 
+        ? `${duplicateFiles.length} file(s) skipped due to duplicate name(s)` 
+        : 'All files uploaded successfully'
+    });
+
+  } catch (err) {
+    console.error(err);
+    routeErrors(res, err, "Error uploading!");
+  }
 };
+
+
+// const uploadForCompanyController = async (req, res) => {
+//     const files = req.files; 
+//     const editor = req.body.editor;
+//     const uploadedFiles = []; 
+  
+//     if (!files || files.length === 0) {
+//       return res.status(400).send('No files uploaded.');
+//     }
+  
+//     try {
+//       const uploadPromises = files.map(async (file) => {
+//         const fileBuffer = file.buffer;
+//         const originalFileName = file.originalname;
+//         const fileName = generateFileName(); 
+  
+//         let processedFileBuffer = fileBuffer;
+//         if (file.mimetype.startsWith('image/')) {
+//           processedFileBuffer = await processImage(file.buffer);
+//         }
+  
+//         const post = new Upload({
+//           imageName: fileName,
+//           originalFileName: originalFileName,
+//           editor: editor,
+//         });
+  
+//         await post.save();
+//         uploadedFiles.push(post);
+  
+//         uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
+        
+//       });
+    
+//       await Promise.all(uploadPromises);
+  
+//       res.status(201).json(uploadedFiles);
+
+//     } catch (err) {
+//       console.error(err);
+//       routeErrors(res, err, "Error uploading!");
+//     }
+// };
+
+// const uploadForOwnerController = async (req, res) => {
+//   const files = req.files; 
+//   const owner = req.body.owner;
+//   const editor = req.body.editor;
+//   const uploadedFiles = []; 
+
+//   if (!files || files.length === 0) {
+//     return res.status(400).send('No files uploaded.');
+//   }
+
+//   try {
+//     const uploadPromises = files.map(async (file) => {
+//       const fileBuffer = file.buffer;
+//       const originalFileName = file.originalname;
+//       const fileName = generateFileName(); 
+
+//       let processedFileBuffer = fileBuffer;
+//       if (file.mimetype.startsWith('image/')) {
+//         processedFileBuffer = await processImage(file.buffer);
+//       }
+//       const post = new Upload({
+//         ...req.body,
+//         imageName: fileName,
+//         originalFileName: originalFileName,
+//         editor: editor,
+//         owner: owner,
+//         name: req.body.imageName,        
+//       });
+//       await post.save();
+//       uploadedFiles.push(post);
+
+//       uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName)
+      
+//     });
+  
+//     await Promise.all(uploadPromises);
+
+//     res.status(201).json(uploadedFiles);
+
+//   } catch (err) {
+//     console.error(err);
+//     routeErrors(res, err, "Error uploading!");
+//   }
+// };
+
+// const uploadToFolderController = async (req, res) => {
+
+//     const files = req.files; 
+//     const editor = req.body.editor;
+//     const folder = req.body.folder;
+//     const uploadedFiles = []; 
+
+//     if (!files || files.length === 0) {
+//       return res.status(400).send('No files uploaded.');
+//     }
+
+//     const folderExists = await documentExists(res, folder, Folder);
+//     if (!folderExists) return routeErrors(res, "", "Folder does not exist.");
+    
+//     try {
+//       const uploadPromises = files.map(async (file) => {
+//         const fileBuffer = file.buffer;
+//         const originalFileName = file.originalname;
+//         const fileName = generateFileName(); 
+  
+//         let processedFileBuffer = fileBuffer;
+//         if (file.mimetype.startsWith('image/')) {
+//           processedFileBuffer = await processImage(file.buffer);
+//         }
+  
+//         const post = new Upload({
+//           imageName: fileName,
+//           originalFileName: originalFileName,
+//           editor: editor,
+//           folder: folderExists?._id,
+//         });
+  
+//         await post.save();
+//         uploadedFiles.push(post);
+  
+//         uploadToS3(processedFileBuffer, fileName, file.mimetype, originalFileName, folderExists.title)
+        
+//       });
+    
+//       await Promise.all(uploadPromises);
+  
+//       res.status(201).json(uploadedFiles);
+
+//     } catch (err) {
+//       console.error(err);
+//       routeErrors(res, err, "Error uploading!");
+//     }
+// };
 
 const getPostsController = async (req, res) => {
   try {

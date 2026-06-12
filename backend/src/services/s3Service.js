@@ -19,6 +19,23 @@ region,
 credentials: { accessKeyId, secretAccessKey }
 });
 
+// Generate unique filename for S3
+const generateFileName = (originalName) => {
+  const timestamp = Date.now();
+  const randomString = Math.random().toString(36).substring(2, 10);
+  const extension = originalName.split('.').pop();
+  return `recruitment-applications/${timestamp}-${randomString}.${extension}`;
+};
+
+// Process image before upload (resize/optimize)
+const processImage = async (fileBuffer) => {
+  const sharp = await import('sharp');
+  return await sharp.default(fileBuffer)
+    .resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85 })
+    .toBuffer();
+};
+
 // Function to detect if a file is a Google Doc
 const isGoogleDocFile = (fileName) => {
 const googleDocExtensions = ['.gdoc', '.gsheet', '.gslides', '.gdraw'];
@@ -110,6 +127,14 @@ if (fileName.endsWith('.gdraw')) {
 return null;
 };
 
+// Get file URL (either S3 signed URL or Google Docs URL)
+const getFileUrl = async (fileName, isGoogleDoc) => {
+  if (isGoogleDoc) {
+    return await getGoogleDocUrl(fileName);
+  }
+  return await generateViewUrl(fileName);
+};
+
 module.exports = { 
   uploadToS3, 
   deleteFromS3, 
@@ -117,5 +142,9 @@ module.exports = {
   generateDownloadUrl,
   generateViewUrl,
   isGoogleDocFile,
-  getGoogleDocUrl
+  getGoogleDocUrl,
+  getFileUrl,
+  generateFileName,
+  processImage
+
 };

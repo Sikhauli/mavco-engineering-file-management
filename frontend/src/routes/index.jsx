@@ -142,6 +142,13 @@ const menuItems = {
     //   restricted: true
     // },
     { 
+      path: "/recruitment", 
+      label: "Recruitment", 
+      icon: <FiSettings className="w-5 h-5" />,
+      // badge: "primary",
+      restricted: true
+    },
+    { 
       path: "/company-settings", 
       label: "Settings", 
       icon: <FiSettings className="w-5 h-5" />,

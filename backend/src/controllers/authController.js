@@ -228,63 +228,121 @@ const registerUser = async (req, res) => {
 };
 
 // Send OTP via email
+// const sendOtp = async (req, res) => {
+//   try {
+//     const { email } = req.body;
+
+//     if (!email) {
+//       return res.status(400).send("Email is required");
+//     }
+
+//     // Check if user exists (either employee or learner)
+//     const employee = await User.findOne({ email });
+//     const learner = await Learner.findOne({ email });
+//     const user = employee || learner;
+
+//     if (!user) {
+//       return res.status(404).send("No account found with this email");
+//     }
+
+//     // Check account status
+//     if (user?.status === "BLOCKED") {
+//       return res.status(403).send(
+//         `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
+//       );
+//     }
+
+//     if (user?.status === "SUSPENDED") {
+//       return res.status(403).send(
+//         `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
+//       );
+//     }
+
+//     if (user?.status === "DROPPED-OUT") {
+//       return res.status(403).send(
+//         `Your account is no longer active. Contact ${process.env.COMPANY_NAME} for help.`
+//       );
+//     }
+    
+//     const fullName = user.learnerName && user.surname 
+//     ? `${user.learnerName} ${user.surname}` 
+//     : `${user.firstName} ${user.lastName}`;
+
+//     // Generate OTP
+//     const otp = generateOtp();
+
+//     // Save OTP to database (delete any existing OTP for this email)
+//     await Otp.deleteMany({ email });
+//     await Otp.create({
+//       email,
+//       otp,
+//       expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
+//     });
+
+//     // Send OTP via email
+//     await sendEmail(
+//       email,
+//       "Mavco engineering system verification",
+//       minimalOtpTemplate(otp, fullName)
+//     );
+
+//     res.status(200).send("OTP sent successfully");
+//   } catch (error) {
+//     console.error("Send OTP error:", error);
+//     routeErrors(res, error, "Failed to send OTP");
+//   }
+// };
+
 const sendOtp = async (req, res) => {
   try {
     const { email } = req.body;
+    if (!email) return res.status(400).send("Email is required");
 
-    if (!email) {
-      return res.status(400).send("Email is required");
-    }
+    // 1 + 4: parallel lookups, lean, only the fields we need
+    const [employee, learner] = await Promise.all([
+      User.findOne({ email })
+        .select("status firstName lastName")
+        .lean(),
+      Learner.findOne({ email })
+        .select("status learnerName surname")
+        .lean(),
+    ]);
 
-    // Check if user exists (either employee or learner)
-    const employee = await User.findOne({ email });
-    const learner = await Learner.findOne({ email });
     const user = employee || learner;
+    if (!user) return res.status(404).send("No account found with this email");
 
-    if (!user) {
-      return res.status(404).send("No account found with this email");
+    const blockedMsg = {
+      BLOCKED: "blocked",
+      SUSPENDED: "suspended",
+      "DROPPED-OUT": "no longer active",
+    }[user.status];
+    if (blockedMsg) {
+      return res
+        .status(403)
+        .send(`Your account is ${blockedMsg}. Contact ${process.env.COMPANY_NAME} for help.`);
     }
 
-    // Check account status
-    if (user?.status === "BLOCKED") {
-      return res.status(403).send(
-        `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
-      );
-    }
+    const fullName =
+      user.learnerName && user.surname
+        ? `${user.learnerName} ${user.surname}`
+        : `${user.firstName} ${user.lastName}`;
 
-    if (user?.status === "SUSPENDED") {
-      return res.status(403).send(
-        `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help.`
-      );
-    }
-
-    if (user?.status === "DROPPED-OUT") {
-      return res.status(403).send(
-        `Your account is no longer active. Contact ${process.env.COMPANY_NAME} for help.`
-      );
-    }
-    
-    const fullName = user.learnerName && user.surname 
-    ? `${user.learnerName} ${user.surname}` 
-    : `${user.firstName} ${user.lastName}`;
-
-    // Generate OTP
     const otp = generateOtp();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    // Save OTP to database (delete any existing OTP for this email)
-    await Otp.deleteMany({ email });
-    await Otp.create({
-      email,
-      otp,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
-    });
-
-    // Send OTP via email
-    await sendEmail(
-      email,
-      "Mavco engineering system verification",
-      minimalOtpTemplate(otp, fullName)
-    );
+    // 2 + 3: upsert in one shot, run it alongside the email send
+    await Promise.all([
+      Otp.findOneAndUpdate(
+        { email },
+        { email, otp, expiresAt },
+        { upsert: true, new: true }
+      ),
+      sendEmail(
+        email,
+        "Mavco engineering system verification",
+        minimalOtpTemplate(otp, fullName)
+      ),
+    ]);
 
     res.status(200).send("OTP sent successfully");
   } catch (error) {

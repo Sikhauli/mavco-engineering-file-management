@@ -18,6 +18,7 @@ import {
 
 import { 
   UPLOAD_ENDPOINTS,
+  USER_ENDPOINTS,
   API,
   getAxiosError
  } from '../../helpers/constants'
@@ -218,44 +219,46 @@ const ActivityItem = ({ activity, index }) => (
 );
 
 const AdminDashboard = () => {
+
   const [selectedPeriod, setSelectedPeriod] = useState('week');
   const [showNotifications, setShowNotifications] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
-  const [documents, setDocuments] = useState([]);
-  const [unapprovedCount, setUnapprovedCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1)
+  const [searchKeyword, setSearchKeyword] = useState('')
+  const [usersData, setUsersData] = useState([])
+  const [processUsers, setProcessUsers] = useState([])
+  
+  const [itemsPerPage] = useState(10) 
 
   const dispatch = useDispatch();
   const { enqueueSnackbar } = useSnackbar();
   const currentUser = useSelector((state) => state.user.value);
 
-  useEffect(() => {
-    dispatch(showLoading());
-    API.get(UPLOAD_ENDPOINTS.approve)
-      .then((response) => {
-        setDocuments(response || []);
-        setUnapprovedCount(response.length);
-      })
-      .catch((error) => {
+  const fetchUsers = useCallback(async () => {
+    if (currentUser) {
+      dispatch(showLoading());
+      try {
+        const response = await API.get(USER_ENDPOINTS.get, {
+          params: {
+            page: currentPage,
+            dataPerPage: itemsPerPage,
+            keyword: searchKeyword,
+          }
+        });
+        setUsersData(response);
+        // processUsers(response.users);
+      } catch (error) {
         enqueueSnackbar(getAxiosError(error), { variant: "error" });
-      })
-      .finally(() => {
+      } finally {
         dispatch(hideLoading());
-      });
-  }, [currentUser, dispatch, enqueueSnackbar]);
- 
-  const alerts = [
-    { id: 1, type: 'invoice', message: '5 invoices overdue', severity: 'high', time: '2h ago' },
-    { id: 2, type: 'payroll', message: 'Payroll pending approval', severity: 'medium', time: '5h ago' },
-    { id: 3, type: 'contract', message: '3 contracts expiring soon', severity: 'medium', time: '1d ago' },
-    { id: 4, type: 'document', message: '2 employees missing documents', severity: 'low', time: '2d ago' },
-    ...(unapprovedCount > 0 ? [{
-      id: 5, 
-      type: 'Approve document', 
-      message: `${unapprovedCount} employee document${unapprovedCount > 1 ? 's' : ''} pending approval`, 
-      severity: unapprovedCount > 5 ? 'high' : unapprovedCount > 2 ? 'medium' : 'low', 
-      time: 'Now'
-    }] : [])
-  ];
+      }
+    }
+  }, [currentUser, currentPage, itemsPerPage, searchKeyword, dispatch, enqueueSnackbar]);
+
+  // Effects
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const metrics = {
     employees: { 

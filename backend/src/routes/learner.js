@@ -9,7 +9,8 @@ const {
     updateLearnerPayrollData,
     deleteLearner,
     uploadLearners,
-    exportLearners
+    exportLearners,
+    registerLearner
   } = require("../controllers/learnersController");
   
   const { upload } = require("../services/fileUploadService");
@@ -31,6 +32,11 @@ const {
     "/add",
     userAuthentication,
     addLearner
+  );
+
+  router.post(
+    '/register',
+    registerLearner
   );
 
   router.post(

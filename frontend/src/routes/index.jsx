@@ -27,7 +27,7 @@ import {
   MdOutlineWorkOutline,
   MdOutlineAssessment,
   MdDocumentScanner,
-  MdAccountCircle
+  MdAccountCircle,
 } from "react-icons/md";
 import { 
   LuShrink,
@@ -144,8 +144,8 @@ const menuItems = {
     { 
       path: "/recruitment", 
       label: "Recruitment", 
-      icon: <FiSettings className="w-5 h-5" />,
-      // badge: "primary",
+      icon: <MdOutlineWorkOutline className="w-5 h-5" />,
+      badge: "new",
       restricted: true
     },
     { 
@@ -279,7 +279,7 @@ const menuItems = {
     //   path: "/payroll", 
     //   label: "Payroll Processing", 
     //   icon: <MdOutlinePayments className="w-5 h-5" />,
-    //   badge: "updated"
+      // badge: "updated"
     // },
     // { 
     //   path: "finance/invoices", 

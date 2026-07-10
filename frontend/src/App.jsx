@@ -45,6 +45,7 @@ import StudentSettings from './pages/LearnerManagement/settings'
 import TestManagement from './pages/learner/TestManagement.jsx'
 import ExamManagement from './pages/learner/ExamBuilder'
 import LearnerTest from './pages/LearnerManagement/LearnerExam.jsx'
+import OnboardingLearners from './pages/Applications/RegisterPage.tsx'
 
 // Employee Component
 import TaskManagement from './pages/EmployeeManagement/TaskManagement.jsx'
@@ -101,6 +102,10 @@ const router = createBrowserRouter([
       {
         path: "forgot-password",
         element: <ForgotPassword />,
+      },
+      {
+        path: "onboarding/learners/:applicationId",
+        element: <OnboardingLearners />,
       },
     ],
   },

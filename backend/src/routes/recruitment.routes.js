@@ -102,4 +102,9 @@ router.delete(
   )
 );
 
+router.post(
+  '/send-invitation',
+  recruitmentController.sendInvitation.bind(recruitmentController)
+);
+
 module.exports = router;

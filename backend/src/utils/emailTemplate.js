@@ -925,6 +925,63 @@ const CompanyPayrollSummaryTemplate = (company, payrollPeriod, payrollTotals) =>
   </html>`;
 };
 
+const invitationTemplate = (email, name, programme, applicationId) => {
+  const year = new Date().getFullYear();
+  const companyName = "Mavco Engineering";
+  const frontendUrl = process.env.CLIENT_WEBSITE || 'http://localhost:5173';
+  
+  return `<!DOCTYPE html>
+  <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Application Accepted</title>
+      <link href="https://fonts.googleapis.com/css?family=Inter:400,500,600&display=swap" rel="stylesheet">
+    </head>
+    <body style="margin:0;padding:0;font-family:'Inter',Helvetica,Arial,sans-serif;background:#f9f9f9;">
+      <div style="max-width:500px;margin:0 auto;padding:20px;">
+        
+        <div style="background:#fff;border-radius:12px;padding:32px 28px;box-shadow:0 2px 8px rgba(0,0,0,0.03);border:1px solid #eee;">
+          
+          <div style="width:56px;height:56px;background:linear-gradient(135deg, #0d9488, #1e293b);border-radius:12px;margin:0 auto 20px auto;display:flex;align-items:center;justify-content:center;">
+            <span style="font-size:28px;">🎉</span>
+          </div>
+          
+          <h2 style="font-size:18px;font-weight:600;color:#111;margin:0 0 6px 0;text-align:center;">
+            Congratulations ${name}!
+          </h2>
+          
+          <p style="font-size:14px;color:#666;margin:0 0 20px 0;text-align:center;">
+            You've been accepted into <strong>${programme}</strong>
+          </p>
+          
+          <div style="height:1px;background:#eee;margin:0 0 20px 0;"></div>
+          
+          <p style="font-size:14px;color:#555;margin:0 0 20px 0;line-height:1.6;">
+            We are pleased to inform you that your application has been reviewed and accepted. 
+            Please complete your registration using the link below:
+          </p>
+          
+          <div style="text-align:center;margin-bottom:24px;">
+            <a href="${frontendUrl}/auth/onboarding/learners/${applicationId}" 
+               style="display:inline-block;background:#0d9488;color:#fff;padding:12px 36px;border-radius:8px;font-size:14px;font-weight:500;text-decoration:none;">
+              Complete Registration →
+            </a>
+          </div>
+          
+          <p style="font-size:12px;color:#999;text-align:center;margin:0;">
+            ⏳ This link expires in 7 days
+          </p>
+        </div>
+        
+        <p style="font-size:11px;color:#bbb;text-align:center;margin-top:20px;">
+          ©${year} ${companyName} • ${email}
+        </p>
+      </div>
+    </body>
+  </html>`;
+};
+
 const minimalOtpTemplate = (otpCode, userName) => {
   const year = new Date().getFullYear();
   const companyName = "Mavco Engineering";
@@ -988,5 +1045,6 @@ module.exports = {
   EmployeeEmailVerificationTemplate,
   PayslipEmailTemplate,
   CompanyPayrollSummaryTemplate,
-  minimalOtpTemplate
+  minimalOtpTemplate,
+  invitationTemplate
 };

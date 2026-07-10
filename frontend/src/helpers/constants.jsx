@@ -63,6 +63,7 @@ export const LEARNER_ENDPOINTS = {
   add: "/learner/add",
   bulk: "/learner/upload",
   initiate: "/learner/initiate",
+  register: "/learner/register",
   verify: "/learner/verify",
   complete: "/learner/complete",
   export: "/learner/export"
@@ -340,6 +341,7 @@ export const RECRUITMENT_ENDPOINTS = {
   updateStatus: (id) => `/recruitment/applications/${id}/status`,
   delete: (id) => `/recruitment/applications/${id}`,
   getStatistics: "/recruitment/applications/statistics",
+  sendInvitation: "/recruitment/send-invitation", 
   
   // Document endpoints
   getDocuments: (applicationId) => `/recruitment/applications/${applicationId}/documents`,
@@ -354,17 +356,17 @@ export const RECRUITMENT_API = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
 
+  // Send invitation email to accepted applicant
+  sendInvitation: (data) => API.post(RECRUITMENT_ENDPOINTS.sendInvitation, data),
+
   // Get all applications with pagination
-  getAllApplications: (params) =>
-    API.get(RECRUITMENT_ENDPOINTS.getAll, { params }),
+  getAllApplications: (params) => API.get(RECRUITMENT_ENDPOINTS.getAll, { params }),
 
   // Get application by ID
-  getApplicationById: (id) =>
-    API.get(RECRUITMENT_ENDPOINTS.getById(id)),
+  getApplicationById: (id) => API.get(RECRUITMENT_ENDPOINTS.getById(id)),
 
   // Get application by ID number
-  getApplicationByIdNumber: (idNumber) =>
-    API.get(RECRUITMENT_ENDPOINTS.getByIdNumber(idNumber)),
+  getApplicationByIdNumber: (idNumber) => API.get(RECRUITMENT_ENDPOINTS.getByIdNumber(idNumber)),
 
   // Update application status
   updateApplicationStatus: (id, status, editor) =>
@@ -374,8 +376,7 @@ export const RECRUITMENT_API = {
     }),
 
   // Delete application
-  deleteApplication: (id) =>
-    API.delete(RECRUITMENT_ENDPOINTS.delete(id)),
+  deleteApplication: (id) => API.delete(RECRUITMENT_ENDPOINTS.delete(id)),
 
   // Get statistics
   getStatistics: (owner) =>
@@ -384,8 +385,7 @@ export const RECRUITMENT_API = {
     }),
 
   // Get document URLs for an application
-  getDocumentUrls: (applicationId) =>
-    API.get(RECRUITMENT_ENDPOINTS.getDocuments(applicationId)),
+  getDocumentUrls: (applicationId) => API.get(RECRUITMENT_ENDPOINTS.getDocuments(applicationId)),
 
   // Get download URL for a specific document
   getDownloadUrl: (s3Key, isGoogleDoc) =>

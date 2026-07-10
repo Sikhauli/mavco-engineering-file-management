@@ -20,9 +20,12 @@ const RecruitmentApplicationSchema = new mongoose.Schema({
   physicalAddress: { type: String, trim: true },
   
   // Contact Information
-  contactTelephone: { type: String, required: true, trim: true },
-  alternativeContact: { type: String, trim: true },
-  highestEducation: { type: String, trim: true },
+  contactPhone: { type: String, required: true, trim: true }, 
+  email: { type: String, required: true, trim: true, lowercase: true },  
+  alternativePhone: { type: String, trim: true },
+  
+   // Education
+   highestEducation: { type: String, trim: true },
   
   // Next of Kin (not required)
   nextOfKin: { type: String, trim: true },
@@ -37,6 +40,7 @@ const RecruitmentApplicationSchema = new mongoose.Schema({
   // Programme Choices
   programmeChoices: [{
     choice: { type: String, required: true },
+    trade: { type: String, enum: ['Plumbing', 'Plastering', 'Carpentry', 'Bricklaying', 'Electrical'] },
     learnership: { type: Boolean, default: false },
     apprenticeship: { type: Boolean, default: false }
   }],
@@ -68,6 +72,8 @@ const RecruitmentApplicationSchema = new mongoose.Schema({
 RecruitmentApplicationSchema.index({ applicationStatus: 1 });
 RecruitmentApplicationSchema.index({ submittedAt: -1 });
 RecruitmentApplicationSchema.index({ owner: 1 });
+RecruitmentApplicationSchema.index({ email: 1 });
+RecruitmentApplicationSchema.index({ contactPhone: 1 });
 
 const RecruitmentApplication = mongoose.model(
   'RecruitmentApplication',

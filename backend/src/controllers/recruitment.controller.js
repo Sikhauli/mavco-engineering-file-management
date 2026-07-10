@@ -1,4 +1,6 @@
 const recruitmentService = require('../services/recruitment.service');
+const sendEmail = require("../utils/emailHandler");
+const { invitationTemplate } = require("../utils/emailTemplate");
 
 const {
   generateDownloadUrl,
@@ -44,7 +46,7 @@ class RecruitmentController {
     }
   
     // Validate required fields
-    const requiredFields = ['fullNames', 'idNumber', 'contactTelephone', 'signature', 'date'];
+    const requiredFields = ['fullNames', 'idNumber', 'signature', 'date'];
     const missingFields = requiredFields.filter(field => !formData[field]);
     
     if (missingFields.length > 0) {
@@ -283,6 +285,46 @@ class RecruitmentController {
         message:
           err.message ||
           'Failed to generate download URL'
+      });
+    }
+  }
+  
+  async sendInvitation(req, res) {
+    try {
+      const { applicationId, email, name, programme, message } = req.body;
+
+      if (!applicationId || !email || !name) {
+        return res.status(400).json({
+          success: false,
+          message: 'Missing required fields: applicationId, email, name'
+        });
+      }
+
+      // Get the application to verify it exists and has correct status
+      const application = await recruitmentService.getApplicationById(applicationId);
+      
+      if (!application) {
+        return res.status(404).json({
+          success: false,
+          message: 'Application not found'
+        });
+      }
+
+      sendEmail(
+        email,
+        "Congratulations! You have been accepted into our programme.",
+        invitationTemplate(email, name, programme, applicationId)
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Invitation email sent successfully',
+      });
+    } catch (err) {
+      console.error('Error sending invitation:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to send invitation email'
       });
     }
   }

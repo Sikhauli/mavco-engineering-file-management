@@ -47,6 +47,7 @@ const learnerSchema = new mongoose.Schema(
           trim: true,
           validate: {
               validator: function (v) {
+                if (!v) return true;
                 return /^\d{4}$/.test(v);
               },
               message: props => `${props.value} is not a valid zip code!`

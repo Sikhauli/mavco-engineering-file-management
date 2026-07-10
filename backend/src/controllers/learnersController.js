@@ -1,5 +1,6 @@
 const Learner = require("../models/learner");
 const User = require("../models/user");
+const RecruitmentApplication = require("../models/RecruitmentApplication.model")
 const { generateExcelFromLearners, parseExcelAndSave } = require('../services/LearnerServices')
 const { sendCookie, createToken, routeErrors } = require("../helpers/helper");
 const { forgotPasswordEmailVerificationTemplate } = require("../utils/emailTemplate");
@@ -209,6 +210,152 @@ async function completeLearnerUpdate(req, res) {
   }
 }
 
+// Register a new learner from accepted application
+async function registerLearner(req, res) {
+  try {
+    const {
+      applicationId,
+      learnerName,
+      otherNames,
+      surname,
+      idNumber,
+      dateOfBirth,
+      gender,
+      citizenship,
+      race,
+      pwd,
+      municipality,
+      agreementRegistrationDate,
+      agreementCompletionDate,
+      email,
+      phoneNumber,
+      physicalAddress,
+      nextOfKin,
+      nextOfKinContact,
+      tradeDescription,
+      ofoCode,
+      seta,
+      knowledgeProvider,
+      knowledgeAccreditation,
+      practicalProvider,
+      practicalAccreditation,
+      leadEmployer,
+      learnerPermanentlyEmployed,
+      registeredBy
+    } = req.body;
+
+    // Check if application exists
+    const application = await RecruitmentApplication.findById(applicationId);
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found'
+      });
+    }
+
+    // Check if application is accepted
+    if (application.applicationStatus !== 'accepted') {
+      return res.status(400).json({
+        success: false,
+        message: 'Application must be accepted before registration'
+      });
+    }
+
+    // Check if learner already exists with this ID
+    const existingLearner = await Learner.findOne({ idNumber });
+    if (existingLearner) {
+      return res.status(400).json({
+        success: false,
+        message: 'Learner with this ID number already exists'
+      });
+    }
+
+    // Create learner
+    const learnerData = {
+      // Personal Information
+      learnerName,
+      otherNames: otherNames || '',
+      surname,
+      idNumber,
+      dateOfBirth: new Date(dateOfBirth),
+      gender: gender.toUpperCase(),
+      citizenship: citizenship || 'South African',
+      race,
+      pwd: pwd || 'None',
+      municipality,
+      
+      // Contact Information
+      email,
+      phoneNumber,
+      address: {
+        street: physicalAddress || '',
+        city: '',
+        province: '',
+        zipCode: ''
+      },
+      
+      // Next of Kin
+      nextOfKin: {
+        name: nextOfKin || '',
+        phoneNumber: nextOfKinContact || ''
+      },
+      
+      // Trade Information
+      tradeDescription,
+      ofoCode,
+      seta: seta || 'CETA',
+      
+      // Provider Information
+      knowledgeProvider: knowledgeProvider || 'Mavco Engineering',
+      knowledgeAccreditation: knowledgeAccreditation || '07-QCTO/SDP100223091732',
+      practicalProvider: practicalProvider || 'Mavco Engineering',
+      practicalAccreditation: practicalAccreditation || '07-QCTO/SDP100223091732',
+      leadEmployer: leadEmployer || 'Mavco Engineering',
+      employerApprovalNumber: '',
+      
+      // Employment
+      learnerPermanentlyEmployed: learnerPermanentlyEmployed || 'No',
+      
+      // Agreement Dates
+      agreementRegistrationDate: new Date(agreementRegistrationDate),
+      agreementCompletionDate: new Date(agreementCompletionDate),
+      
+      // Default password (ID number)
+      password: idNumber,
+      type: 'LEARNER',
+      status: 'PENDING',
+      editor: registeredBy,
+      verified: false,
+      loginAttempts: 0
+    };
+
+    const learner = new Learner(learnerData);
+    await learner.save();
+
+    // Update application to mark as registered
+    application.learnerRegistered = true;
+    application.learnerId = learner._id;
+    await application.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Learner registered successfully',
+      data: {
+        learner: {
+          id: learner._id,
+          name: `${learnerName} ${surname}`,
+          email: learner.email,
+          trade: learner.tradeDescription,
+          status: learner.status
+        }
+      }
+    });
+
+  } catch (error) {
+    routeErrors(res, error);
+  }
+}
+
 async function addLearner(req, res) {
     try {
         // Create a new learner
@@ -384,6 +531,7 @@ const updateLearnerPayrollData = async (req, res) => {
 };
 
 module.exports = {
+    registerLearner,
     getLearners,
     addLearner,
     verifyLearnerUpdate,

@@ -644,12 +644,24 @@ const Dashboard = () => {
   }, [currentUser, dispatch, enqueueSnackbar]);
 
   // Process test data
-  const testsWithUserResults = useMemo(() => {
-    return tests.map(test => {
-      const userResult = test.results?.find(result => result.student === currentUser?._id);
-      return { ...test, userResult };
-    });
-  }, [tests, currentUser]);
+  const testsWithUserResults = useMemo(
+    () =>
+      (Array.isArray(tests) ? tests : []).map(test => ({
+        ...test,
+        userResult: test.results?.find(
+          result => result.student === currentUser?._id
+        ),
+      })),
+    [tests, currentUser]
+  );
+  
+  // const testsWithUserResults = useMemo(() => {
+  //   if (!Array.isArray(tests)) return [];
+  //   return tests?.map(test => {
+  //     const userResult = test.results?.find(result => result.student === currentUser?._id);
+  //     return { ...test, userResult };
+  //   });
+  // }, [tests, currentUser]);
 
   const completedTests = useMemo(() => 
     testsWithUserResults.filter(test => test.userResult),

@@ -3,7 +3,7 @@
     "year": 2027,
     "assessmentYear": "2027-2028",
     "effectiveDate": "2027-03-01",
-    "lastUpdated": "2026-06-11T07:47:43.955Z",
+    "lastUpdated": "2026-07-14T10:32:24.478Z",
     "source": "SARS Website",
     "taxBrackets": [
       {
@@ -74,5 +74,5 @@
       "exemptionThreshold": 500000
     }
   },
-  "lastUpdated": "2026-06-11T07:47:43.963Z"
+  "lastUpdated": "2026-07-14T10:32:24.489Z"
 }

@@ -337,7 +337,7 @@ const LearnerRegistration = () => {
       };
 
       // API call
-      await API.post(LEARNER_ENDPOINTS.register, data),
+      await API.post(LEARNER_ENDPOINTS.register, data);
 
       setSubmitStatus({ 
         type: 'success', 
@@ -345,7 +345,7 @@ const LearnerRegistration = () => {
       });
       
       setTimeout(() => {
-        navigate('/auth/initiate');
+        navigate('/');
       }, 3000);
       
     } catch (error: any) {

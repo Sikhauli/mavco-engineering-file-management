@@ -300,7 +300,7 @@ const LearnerRegistration = () => {
 
     setIsSubmitting(true);
     setSubmitStatus({ type: '', message: '' });
-
+    
     try {
       const data = {
         // Personal info from application

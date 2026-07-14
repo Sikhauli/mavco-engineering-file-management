@@ -324,7 +324,7 @@ async function registerLearner(req, res) {
       password: idNumber,
       type: 'LEARNER',
       status: 'PENDING',
-      editor: registeredBy,
+      editor: application?.editor,
       verified: false,
       loginAttempts: 0
     };

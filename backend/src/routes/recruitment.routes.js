@@ -5,6 +5,11 @@ const recruitmentController = require('../controllers/recruitment.controller');
 
 const router = express.Router();
 
+const {
+  adminAuthentication,
+  userAuthentication,
+} = require("../Middleware/authVerification");
+
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
@@ -48,6 +53,7 @@ router.post(
 
 router.get(
   '/applications',
+  adminAuthentication,
   recruitmentController.getAllApplications.bind(
     recruitmentController
   )
@@ -55,6 +61,7 @@ router.get(
 
 router.get(
   '/applications/statistics',
+  adminAuthentication,
   recruitmentController.getStatistics.bind(
     recruitmentController
   )
@@ -81,12 +88,20 @@ router.get(
   )
 );
 
+// Generate download URL (returns presigned URL for download)
 router.get(
   '/documents/download/:s3Key',
-  recruitmentController.generateDownloadUrlForDocument.bind(
-    recruitmentController
-  )
+  adminAuthentication,
+  recruitmentController.generateDownloadUrlForDocument.bind(recruitmentController)
 );
+
+// Generate view URL (returns presigned URL for viewing)
+router.get(
+  '/documents/view/:s3Key',
+  adminAuthentication,
+  recruitmentController.generateViewUrlForDocument.bind(recruitmentController)
+);
+
 
 router.patch(
   '/applications/:id/status',
@@ -97,6 +112,7 @@ router.patch(
 
 router.delete(
   '/applications/:id',
+  adminAuthentication,
   recruitmentController.deleteApplication.bind(
     recruitmentController
   )
@@ -104,6 +120,7 @@ router.delete(
 
 router.post(
   '/send-invitation',
+  adminAuthentication,
   recruitmentController.sendInvitation.bind(recruitmentController)
 );
 

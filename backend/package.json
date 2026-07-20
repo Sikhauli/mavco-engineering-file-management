@@ -40,6 +40,7 @@
     "hpp": "^0.2.3",
     "http-status": "^2.1.0",
     "install": "^0.13.0",
+    "json2csv": "^6.0.0-alpha.2",
     "jsonwebtoken": "^9.0.2",
     "mailgun.js": "^12.7.0",
     "moment": "^2.30.1",

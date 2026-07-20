@@ -36,6 +36,7 @@ import {
 // API Helpers
 import { 
   RECRUITMENT_API, 
+  UPLOAD_ENDPOINTS,
   getAxiosError
 } from "../../helpers/constants";
 import { showLoading, hideLoading } from "../../redux/slices/loadingSlice";
@@ -522,7 +523,7 @@ const ViewApplicationModal = ({ application, onClose, onStatusUpdate, actionLoad
                   </div>
                   <button
                     onClick={async () => {
-                      const response = await RECRUITMENT_API.getDownloadUrl(doc.s3Key, doc.isGoogleDoc);
+                      const response = await RECRUITMENT_API.viewDocument(doc.s3Key, doc.isGoogleDoc);
                       window.open(response.url, '_blank');
                     }}
                     className="p-1.5 hover:bg-slate-200 rounded-lg transition-colors"

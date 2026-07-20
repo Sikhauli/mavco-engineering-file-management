@@ -24,6 +24,7 @@ const attendanceRoutes = require('./routes/attendanceRoutes');
 const holidayRoutes = require('./routes/holidayRoutes');
 const featureFlagsRoutes = require('./routes/featureFlagsRoutes');
 const recruitmentRoutes = require('./routes/recruitment.routes');
+const ticketRoutes = require('./routes/ticketRoutes');
 
 // Payroll routes
 const employeeRoutes = require('./routes/employee');
@@ -160,14 +161,14 @@ const authLimiter = rateLimit({
 app.use('/api/auth', authLimiter);
 
 // ============ INITIALIZE SERVICES ============
-(async () => {
-  try {
-    await sarsTaxService.initialize();
-    console.log('SARS Tax Service initialized');
-  } catch (error) {
-    console.error('SARS Tax Service initialization failed:', error);
-  }
-})();
+// (async () => {
+//   try {
+//     await sarsTaxService.initialize();
+//     console.log('SARS Tax Service initialized');
+//   } catch (error) {
+//     console.error('SARS Tax Service initialization failed:', error);
+//   }
+// })();
 
 // ============ ROUTES ============
 app.use("/api/auth", authRoute);
@@ -181,6 +182,7 @@ app.use('/api/holidays', holidayRoutes);
 app.use('/api/payslip', payslipRoutes);
 app.use('/api/feature-flags', featureFlagsRoutes);
 app.use('/api/recruitment', recruitmentRoutes);
+app.use('/api/tickets', ticketRoutes);
 
 // Payroll routes
 app.use("/api/employees", employeeRoutes);
@@ -209,7 +211,7 @@ const initializeHolidays = async () => {
     console.error('Initial holiday sync failed:', error);
   }
 };
-initializeHolidays();
+// initializeHolidays();
 
 // ============ HEALTH CHECK ============
 app.get('/api/health', (req, res) => {

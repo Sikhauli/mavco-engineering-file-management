@@ -5,7 +5,7 @@ const { invitationTemplate } = require("../utils/emailTemplate");
 const {
   generateDownloadUrl,
   generateViewUrl,
-  getGoogleDocUrl
+  getGoogleDocUrl,
 } = require('../services/s3Service')
 
 class RecruitmentController {
@@ -253,6 +253,75 @@ class RecruitmentController {
         message:
           err.message ||
           'Failed to fetch document URLs'
+      });
+    }
+  }
+
+  // NEW: Generate download URL for a specific document
+  async generateDownloadUrlForDocument(req, res) {
+    try {
+      const { s3Key } = req.params;
+      const isGoogleDoc = req.query.isGoogleDoc === 'true';
+
+      if (isGoogleDoc) {
+        const url = await getGoogleDocUrl(s3Key);
+        return res.status(200).json({
+          success: true,
+          url,
+          isGoogleDoc: true
+        });
+      }
+
+      // Use your existing generateDownloadUrl function
+      const url = await generateDownloadUrl(s3Key);
+
+      return res.status(200).json({
+        success: true,
+        url
+      });
+    } catch (err) {
+      console.error('Error generating download URL:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to generate download URL'
+      });
+    }
+  }
+
+  // NEW: Generate view URL for a specific document
+  async generateViewUrlForDocument(req, res) {
+    try {
+      const { s3Key } = req.params;
+      const isGoogleDoc = req.query.isGoogleDoc === 'true';
+
+      if (isGoogleDoc) {
+        const url = await getGoogleDocUrl(s3Key);
+        return res.status(200).json({
+          success: true,
+          url,
+          isGoogleDoc: true,
+          viewable: true
+        });
+      }
+
+      // Use your existing generateViewUrl function
+      const url = await generateViewUrl(s3Key);
+
+      // Determine if file is viewable in browser
+      const viewableExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf'];
+      const isViewable = viewableExtensions.some(ext => s3Key.toLowerCase().endsWith(ext));
+
+      return res.status(200).json({
+        success: true,
+        url,
+        viewable: isViewable,
+        s3Key
+      });
+    } catch (err) {
+      console.error('Error generating view URL:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to generate view URL'
       });
     }
   }

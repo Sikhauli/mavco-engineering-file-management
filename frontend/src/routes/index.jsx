@@ -31,13 +31,13 @@ import {
 } from "react-icons/md";
 import { 
   LuShrink,
-  LuBadgePercent
+  LuBadgePercent,
+  LuTicket
 } from "react-icons/lu";
 import { 
   TbCertificate,
   TbReportAnalytics
 } from "react-icons/tb";
-import { FaCalendarCheck } from "react-icons/fa";
 import { 
   HomeIcon, 
   UsersIcon, 
@@ -145,6 +145,13 @@ const menuItems = {
       path: "/recruitment", 
       label: "Recruitment", 
       icon: <MdOutlineWorkOutline className="w-5 h-5" />,
+      badge: "new",
+      restricted: true
+    },
+    { 
+      path: "/ticket", 
+      label: "Ticket", 
+      icon: <LuTicket className="w-5 h-5" />,
       badge: "new",
       restricted: true
     },

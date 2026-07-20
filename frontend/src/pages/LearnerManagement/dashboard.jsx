@@ -575,6 +575,7 @@ const NotificationsPanel = ({ notifications, onClose }) => {
 };
 
 const Dashboard = () => {
+  
   const [activeTab, setActiveTab] = useState('overview');
   const [tests, setTests] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -654,7 +655,7 @@ const Dashboard = () => {
       })),
     [tests, currentUser]
   );
-  
+
   // const testsWithUserResults = useMemo(() => {
   //   if (!Array.isArray(tests)) return [];
   //   return tests?.map(test => {

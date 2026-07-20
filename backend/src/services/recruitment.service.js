@@ -257,10 +257,3 @@ class RecruitmentService {
 
 const recruitmentService = new RecruitmentService();
 module.exports = recruitmentService;
-
-// const recruitmentService = new RecruitmentService();
-
-// module.exports = {
-//   RecruitmentService,
-//   recruitmentService
-// };

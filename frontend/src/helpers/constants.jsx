@@ -107,6 +107,22 @@ export const SETTINGS_ENDPOINTS = {
   changePassword: (data) => API.post('/settings/change-password', data),
 };
 
+export const TICKET_ENDPOINTS = {
+  get: '/tickets',
+  getById: (id) => `/tickets/${id}`,
+  create: '/tickets',
+  update: (id) => `/tickets/${id}`,
+  delete: (id) => `/tickets/${id}`,
+  statistics: '/tickets/statistics',
+  escalate: (id) => `/tickets/${id}/escalate`,
+  resolve: (id) => `/tickets/${id}/resolve`,
+  close: (id) => `/tickets/${id}/close`,
+  assign: (id) => `/tickets/${id}/assign`,
+  comments: (id) => `/tickets/${id}/comments`,
+  bulk: '/tickets/bulk',
+  export: '/tickets/export',
+};
+
 // Companies API
 export const COMPANY_ENDPOINTS = {
   getCompanies: (params) => API.get('/companies', { params }),
@@ -386,6 +402,18 @@ export const RECRUITMENT_API = {
 
   // Get document URLs for an application
   getDocumentUrls: (applicationId) => API.get(RECRUITMENT_ENDPOINTS.getDocuments(applicationId)),
+
+  viewDocument: async (s3Key, isGoogleDoc = false) => {
+    try {
+      const response = await API.get(`/recruitment/documents/view/${encodeURIComponent(s3Key)}`, {
+        params: { isGoogleDoc }
+      });
+      return response;
+    } catch (error) {
+      console.error('Error viewing document:', error);
+      throw error;
+    }
+  },
 
   // Get download URL for a specific document
   getDownloadUrl: (s3Key, isGoogleDoc) =>

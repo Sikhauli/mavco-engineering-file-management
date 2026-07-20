@@ -46,6 +46,7 @@ import TestManagement from './pages/learner/TestManagement.jsx'
 import ExamManagement from './pages/learner/ExamBuilder'
 import LearnerTest from './pages/LearnerManagement/LearnerExam.jsx'
 import OnboardingLearners from './pages/Applications/RegisterPage.tsx'
+import Ticket from './pages/ticket'
 
 // Employee Component
 import TaskManagement from './pages/EmployeeManagement/TaskManagement.jsx'
@@ -135,6 +136,10 @@ const router = createBrowserRouter([
       {
         path: "recruitment",
         element: <Applications />,
+      },
+      {
+        path: "ticket",
+        element: <Ticket />,
       },
       {
         path: "payroll",

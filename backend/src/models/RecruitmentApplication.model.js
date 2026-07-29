@@ -13,7 +13,8 @@ const UploadedDocumentSchema = new Schema({
 // RecruitmentApplication.model.js - Update required fields
 const RecruitmentApplicationSchema = new mongoose.Schema({
   // Personal Information
-  fullNames: { type: String, required: true, trim: true },
+  name: { type: String, required: true, trim: true },
+  surname: { type: String, required: true, trim: true },
   idNumber: { type: String, required: true, unique: true, trim: true },
   age: { type: Number, min: 16, max: 100 },
   gender: { type: String, enum: ['Male', 'Female', 'Non-binary', 'Prefer not to say'] },
@@ -39,8 +40,8 @@ const RecruitmentApplicationSchema = new mongoose.Schema({
   
   // Programme Choices
   programmeChoices: [{
-    choice: { type: String, required: true },
-    trade: { type: String, enum: ['Plumbing', 'Plastering', 'Carpentry', 'Bricklaying', 'Electrical'] },
+    choice: { type: String, required: false },
+    trade: { type: String, enum: ['', 'Plumbing', 'Plastering', 'Carpentry', 'Bricklaying', 'Electrical'] },
     learnership: { type: Boolean, default: false },
     apprenticeship: { type: Boolean, default: false }
   }],

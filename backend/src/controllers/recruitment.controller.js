@@ -1,5 +1,7 @@
 const recruitmentService = require('../services/recruitment.service');
 const sendEmail = require("../utils/emailHandler");
+const smsService = require('../services/smsService');
+const smsTemplates = require('../utils/smsTemplates');
 const { invitationTemplate } = require("../utils/emailTemplate");
 
 const {
@@ -46,7 +48,7 @@ class RecruitmentController {
     }
   
     // Validate required fields
-    const requiredFields = ['fullNames', 'idNumber', 'signature', 'date'];
+    const requiredFields = ['name', 'surname', 'idNumber', 'signature', 'date'];
     const missingFields = requiredFields.filter(field => !formData[field]);
     
     if (missingFields.length > 0) {
@@ -357,11 +359,12 @@ class RecruitmentController {
       });
     }
   }
-  
+
   async sendInvitation(req, res) {
     try {
-      const { applicationId, email, name, programme, message } = req.body;
+      const { applicationId, email, name, programme, phoneNumber, message } = req.body;
 
+      // Validate required fields
       if (!applicationId || !email || !name) {
         return res.status(400).json({
           success: false,
@@ -369,7 +372,7 @@ class RecruitmentController {
         });
       }
 
-      // Get the application to verify it exists and has correct status
+      // Get the application
       const application = await recruitmentService.getApplicationById(applicationId);
       
       if (!application) {
@@ -379,21 +382,96 @@ class RecruitmentController {
         });
       }
 
-      sendEmail(
-        email,
-        "Congratulations! You have been accepted into our programme.",
-        invitationTemplate(email, name, programme, applicationId)
-      );
+      // Track communication results
+      const communications = {
+        email: { sent: false, recipient: email },
+        sms: { sent: false, recipient: phoneNumber || 'Not provided' }
+      };
 
+      // 1. Send Email
+      try {
+        await sendEmail(
+          email,
+          "Congratulations! You have been accepted into our programme.",
+          invitationTemplate(email, name, programme, applicationId)
+        );
+        communications.email.sent = true;
+        communications.email.status = 'delivered';
+        console.log(`✅ Email sent to ${email}`);
+      } catch (emailError) {
+        console.error('❌ Email sending failed:', emailError);
+        communications.email.error = emailError.message;
+        
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to send invitation email',
+          error: emailError.message,
+          communications
+        });
+      }
+
+      // 2. Send SMS (only if phone number is provided)
+      if (!phoneNumber) {
+        try {
+          console.log(`📱 Attempting to send SMS to ${phoneNumber}`);
+          const smsMessage = message || smsTemplates.invitation(name, programme, email);
+          // Use the SMS service to send invitation
+          const smsResult = await smsService.sendInvitationSMS(
+            phoneNumber,
+            name,
+            programme,
+            email,
+            smsMessage // Custom message if provided
+          );
+
+          communications.sms = {
+            sent: smsResult.success,
+            messageSid: smsResult.messageSid,
+            status: smsResult.status,
+            to: smsResult.to,
+            ...(smsResult.success ? {} : { 
+              error: smsResult.error, 
+              code: smsResult.code 
+            })
+          };
+
+          if (smsResult.success) {
+            console.log(`✅ SMS sent successfully to ${phoneNumber}`);
+          } else {
+            console.error('❌ SMS failed:', smsResult.error);
+          }
+
+        } catch (smsError) {
+          console.error('❌ SMS sending error:', smsError);
+          communications.sms = {
+            sent: false,
+            error: smsError.message,
+            code: smsError.code
+          };
+          // Don't throw - email was already sent
+        }
+      }
+
+      // 3. Return response
       return res.status(200).json({
         success: true,
-        message: 'Invitation email sent successfully',
+        message: 'Invitation processed successfully',
+        data: {
+          applicationId,
+          communications,
+          summary: {
+            emailDelivered: communications.email.sent,
+            smsDelivered: communications.sms.sent || false,
+            totalDelivered: [communications.email.sent, communications.sms.sent].filter(Boolean).length
+          }
+        }
       });
+
     } catch (err) {
-      console.error('Error sending invitation:', err);
+      console.error('❌ Error in sendInvitation:', err);
       return res.status(500).json({
         success: false,
-        message: err.message || 'Failed to send invitation email'
+        message: err.message || 'Failed to send invitation'
       });
     }
   }

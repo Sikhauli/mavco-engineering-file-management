@@ -47,7 +47,8 @@ import "react-confirm-alert/src/react-confirm-alert.css";
 // Types
 interface Application {
   _id: string;
-  fullNames: string;
+  name: string;
+  surname: string;
   idNumber: string;
   age: number;
   gender: string;
@@ -437,7 +438,7 @@ const ViewApplicationModal = ({ application, onClose, onStatusUpdate, actionLoad
               <FiUserCheck size={12} /> Personal Information
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InfoRow label="Full Names" value={application.fullNames} />
+              <InfoRow label="Full Names" value={`${application.name} ${application.surname}`} />
               <InfoRow label="ID Number" value={application.idNumber} />
               <InfoRow label="Age" value={application.age} />
               <InfoRow label="Gender" value={application.gender} />
@@ -738,8 +739,9 @@ const HRRecruitmentDashboard = () => {
           
           await RECRUITMENT_API.sendInvitation({
             applicationId: application._id,
-            email: application.email || application.contactPhone, // Use email first, fallback to phone
-            name: application.fullNames,
+            email: application.email,
+            phoneNumber:  application.contactPhone,
+            name: `${application.name} ${application.surname}`,
             programme: programme,
             trade: application.programmeChoices?.[0]?.trade || ''
           });
@@ -794,7 +796,7 @@ const HRRecruitmentDashboard = () => {
   ];
 
   const exportData = applications.map(app => ({
-    'Full Names': app.fullNames,
+    'Full Names': `${app.name} ${app.surname}`,
     'ID Number': app.idNumber,
     'Phone': app.contactPhone,
     'Email': app.email,
@@ -966,12 +968,12 @@ const HRRecruitmentDashboard = () => {
                           <div className="flex items-center gap-2">
                             <div className="relative">
                               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center text-white font-medium text-xs shadow-sm uppercase">
-                                {app.fullNames.charAt(0)}
+                                {`${app.name?.charAt(0) ?? ''}${app.surname?.charAt(0) ?? ''}`}
                               </div>
                             </div>
                             <div>
                               <div className="text-xs font-medium text-slate-800 capitalize">
-                                {app.fullNames}
+                                {`${app.name} ${app.surname}`}
                               </div>
                               <div className="text-xxs text-slate-400">
                                 {app.age} yrs, {app.gender}
@@ -1077,12 +1079,12 @@ const HRRecruitmentDashboard = () => {
                     <div className="flex items-center gap-3">
                       <div className="relative">
                         <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center text-white font-semibold text-base shadow-md">
-                          {app.fullNames.charAt(0)}
+                          {`${app.name?.charAt(0) ?? ''}${app.surname?.charAt(0) ?? ''}`}
                         </div>
                       </div>
                       <div>
                         <h4 className="text-sm font-semibold text-slate-800 capitalize">
-                          {app.fullNames}
+                          {`${app.name} ${app.surname}`}
                         </h4>
                         <p className="text-xxs text-slate-400 mt-0.5">ID: {app.idNumber.slice(-6)}</p>
                       </div>

@@ -29,9 +29,7 @@ const validateTicket = [
   body('reporter.email').isEmail().withMessage('Valid email is required'),
   body('reporter.contactNumber').notEmpty().withMessage('Contact number is required'),
   body('issue.description').notEmpty().withMessage('Issue description is required'),
-  body('issue.whatHappened').notEmpty().withMessage('What happened is required'),
   body('issue.expectedOutcome').notEmpty().withMessage('Expected outcome is required'),
-  body('issue.actualOutcome').notEmpty().withMessage('Actual outcome is required'),
   body('frequency').isIn(['once', 'sometimes', 'everytime']).withMessage('Invalid frequency'),
   body('priority').isIn(['P1', 'P2', 'P3', 'P4']).withMessage('Invalid priority'),
 ];

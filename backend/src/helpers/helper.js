@@ -672,6 +672,23 @@ function calculateNextPaymentDate(paymentDay) {
   return paymentDate;
 }
 
+function normalizePhoneNumber(phone) {
+  // Remove spaces, dashes, parentheses
+  phone = phone.replace(/[\s()-]/g, "");
+
+  // Already in E.164 format
+  if (phone.startsWith("+27")) {
+    return phone;
+  }
+
+  // Local South African number: 0713459503 -> +27713459503
+  if (phone.startsWith("0")) {
+    return `+27${phone.slice(1)}`;
+  }
+
+  return phone;
+}
+
 module.exports = {
   getLoggedinUser,
   isSuperAdmin,
@@ -686,5 +703,6 @@ module.exports = {
   formatDate,
   generatePayrollExcel,
   calculateNextPaymentDate,
-  generateEmployeePdfPayslip
+  generateEmployeePdfPayslip,
+  normalizePhoneNumber
 };

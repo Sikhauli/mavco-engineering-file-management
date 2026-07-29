@@ -39,14 +39,16 @@ import { RECRUITMENT_API, getAxiosError } from './helper'
 
 // --- Types ---
 interface FormData {
-  fullNames: string;
+  // Changed from fullNames to split name fields
+  name: string;        // First/Given name
+  surname: string;     // Last name/Family name
   idNumber: string;
   age: string;
   gender: string;
   physicalAddress: string;
-  contactPhone: string;  // Changed from contactTelephone
-  email: string;         // New field
-  alternativePhone: string; // Changed from alternativeContact
+  contactPhone: string;
+  email: string;
+  alternativePhone: string;
   highestEducation: string;
   nextOfKin: string;
   nextOfKinRelationship: string;
@@ -56,7 +58,7 @@ interface FormData {
   qualificationCompanyDetails: string;
   programmeChoices: Array<{
     choice: string;
-    trade: string;  // New field for trade selection
+    trade: string;
     learnership: boolean;
     apprenticeship: boolean;
   }>;
@@ -74,6 +76,7 @@ interface UploadedFile {
   file: File;
   status: 'uploading' | 'uploaded' | 'error';
   progress: number;
+  previewUrl?: string; // Added for view functionality
 }
 
 // --- Constants ---
@@ -100,18 +103,31 @@ const educationLevels = [
 ];
 
 const initialFormData: FormData = {
-  fullNames: '', idNumber: '', age: '', gender: '',
-  physicalAddress: '', contactPhone: '', email: '', alternativePhone: '',
-  highestEducation: '', nextOfKin: '', nextOfKinRelationship: '',
-  nextOfKinContact: '', currentInvolvement: '', currentInvolvementOther: '',
+  name: '',           // Changed from fullNames
+  surname: '',        // New field
+  idNumber: '', 
+  age: '', 
+  gender: '',
+  physicalAddress: '', 
+  contactPhone: '', 
+  email: '', 
+  alternativePhone: '',
+  highestEducation: '', 
+  nextOfKin: '', 
+  nextOfKinRelationship: '',
+  nextOfKinContact: '', 
+  currentInvolvement: '', 
+  currentInvolvementOther: '',
   qualificationCompanyDetails: '',
   programmeChoices: [
     { choice: '1', trade: '', learnership: false, apprenticeship: false },
     { choice: '2', trade: '', learnership: false, apprenticeship: false },
     { choice: '3', trade: '', learnership: false, apprenticeship: false }
   ],
-  selectionReasons: '', documentsAttached: false,
-  signature: '', date: ''
+  selectionReasons: '', 
+  documentsAttached: false,
+  signature: '', 
+  date: ''
 };
 
 const ALLOWED_FILE_TYPES = [
@@ -340,8 +356,8 @@ const TextArea = ({ label, name, value, onChange, placeholder = '', rows = 3 }: 
   </div>
 );
 
-// File Upload
-const FileUploadArea = ({ uploadedFiles, onFileAdd, onFileRemove }: any) => {
+// Updated File Upload with View functionality
+const FileUploadArea = ({ uploadedFiles, onFileAdd, onFileRemove, onFileView }: any) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -384,21 +400,107 @@ const FileUploadArea = ({ uploadedFiles, onFileAdd, onFileRemove }: any) => {
               exit={{ opacity: 0, x: 8 }}
               className="flex items-center justify-between p-1.5 bg-slate-900/40 border border-slate-800/60 rounded-md"
             >
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
                 <FileCheck className="w-3 h-3 text-emerald-500/70 shrink-0" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-[10px] text-slate-300 truncate">{file.name}</p>
                   <p className="text-[9px] text-slate-600">{formatSize(file.size)}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => onFileRemove(file.id)} className="p-0.5 hover:bg-slate-800 rounded transition-colors shrink-0">
-                <X className="w-3 h-3 text-slate-500 hover:text-red-400" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {/* View Button */}
+                <button 
+                  type="button" 
+                  onClick={() => onFileView(file)} 
+                  className="p-0.5 hover:bg-slate-800 rounded transition-colors"
+                  title="View document"
+                >
+                  <Eye className="w-3 h-3 text-slate-400 hover:text-blue-400" />
+                </button>
+                {/* Remove Button */}
+                <button 
+                  type="button" 
+                  onClick={() => onFileRemove(file.id)} 
+                  className="p-0.5 hover:bg-slate-800 rounded transition-colors"
+                  title="Remove file"
+                >
+                  <X className="w-3 h-3 text-slate-500 hover:text-red-400" />
+                </button>
+              </div>
             </motion.div>
           ))}
         </div>
       )}
     </div>
+  );
+};
+
+// File Preview Modal Component
+const FilePreviewModal = ({ file, onClose }: { file: UploadedFile | null; onClose: () => void }) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (file) {
+      const url = URL.createObjectURL(file.file);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [file]);
+
+  if (!file || !previewUrl) return null;
+
+  const isImage = file.type.startsWith('image/');
+  const isPDF = file.type === 'application/pdf';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        className="bg-slate-900 rounded-xl border border-slate-800 max-w-4xl w-full max-h-[90vh] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between p-3 border-b border-slate-800">
+          <div className="flex items-center gap-2 min-w-0">
+            <File className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-xs text-slate-200 truncate">{file.name}</span>
+            <span className="text-[10px] text-slate-500">({(file.size / 1024).toFixed(0)} KB)</span>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-slate-800 rounded transition-colors">
+            <X className="w-4 h-4 text-slate-400" />
+          </button>
+        </div>
+        <div className="p-4 overflow-auto max-h-[calc(90vh-60px)]">
+          {isImage && (
+            <img src={previewUrl} alt={file.name} className="max-w-full max-h-[70vh] object-contain mx-auto" />
+          )}
+          {isPDF && (
+            <iframe src={previewUrl} className="w-full h-[70vh] rounded" title={file.name} />
+          )}
+          {!isImage && !isPDF && (
+            <div className="flex flex-col items-center justify-center py-12 text-slate-500">
+              <File className="w-16 h-16 text-slate-700 mb-4" />
+              <p className="text-sm">Preview not available</p>
+              <p className="text-xs text-slate-600 mt-1">Download to view this file type</p>
+              <a 
+                href={previewUrl} 
+                download={file.name}
+                className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs rounded-md transition-colors"
+              >
+                Download File
+              </a>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
   );
 };
 
@@ -411,6 +513,7 @@ export default function RecruitmentLanding() {
   const [submitStatus, setSubmitStatus] = useState<{ type: 'success' | 'error' | ''; message: string }>({ type: '', message: '' });
   const [direction, setDirection] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+  const [previewFile, setPreviewFile] = useState<UploadedFile | null>(null);
 
   const today = new Date().toISOString().split('T')[0];
   const totalSteps = 7;
@@ -431,6 +534,18 @@ export default function RecruitmentLanding() {
   const handleProgrammeChoiceChange = (index: number, field: 'trade' | 'learnership' | 'apprenticeship', value: any) => {
     const updatedChoices = [...formData.programmeChoices];
     updatedChoices[index] = { ...updatedChoices[index], [field]: value };
+    setFormData(prev => ({ ...prev, programmeChoices: updatedChoices }));
+  };
+
+  // Updated to handle only 1 trade selection (first choice only)
+  const handleTradeSelection = (value: string) => {
+    const updatedChoices = formData.programmeChoices.map((choice, idx) => {
+      if (idx === 0) {
+        return { ...choice, trade: value };
+      }
+      // Clear other choices' trades when a main trade is selected
+      return { ...choice, trade: '' };
+    });
     setFormData(prev => ({ ...prev, programmeChoices: updatedChoices }));
   };
 
@@ -473,10 +588,15 @@ export default function RecruitmentLanding() {
     setUploadedFiles(prev => prev.filter(f => f.id !== id));
   };
 
+  const handleFileView = (file: UploadedFile) => {
+    setPreviewFile(file);
+  };
+
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
-        if (!formData.fullNames.trim()) { setSubmitStatus({ type: 'error', message: 'Full names required.' }); return false; }
+        if (!formData.name.trim()) { setSubmitStatus({ type: 'error', message: 'Name required.' }); return false; }
+        if (!formData.surname.trim()) { setSubmitStatus({ type: 'error', message: 'Surname required.' }); return false; }
         if (!formData.idNumber.trim()) { setSubmitStatus({ type: 'error', message: 'ID number required.' }); return false; }
         break;
       case 2:
@@ -488,9 +608,14 @@ export default function RecruitmentLanding() {
         }
         break;
       case 4:
-        const hasValidChoice = formData.programmeChoices.some(choice => choice.trade && (choice.learnership || choice.apprenticeship));
-        if (!hasValidChoice) { 
-          setSubmitStatus({ type: 'error', message: 'Please select at least one trade and programme type.' }); 
+        // Only check first choice for required trade and programme type
+        const firstChoice = formData.programmeChoices[0];
+        if (!firstChoice.trade) { 
+          setSubmitStatus({ type: 'error', message: 'Please select a trade.' }); 
+          return false; 
+        }
+        if (!firstChoice.learnership && !firstChoice.apprenticeship) { 
+          setSubmitStatus({ type: 'error', message: 'Please select at least one programme type.' }); 
           return false; 
         }
         break;
@@ -542,7 +667,8 @@ export default function RecruitmentLanding() {
     try {
       const submitFormData = new FormData();
       const cleanFormData = {
-        fullNames: formData.fullNames,
+        name: formData.name,
+        surname: formData.surname,
         idNumber: formData.idNumber,
         age: formData.age,
         gender: formData.gender,
@@ -607,12 +733,15 @@ export default function RecruitmentLanding() {
     <div className="space-y-3">
       <SectionLabel icon={User}>Personal Details</SectionLabel>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-        <Input label="Full Names" name="fullNames" value={formData.fullNames} onChange={handleTextChange} placeholder="Thabo M. Nkosi" required icon={User} />
+        <Input label="Name" name="name" value={formData.name} onChange={handleTextChange} placeholder="Thabo" required icon={User} />
+        <Input label="Surname" name="surname" value={formData.surname} onChange={handleTextChange} placeholder="Nkosi" required icon={User} />
         <Input label="ID Number" name="idNumber" value={formData.idNumber} onChange={handleTextChange} placeholder="000000 0000 000" required icon={Shield} />
         <Input label="Age" name="age" type="number" value={formData.age} onChange={handleTextChange} placeholder="24" />
-        <Select label="Gender" name="gender" value={formData.gender} onChange={handleTextChange} options={['Male', 'Female', 'Non-binary', 'Prefer not to say']} />
       </div>
-      <Input label="Physical Address" name="physicalAddress" value={formData.physicalAddress} onChange={handleTextChange} placeholder="Street, suburb, city, postal code" icon={MapPin} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <Select label="Gender" name="gender" value={formData.gender} onChange={handleTextChange} options={['Male', 'Female', 'Non-binary', 'Prefer not to say']} />
+        <Input label="Physical Address" name="physicalAddress" value={formData.physicalAddress} onChange={handleTextChange} placeholder="Street, suburb, city, postal code" icon={MapPin} />
+      </div>
     </div>
   );
 
@@ -668,67 +797,85 @@ export default function RecruitmentLanding() {
     </div>
   );
 
+  // Updated Step 4 - Only 1 trade selection with additional trade options in course selection
   const renderStep4 = () => (
     <div className="space-y-3">
       <SectionLabel icon={Target}>Programme Preferences</SectionLabel>
-      <div className="bg-slate-900/40 border border-slate-800/50 rounded-lg overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-slate-800/30 border-b border-slate-800/50">
-            <tr>
-              <th className="px-3 py-2 text-left text-[9px] font-semibold text-slate-500 uppercase tracking-wider">Priority</th>
-              <th className="px-3 py-2 text-left text-[9px] font-semibold text-slate-500 uppercase tracking-wider">Trade</th>
-              <th className="px-3 py-2 text-center text-[9px] font-semibold text-slate-500 uppercase tracking-wider">Learnership</th>
-              <th className="px-3 py-2 text-center text-[9px] font-semibold text-slate-500 uppercase tracking-wider">Apprenticeship</th>
-            </tr>
-          </thead>
-          <tbody>
-            {formData.programmeChoices.map((choice, idx) => (
-              <tr key={idx} className="border-b border-slate-800/30 last:border-0 hover:bg-slate-800/10 transition-colors">
-                <td className="px-3 py-2">
-                  <div className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center text-[10px] font-bold border border-blue-500/20">
-                    {choice.choice}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="relative">
-                    <select
-                      value={choice.trade}
-                      onChange={(e) => handleProgrammeChoiceChange(idx, 'trade', e.target.value)}
-                      className="w-full px-2 py-1 bg-slate-900/60 border border-slate-800 rounded-md focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500/60 outline-none text-[11px] text-slate-200 appearance-none cursor-pointer pr-6"
-                    >
-                      <option value="" className="bg-slate-900">Select Trade</option>
-                      {tradeOptions.map(trade => (
-                        <option key={trade} value={trade} className="bg-slate-900">{trade}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-600 pointer-events-none" />
-                  </div>
-                </td>
-                <td className="px-3 py-2 text-center">
-                  <input 
-                    type="checkbox" 
-                    checked={choice.learnership} 
-                    onChange={(e) => handleProgrammeChoiceChange(idx, 'learnership', e.target.checked)} 
-                    className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-800 text-blue-500 focus:ring-blue-500/30 cursor-pointer" 
-                  />
-                </td>
-                <td className="px-3 py-2 text-center">
-                  <input 
-                    type="checkbox" 
-                    checked={choice.apprenticeship} 
-                    onChange={(e) => handleProgrammeChoiceChange(idx, 'apprenticeship', e.target.checked)} 
-                    className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-800 text-blue-500 focus:ring-blue-500/30 cursor-pointer" 
-                  />
-                </td>
-              </tr>
+      
+      {/* Main Trade Selection - Only 1 trade */}
+      <div className="bg-slate-900/40 border border-slate-800/50 rounded-lg p-3">
+        <p className="text-[10px] text-slate-400 mb-2">Select your preferred trade <span className="text-red-500/80">*</span></p>
+        <div className="relative max-w-xs">
+          <select
+            value={formData.programmeChoices[0].trade}
+            onChange={(e) => handleTradeSelection(e.target.value)}
+            className="w-full px-3 py-2 bg-slate-900/60 border border-slate-800 rounded-md focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500/60 outline-none text-[11px] text-slate-200 appearance-none cursor-pointer pr-8"
+          >
+            <option value="" className="bg-slate-900">Select Trade</option>
+            {tradeOptions.map(trade => (
+              <option key={trade} value={trade} className="bg-slate-900">{trade}</option>
             ))}
-          </tbody>
-        </table>
+          </select>
+          <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600 pointer-events-none" />
+        </div>
       </div>
-      <p className="text-[9px] text-slate-600 flex items-center gap-1">
-        <Info className="w-2.5 h-2.5" />
-        Select a trade and at least one programme type per choice.
-      </p>
+
+      {/* Programme Type Selection for the selected trade */}
+      <div className="bg-slate-900/40 border border-slate-800/50 rounded-lg p-3">
+        <p className="text-[10px] text-slate-400 mb-2">Select programme type(s) for your chosen trade <span className="text-red-500/80">*</span></p>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input 
+              type="checkbox" 
+              checked={formData.programmeChoices[0].learnership} 
+              onChange={(e) => handleProgrammeChoiceChange(0, 'learnership', e.target.checked)} 
+              className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-800 text-blue-500 focus:ring-blue-500/30 cursor-pointer" 
+            />
+            <span className="text-[11px] text-slate-300">Learnership</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input 
+              type="checkbox" 
+              checked={formData.programmeChoices[0].apprenticeship} 
+              onChange={(e) => handleProgrammeChoiceChange(0, 'apprenticeship', e.target.checked)} 
+              className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-800 text-blue-500 focus:ring-blue-500/30 cursor-pointer" 
+            />
+            <span className="text-[11px] text-slate-300">Apprenticeship</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Additional Trade Options for Course Selection */}
+      <div className="bg-slate-900/40 border border-slate-800/50 rounded-lg p-3">
+        <p className="text-[10px] text-slate-400 mb-2">Additional trade options for course selection (optional)</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {formData.programmeChoices.slice(1).map((choice, idx) => {
+            const actualIdx = idx + 1;
+            return (
+              <div key={actualIdx} className="flex items-center gap-2 bg-slate-800/30 rounded-md px-3 py-2">
+                <span className="text-[9px] text-slate-500 font-medium">#{actualIdx + 1}</span>
+                <div className="relative flex-1">
+                  <select
+                    value={choice.trade}
+                    onChange={(e) => handleProgrammeChoiceChange(actualIdx, 'trade', e.target.value)}
+                    className="w-full px-2 py-1 bg-slate-900/60 border border-slate-800 rounded-md focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500/60 outline-none text-[10px] text-slate-200 appearance-none cursor-pointer pr-6"
+                  >
+                    <option value="" className="bg-slate-900">Additional Trade</option>
+                    {tradeOptions.map(trade => (
+                      <option key={trade} value={trade} className="bg-slate-900">{trade}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-600 pointer-events-none" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-[9px] text-slate-600 mt-2 flex items-center gap-1">
+          <Info className="w-2.5 h-2.5" />
+          Additional trades are for course selection purposes only
+        </p>
+      </div>
     </div>
   );
 
@@ -742,7 +889,12 @@ export default function RecruitmentLanding() {
   const renderStep6 = () => (
     <div className="space-y-3">
       <SectionLabel icon={Upload}>Document Upload</SectionLabel>
-      <FileUploadArea uploadedFiles={uploadedFiles} onFileAdd={handleFileAdd} onFileRemove={handleFileRemove} />
+      <FileUploadArea 
+        uploadedFiles={uploadedFiles} 
+        onFileAdd={handleFileAdd} 
+        onFileRemove={handleFileRemove}
+        onFileView={handleFileView}
+      />
       <div className="flex flex-wrap gap-1">
         {['CV / Resume', 'Certified ID', 'Qualifications'].map(tag => (
           <span key={tag} className="text-[9px] text-slate-600 bg-slate-900/60 px-2 py-0.5 rounded border border-slate-800/50">✓ {tag}</span>
@@ -774,7 +926,21 @@ export default function RecruitmentLanding() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <Input label="Signature (Full Name)" name="signature" value={formData.signature} onChange={handleTextChange} placeholder="Type your full name" required />
+        {/* Updated Signature field - Initials and Surname */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-medium text-slate-400">
+            Signature (Initials &amp; Surname) <span className="text-red-500/80">*</span>
+          </label>
+          <input 
+            type="text" 
+            name="signature" 
+            value={formData.signature} 
+            onChange={handleTextChange} 
+            placeholder="T.M. Nkosi" 
+            className="w-full px-2.5 py-1.5 bg-slate-900/60 border border-slate-800 rounded-md focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500/60 transition-all outline-none text-[11px] text-slate-200 placeholder:text-slate-700"
+          />
+          <p className="text-[8px] text-slate-600">Enter your initials and surname as your electronic signature</p>
+        </div>
         <div className="space-y-1">
           <label className="text-[10px] font-medium text-slate-400">Date <span className="text-red-500/80">*</span></label>
           <input type="date" name="date" value={formData.date} onChange={handleTextChange} max={today} className="w-full px-2.5 py-1.5 bg-slate-900/60 border border-slate-800 rounded-md focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500/60 outline-none text-[11px] text-slate-200 [color-scheme:dark]" />
@@ -794,6 +960,9 @@ export default function RecruitmentLanding() {
     { icon: Upload, label: 'Upload' },
     { icon: Shield, label: 'Declare' }
   ];
+
+  // Gender options - removed "Black", added "African"
+  const genderOptions = ['Male', 'Female', 'African', 'Coloured', 'Indian', 'White', 'Non-binary', 'Prefer not to say'];
 
   return (
     <>
@@ -1041,6 +1210,13 @@ export default function RecruitmentLanding() {
           </div>
         </div>
       </div>
+
+      {/* File Preview Modal */}
+      <AnimatePresence>
+        {previewFile && (
+          <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+        )}
+      </AnimatePresence>
     </>
   );
 }

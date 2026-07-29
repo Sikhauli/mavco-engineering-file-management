@@ -15,9 +15,7 @@ const ticketSchema = new mongoose.Schema({
   },
   issue: {
     description: { type: String, required: true },
-    whatHappened: { type: String, required: true },
     expectedOutcome: { type: String, required: true },
-    actualOutcome: { type: String, required: true },
   },
   systemInfo: {
     application: String,

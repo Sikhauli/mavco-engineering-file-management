@@ -189,17 +189,9 @@ const TicketDetails = ({ ticket, onBack, onEscalate, onResolve, onClose, onAddCo
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="font-medium uppercase tracking-wider text-xxs text-slate-400 mb-1">What happened</p>
-                  <p className="text-xs text-slate-600 leading-relaxed">{ticket.issue?.whatHappened}</p>
-                </div>
-                <div>
                   <p className="font-medium uppercase tracking-wider text-xxs text-slate-400 mb-1">Expected outcome</p>
                   <p className="text-xs text-slate-600 leading-relaxed">{ticket.issue?.expectedOutcome}</p>
                 </div>
-              </div>
-              <div>
-                <p className="font-medium uppercase tracking-wider text-xxs text-slate-400 mb-1">Actual outcome</p>
-                <p className="text-xs text-slate-600 leading-relaxed">{ticket.issue?.actualOutcome}</p>
               </div>
             </div>
           </motion.div>

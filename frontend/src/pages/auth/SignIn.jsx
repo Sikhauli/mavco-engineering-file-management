@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BarChart3, Eye, EyeOff, Fingerprint, FolderKanban, LockKeyhole, Mail, ShieldCheck, Users } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -25,7 +25,7 @@ export default function SignIn() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
 
-  const handleRoutes = (user) => {
+  const handleRoutes = useCallback((user) => {
     if (!user) return navigate("/");
     if (isAdmin(user)) return navigate("/dashboard");
     if (isHR(user)) return navigate("/hr/dashboard");
@@ -33,7 +33,7 @@ export default function SignIn() {
     if (isLearner(user)) return navigate("/students/dashboard");
     if (isEmployee(user)) return navigate("/employee/dashboard");
     enqueueSnackbar("Your account role does not have a configured workspace.", { variant: "warning" });
-  };
+  }, [enqueueSnackbar, navigate]);
 
   useEffect(() => {
     if (currentUser) {
@@ -51,7 +51,7 @@ export default function SignIn() {
       .catch(() => {})
       .finally(() => { if (active) dispatch(hideLoading()); });
     return () => { active = false; };
-  }, [currentUser, dispatch]);
+  }, [currentUser, dispatch, handleRoutes]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();

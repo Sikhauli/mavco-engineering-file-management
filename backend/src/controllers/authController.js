@@ -439,37 +439,42 @@ const logout = async (req, res) => {
 
 const authenticateUser = async (req, res) => {
   try {
-    const { TAST } = req.cookies;
+    const token = req.cookies?.TAST;
+    if (!token) return res.status(401).send("Session expired!");
 
-    if (!TAST) return res.status(401).send("Session expired!");
+    let decoded;
+    try {
+      decoded = JWT.verify(token, process.env.ACCESS_TOKEN);
+    } catch (_error) {
+      return res.status(401).send("Access denied. Please sign in again.");
+    }
 
-    //verify token
-    JWT.verify(TAST, process.env.ACCESS_TOKEN, (err, decoded) => {
-      if (err) {
-        return res.status(402).send("Access Denied!");
-      }
+    const allowedTypes = [
+      USERS.ADMIN,
+      USERS.SUPER_ADMIN,
+      USERS.EMPLOYEE,
+      USERS.FINANCE,
+      USERS.HR,
+      USERS.LEARNER,
+    ];
+    if (!allowedTypes.includes(String(decoded.type || "").toUpperCase())) {
+      return res.status(403).send("Access denied.");
+    }
 
-      if (
-        decoded.type !== USERS.ADMIN &&
-        decoded.type !== USERS.SUPER_ADMIN &&
-        decoded.type !== USERS.EMPLOYEE &&
-        decoded.type !== USERS.FINANCE &&
-        decoded.type !== USERS.HR 
-      )
-        return res.status(403).send("Access denied.");
+    const isLearnerAccount = String(decoded.type || "").toUpperCase() === USERS.LEARNER;
+    const user = isLearnerAccount
+      ? await Learner.findById(decoded._id)
+      : await User.findById(decoded._id);
 
-      req.user = decoded;
-    });
+    if (!user) return res.status(401).send("Access denied. Please sign in again.");
 
-    const user = await User.findById(req.user?._id);
-
-    if (!user) return res.status(402).send("Access Denied!");
-    //leave out password
-    const { password, ...others } = user._doc;
-
-    res.send({ ...others });
+    const safeUser = user.toObject();
+    delete safeUser.password;
+    delete safeUser.pwd;
+    delete safeUser.mfaSecret;
+    return res.status(200).json(safeUser);
   } catch (error) {
-    routeErrors(res, error, "User authentication failed!");
+    return routeErrors(res, error, "User authentication failed.");
   }
 };
 

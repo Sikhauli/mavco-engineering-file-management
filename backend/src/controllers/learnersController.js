@@ -321,7 +321,7 @@ async function registerLearner(req, res) {
       agreementCompletionDate: new Date(agreementCompletionDate),
       
       // Default password (ID number)
-      password: idNumber,
+      password: await bcrypt.hash(String(idNumber), BCRYPT_SALT),
       type: 'LEARNER',
       status: 'PENDING',
       editor: application?.editor,

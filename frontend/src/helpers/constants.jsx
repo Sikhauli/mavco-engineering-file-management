@@ -3,7 +3,7 @@ import axios from "axios";
 // Use the deployed API by default; VITE_API_URL can override this per environment.
 // Keep the trailing slash because API endpoint constants use relative paths such as "auth/login".
 const configuredApiUrl = import.meta.env.VITE_API_URL || "https://mavco-engineering-file-management.onrender.com/api/";
-export const API_URL = `${configuredApiUrl.replace(/\\/+$/, "")}/`
+export const API_URL = `${configuredApiUrl.replace(/\/+$/, "")}/`
 
 export const COMPANY_NAME = "Mavco Engineering";
 

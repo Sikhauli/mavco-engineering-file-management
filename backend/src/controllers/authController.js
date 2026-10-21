@@ -139,41 +139,41 @@ const confirmVerificationCode = async (req, res) => {
 
 const forgotPassword = async (req, res) => {
   try {
-    const user = await User.findOne({
-      email: req.body.email,
-    });
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = req.body?.password;
 
-    if (!user)
+    if (!email || typeof password !== "string" || password.length < 8) {
+      return res.status(400).send("A valid email and a password of at least 8 characters are required.");
+    }
+
+    const [employee, learner] = await Promise.all([
+      User.findOne({ email }),
+      Learner.findOne({ email }),
+    ]);
+    const account = employee || learner;
+
+    if (!account) {
       return res.status(401).send("No account exists with this email.");
+    }
 
-    if (user?.status?.toLowerCase() === "blocked")
-      return res
-        .status(401)
-        .send(
-          `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
-        );
+    const status = String(account.status || "").toUpperCase();
+    if (status === "BLOCKED") {
+      return res.status(403).send(`Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`);
+    }
+    if (status === "SUSPENDED") {
+      return res.status(403).send(`Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`);
+    }
 
-    if (user?.status?.toLowerCase() === "suspended")
-      return res
-        .status(401)
-        .send(
-          `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
-        );    
-
-    //Generate hashed password
     const salt = await bcrypt.genSalt(BCRYPT_SALT);
-    const hashedpassword = await bcrypt.hash(req.body.password, salt);
-    req.body.password = hashedpassword;
+    const hashedPassword = await bcrypt.hash(password, salt);
+    account.password = hashedPassword;
+    // Learner records historically used both password and pwd. Writing the canonical
+    // password field ensures the new credential takes precedence during sign-in.
+    await account.save();
 
-    await User.findByIdAndUpdate(
-      user?._id,
-      { password: req.body.password },
-      { new: true }
-    );
-
-    res.send("password updated successfully.");
+    return res.status(200).send("Password updated successfully.");
   } catch (error) {
-    routeErrors(res, error, "Unable to update your password");
+    return routeErrors(res, error, "Unable to update your password");
   }
 };
 
@@ -254,9 +254,11 @@ const login = async (req, res) => {
     }
 
     // Passwords must be stored as bcrypt hashes; never compare or return plain-text credentials.
-    const storedHash = user.password;
+    // Learner records may use the legacy `pwd` field; prefer the canonical
+    // password field when both exist (for example, after a password reset).
+    const storedHash = user.password || user.pwd;
     let passwordMatches = false;
-    if (typeof storedHash === "string" && storedHash.startsWith("$2")) {
+    if (typeof storedHash === "string" && /^\$2[aby]\$/.test(storedHash)) {
       passwordMatches = await bcrypt.compare(password, storedHash);
     }
 

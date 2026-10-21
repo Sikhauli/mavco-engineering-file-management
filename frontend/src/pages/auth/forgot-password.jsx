@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
-import { API, AUTH_ENDPOINTS, getAxiosError } from "../../helpers/constants";
+import { API, AUTH_ENDPOINTS, COMPANY_NAME, getAxiosError } from "../../helpers/constants";
 import { useDispatch } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { useSnackbar } from "notistack";
 import brandIcon from "../../assets/mavco_new_dark.png";
-import { COMPANY_NAME } from "../../helpers/constants";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");

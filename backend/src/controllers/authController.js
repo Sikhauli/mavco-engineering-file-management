@@ -227,6 +227,63 @@ const registerUser = async (req, res) => {
   }
 };
 
+const login = async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = req.body?.password;
+
+    if (!email || typeof password !== "string" || !password) {
+      return res.status(400).send("Email and password are required.");
+    }
+
+    const [employee, learner] = await Promise.all([
+      User.findOne({ email }),
+      Learner.findOne({ email }),
+    ]);
+    const user = employee || learner;
+    if (!user) {
+      return res.status(401).send("Invalid email or password.");
+    }
+
+    const status = String(user.status || "").toUpperCase();
+    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT"].includes(status)) {
+      return res.status(403).send("This account is not active. Contact Mavco Engineering for assistance.");
+    }
+    if ((user.loginAttempts || 0) >= MAX_LOGIN_ATTEMPTS) {
+      return res.status(403).send("Too many unsuccessful sign-in attempts. Contact Mavco Engineering for assistance.");
+    }
+
+    // Passwords must be stored as bcrypt hashes; never compare or return plain-text credentials.
+    const storedHash = user.password;
+    let passwordMatches = false;
+    if (typeof storedHash === "string" && storedHash.startsWith("$2")) {
+      passwordMatches = await bcrypt.compare(password, storedHash);
+    }
+
+    if (!passwordMatches) {
+      user.loginAttempts = (user.loginAttempts || 0) + 1;
+      await user.save();
+      return res.status(401).send("Invalid email or password.");
+    }
+
+    user.loginAttempts = 0;
+    if (employee && status === "PENDING") user.status = "ACTIVE";
+    await user.save();
+
+    const token = createToken(user, String(user.type || (learner ? "LEARNER" : "")).toUpperCase());
+    sendCookie(res, token);
+
+    const safeUser = user.toObject();
+    delete safeUser.password;
+    delete safeUser.pwd;
+    delete safeUser.mfaSecret;
+    return res.status(200).json(safeUser);
+  } catch (error) {
+    console.error("Password login error:", error);
+    return routeErrors(res, error, "Unable to sign in. Please try again.");
+  }
+};
+
 const sendOtp = async (req, res) => {
   try {
     const { email } = req.body;
@@ -422,7 +479,7 @@ module.exports = {
   registerUser,
   sendOtp,
   verifyOtp,
-  // login,
+  login,
   verifyEmail,
   forgotPassword,
   logout,

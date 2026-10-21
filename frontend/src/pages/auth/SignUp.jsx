@@ -1,661 +1,145 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from "react-router-dom";
-import {
-  API,
-  USER_ENDPOINTS,
-  COMPANY_NAME,
-  getAxiosError,
-  isAdmin,
-  isHR,
-  isFinance,
-  isLearner,
-  isEmployee
-} from "../../helpers/constants";
+import React, { useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight, BriefcaseBusiness, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { useDispatch } from "react-redux";
+import { useSnackbar } from "notistack";
+import { API, USER_ENDPOINTS, COMPANY_NAME, getAxiosError, isAdmin, isHR, isFinance, isLearner, isEmployee } from "../../helpers/constants";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { setUser } from "../../redux/slices/userSlice";
-import { useSnackbar } from "notistack";
-import { motion, AnimatePresence } from 'framer-motion';
+import brandIcon from "../../assets/mavco_new_dark.png";
 
-// Icons
-import {
-  FiUser,
-  FiMail,
-  FiLock,
-  FiEye,
-  FiEyeOff,
-  FiBriefcase,
-  FiPhone,
-  FiCheckCircle,
-  FiShield,
-  FiAward,
-  FiTrendingUp,
-  FiStar,
-  FiChevronRight,
-  FiUserCheck,
-  FiCalendar,
-  FiClock,
-  FiDollarSign,
-  FiHeart,
-  FiGift,
-  FiBookOpen,
-  FiUsers,
-  FiGlobe,
-  FiZap,
-  FiTarget,
-  FiActivity,
-  FiSun,
-  FiMoon,
-  FiCloud,
-  FiCpu,
-  FiCode,
-  FiServer,
-  FiDatabase,
-  FiLock as FiLockIcon,
-  FiKey,
-  FiShield as FiShieldIcon,
-  FiAlertCircle,
-  FiCheck,
-  FiX,
-  FiArrowRight,
-  FiArrowLeft
-} from 'react-icons/fi';
+const passwordChecks = [
+  { label: "At least 8 characters", test: (value) => value.length >= 8 },
+  { label: "One uppercase letter", test: (value) => /[A-Z]/.test(value) },
+  { label: "One number", test: (value) => /[0-9]/.test(value) },
+  { label: "One special character", test: (value) => /[^A-Za-z0-9]/.test(value) },
+];
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-      delayChildren: 0.1
-    }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: [0.25, 0.46, 0.45, 0.94]
-    }
-  }
-};
-
-// Floating Particles Background
-const FloatingParticle = ({ delay, size, left, top, color }) => (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ 
-      opacity: [0.1, 0.2, 0.1],
-      scale: [1, 1.2, 1],
-      x: [0, 30, 0],
-      y: [0, -30, 0]
-    }}
-    transition={{
-      duration: 12,
-      delay,
-      repeat: Infinity,
-      ease: "easeInOut"
-    }}
-    className={`absolute rounded-full ${color} blur-3xl`}
-    style={{
-      width: size,
-      height: size,
-      left: `${left}%`,
-      top: `${top}%`,
-      transform: 'translate(-50%, -50%)',
-      zIndex: 0
-    }}
-  />
-);
-
-// Stat Card Component
-const StatCard = ({ icon: Icon, value, label, color = "emerald" }) => {
-  const colors = {
-    emerald: "from-emerald-500 to-teal-500",
-    blue: "from-blue-500 to-cyan-500",
-    purple: "from-purple-500 to-pink-500",
-    amber: "from-amber-500 to-orange-500"
-  };
-
-  return (
-    <motion.div 
-      variants={itemVariants}
-      className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-4 hover:bg-white/10 transition-all"
-    >
-      <div className={`w-10 h-10 bg-linear-to-br ${colors[color]} rounded-lg flex items-center justify-center mb-3`}>
-        <Icon className="w-5 h-5 text-white" />
-      </div>
-      <div className="text-xl font-bold text-white">{value}</div>
-      <div className="text-xxs text-slate-400 mt-1">{label}</div>
-    </motion.div>
-  );
-};
-
-// Feature Pill Component
-const FeaturePill = ({ icon: Icon, text }) => (
-  <motion.div 
-    variants={itemVariants}
-    className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/20"
-  >
-    <Icon className="w-3 h-3 text-emerald-400" />
-    <span className="text-xxs font-medium text-white">{text}</span>
-  </motion.div>
-);
-
-// Testimonial Component
-const Testimonial = ({ quote, author, role, rating = 5 }) => (
-  <motion.div 
-    variants={itemVariants}
-    className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-5"
-  >
-    <div className="flex items-center gap-1 mb-3">
-      {[...Array(rating)].map((_, i) => (
-        <FiStar key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
-      ))}
-    </div>
-    <p className="text-xs text-slate-300 italic mb-4 leading-relaxed">"{quote}"</p>
-    <div className="flex items-center gap-3">
-      <div className="w-8 h-8 bg-linear-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
-        {author.split(' ').map(n => n[0]).join('')}
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-white">{author}</p>
-        <p className="text-xxs text-slate-400">{role}</p>
-      </div>
-    </div>
-  </motion.div>
-);
-
-function Onboarding() {
+export default function SignUp() {
+  const [formData, setFormData] = useState({ firstName: "", lastName: "", employeeNumber: "", phoneNumber: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    employeeNumber: '',
-    phoneNumber: '',
-    password: ''
-  });
   const [errors, setErrors] = useState({});
-  const [passwordStrength, setPasswordStrength] = useState(0);
-
-  const { enqueueSnackbar } = useSnackbar();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const searchParams = new URLSearchParams(location.search);
-  const email = searchParams.get('email');
-
-  // Password strength checker
-  const checkPasswordStrength = (password) => {
-    let strength = 0;
-    if (password.length >= 8) strength += 25;
-    if (/[A-Z]/.test(password)) strength += 25;
-    if (/[0-9]/.test(password)) strength += 25;
-    if (/[!@#$%^&*]/.test(password)) strength += 25;
-    setPasswordStrength(strength);
-  };
-
-  const onChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    setErrors(prev => ({ ...prev, [name]: '' }));
-
-    if (name === 'password') {
-      checkPasswordStrength(value);
-    }
-  };
+  const { enqueueSnackbar } = useSnackbar();
+  const email = new URLSearchParams(location.search).get("email")?.trim().toLowerCase() || "";
+  const checksPassed = useMemo(() => passwordChecks.filter((check) => check.test(formData.password)).length, [formData.password]);
 
   const handleRoutes = (user) => {
-    if (!user) return navigate("/");
-    switch (true) {
-      case isAdmin(user):
-        return navigate("/dashboard");
-      case isHR(user):
-        return navigate("/hr/dashboard");
-      case isFinance(user):
-        return navigate("/finance/dashboard");
-      case isLearner(user):
-        return navigate("/students/dashboard");
-      case isEmployee(user):
-        return navigate("/employee/dashboard");
-      default:
-        enqueueSnackbar("Unhandled user role", { variant: "warning" });
-    }
+    if (isAdmin(user)) return navigate("/dashboard");
+    if (isHR(user)) return navigate("/hr/dashboard");
+    if (isFinance(user)) return navigate("/finance/dashboard");
+    if (isLearner(user)) return navigate("/students/dashboard");
+    if (isEmployee(user)) return navigate("/employee/dashboard");
+    navigate("/auth/signin");
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = 'First name is required';
-    }
-
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
-    }
-
-    if (!formData.employeeNumber.trim()) {
-      newErrors.employeeNumber = 'Employee number is required';
-    }
-
-    if (!formData.phoneNumber.trim()) {
-      newErrors.phoneNumber = 'Phone number is required';
-    } else if (!formData.phoneNumber.startsWith('0')) {
-      newErrors.phoneNumber = 'Phone number must start with 0';
-    } else if (formData.phoneNumber.length !== 10) {
-      newErrors.phoneNumber = 'Phone number must be 10 digits';
-    }
-
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const onChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "" }));
   };
 
-  const submit = (e) => {
-    e.preventDefault();
+  const validate = () => {
+    const nextErrors = {};
+    if (!email) nextErrors.email = "This invitation link is missing an email address. Please open the invitation link again.";
+    if (formData.firstName.trim().length < 3) nextErrors.firstName = "Enter a first name with at least 3 characters.";
+    if (formData.lastName.trim().length < 3) nextErrors.lastName = "Enter a last name with at least 3 characters.";
+    if (!formData.employeeNumber.trim()) nextErrors.employeeNumber = "Enter your employee number.";
+    if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) nextErrors.phoneNumber = "Enter a 10-digit number starting with 0.";
+    if (checksPassed < 3 || formData.password.length < 8) nextErrors.password = "Choose a stronger password using at least 3 of the 4 checks below.";
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
-    if (!validateForm()) {
-      enqueueSnackbar('Please fix the errors in the form', { variant: "error" });
-      return;
-    }
-
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!validate()) return;
     setIsLoading(true);
     dispatch(showLoading());
-
-    const updatedUserData = {
-      ...formData,
-      email
-    };
-
-    API.post(USER_ENDPOINTS.onbording, updatedUserData)
-      .then((response) => {
-        dispatch(setUser(response));
-        enqueueSnackbar('Account created successfully!', { variant: "success" });
-        handleRoutes(response);
-      })
-      .catch((error) => {
-        enqueueSnackbar(getAxiosError(error), { variant: "error" });
-      })
-      .finally(() => {
-        setIsLoading(false);
-        dispatch(hideLoading());
+    try {
+      const response = await API.post(USER_ENDPOINTS.onbording, {
+        ...formData,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        employeeNumber: formData.employeeNumber.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        email,
       });
-  };
-
-  const getStrengthColor = () => {
-    if (passwordStrength < 50) return 'bg-red-500';
-    if (passwordStrength < 75) return 'bg-amber-500';
-    return 'bg-emerald-500';
-  };
-
-  const getStrengthText = () => {
-    if (passwordStrength < 50) return 'Weak';
-    if (passwordStrength < 75) return 'Medium';
-    return 'Strong';
+      dispatch(setUser(response));
+      enqueueSnackbar("Your account is ready. Welcome to Mavco.", { variant: "success" });
+      handleRoutes(response);
+    } catch (error) {
+      enqueueSnackbar(getAxiosError(error) || "We couldn't create your account. Please try again.", { variant: "error" });
+    } finally {
+      setIsLoading(false);
+      dispatch(hideLoading());
+    }
   };
 
   return (
-    <motion.div 
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-      className="min-h-screen bg-slate-950 font-sans relative overflow-hidden flex items-center justify-center "
-    >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
-        .text-xxs { font-size: 0.625rem; line-height: 0.875rem; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; }
-        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-      `}</style>
-
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-linear-to-br from-slate-950 via-slate-900 to-slate-950">
-        <FloatingParticle delay={0} size="600px" color="bg-emerald-500/10" left={20} top={30} />
-        <FloatingParticle delay={2} size="500px" color="bg-blue-500/10" left={80} top={60} />
-        <FloatingParticle delay={4} size="450px" color="bg-purple-500/10" left={40} top={80} />
-        <FloatingParticle delay={6} size="550px" color="bg-amber-500/10" left={70} top={20} />
-      </div>
-
-      {/* Grid Pattern Overlay */}
-      <div className="absolute inset-0 opacity-20" style={{
-        backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.03) 1px, transparent 0)`,
-        backgroundSize: '40px 40px'
-      }} />
-
-      {/* Main Content */}
-      <motion.div 
-        variants={containerVariants}
-        className="relative z-10 w-full max-w-7xl bg-slate-900/90 backdrop-blur-xl border border-slate-800/80 shadow-2xl overflow-hidden"
-      >
-        <div className="grid lg:grid-cols-2 min-h-175">
-          {/* Left Panel - Hero Section */}
-          <motion.div 
-            variants={itemVariants}
-            className="relative overflow-hidden p-8 lg:p-10 flex flex-col"
-          >
-            {/* Background Gradient */}
-            <div className="absolute inset-0 bg-linear-to-br from-emerald-600/20 to-teal-600/20" />
-            
-            <div className="relative z-10 flex-1 flex flex-col">
-              {/* Logo */}
-              <motion.div variants={itemVariants} className="flex items-center gap-3 mb-8">
-                <div className="w-10 h-10 bg-linear-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-xl shadow-emerald-500/20">
-                  <FiBriefcase className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-sm font-bold text-white">{COMPANY_NAME}</h1>
-                  <p className="text-xxs text-slate-400">Enterprise Platform</p>
-                </div>
-              </motion.div>
-
-              {/* Hero Text */}
-              <motion.div variants={itemVariants} className="mb-8">
-                <h2 className="text-2xl font-bold text-white mb-3 leading-tight capitalize">
-                  Start Your Journey with Us Today
-                </h2>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Complete your profile to access our comprehensive employee portal, 
-                  manage your benefits, and track your professional growth.
-                </p>
-              </motion.div>
-
-              {/* Feature Pills */}
-              <motion.div variants={itemVariants} className="flex flex-wrap gap-2 mb-8">
-                <FeaturePill icon={FiShieldIcon} text="Secure Platform" />
-                <FeaturePill icon={FiUsers} text="Team Collaboration" />
-                <FeaturePill icon={FiTrendingUp} text="Career Growth" />
-                <FeaturePill icon={FiHeart} text="Health Benefits" />
-                <FeaturePill icon={FiGift} text="Perks & Rewards" />
-                <FeaturePill icon={FiBookOpen} text="Learning Portal" />
-              </motion.div>
-
-              {/* Stats Grid */}
-              <motion.div variants={itemVariants} className="grid grid-cols-3 gap-3 mb-8">
-                <StatCard icon={FiUsers} value="500+" label="Employees" color="emerald" />
-                <StatCard icon={FiGlobe} value="15+" label="Countries" color="blue" />
-                <StatCard icon={FiAward} value="98%" label="Retention" color="purple" />
-              </motion.div>
-
-              {/* Testimonial */}
-              <motion.div variants={itemVariants} className="mt-auto">
-                <Testimonial 
-                  quote="The onboarding process was seamless. Within minutes I had access to all my employee benefits and could start managing my work life effectively."
-                  author="Sarah Chen"
-                  role="Senior Product Manager"
-                  rating={5}
-                />
-              </motion.div>
-
-              {/* Trust Badge */}
-              <motion.div variants={itemVariants} className="mt-4 flex items-center gap-2">
-                <FiShield className="w-3 h-3 text-emerald-400" />
-                <span className="text-xxs text-slate-400">256-bit encryption • SOC2 Type II • GDPR compliant</span>
-              </motion.div>
-            </div>
-          </motion.div>
-
-          {/* Right Panel - Form */}
-          <motion.div 
-            variants={itemVariants}
-            className="bg-slate-900 p-8 lg:p-10 border-l border-slate-800"
-          >
-            <div className="max-w-md mx-auto">
-              {/* Form Header */}
-              <motion.div variants={itemVariants} className="mb-6">
-                <h3 className="text-lg font-bold text-white mb-1">Create Account</h3>
-                <p className="text-xs text-slate-400">
-                  Complete your profile setup
-                </p>
-                <div className="mt-3 p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
-                  <div className="flex items-center gap-2">
-                    <FiMail className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs text-emerald-400">Account for: {email}</span>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Form */}
-              <form onSubmit={submit} className="space-y-4">
-                {/* First Name */}
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xxs font-medium text-slate-300 mb-1">
-                    First Name <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiUser className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={onChange}
-                      type="text"
-                      className={`w-full pl-9 pr-3 py-2.5 text-xs bg-slate-800/50 border ${
-                        errors.firstName ? 'border-red-500/50' : 'border-slate-700/50'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/50 transition text-white placeholder:text-slate-600`}
-                      placeholder="Enter your first name"
-                    />
-                  </div>
-                  {errors.firstName && (
-                    <p className="text-xxs text-red-400 mt-1 flex items-center gap-1">
-                      <FiAlertCircle className="w-3 h-3" />
-                      {errors.firstName}
-                    </p>
-                  )}
-                </motion.div>
-
-                {/* Last Name */}
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xxs font-medium text-slate-300 mb-1">
-                    Last Name <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiUser className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={onChange}
-                      type="text"
-                      className={`w-full pl-9 pr-3 py-2.5 text-xs bg-slate-800/50 border ${
-                        errors.lastName ? 'border-red-500/50' : 'border-slate-700/50'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/50 transition text-white placeholder:text-slate-600`}
-                      placeholder="Enter your last name"
-                    />
-                  </div>
-                  {errors.lastName && (
-                    <p className="text-xxs text-red-400 mt-1 flex items-center gap-1">
-                      <FiAlertCircle className="w-3 h-3" />
-                      {errors.lastName}
-                    </p>
-                  )}
-                </motion.div>
-
-                {/* Employee Number */}
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xxs font-medium text-slate-300 mb-1">
-                    Employee Number <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiBriefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      name="employeeNumber"
-                      value={formData.employeeNumber}
-                      onChange={onChange}
-                      type="text"
-                      className={`w-full pl-9 pr-3 py-2.5 text-xs bg-slate-800/50 border ${
-                        errors.employeeNumber ? 'border-red-500/50' : 'border-slate-700/50'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/50 transition text-white placeholder:text-slate-600`}
-                      placeholder="Enter employee number"
-                    />
-                  </div>
-                  {errors.employeeNumber && (
-                    <p className="text-xxs text-red-400 mt-1 flex items-center gap-1">
-                      <FiAlertCircle className="w-3 h-3" />
-                      {errors.employeeNumber}
-                    </p>
-                  )}
-                </motion.div>
-
-                {/* Phone Number */}
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xxs font-medium text-slate-300 mb-1">
-                    Phone Number <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiPhone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={onChange}
-                      type="tel"
-                      className={`w-full pl-9 pr-3 py-2.5 text-xs bg-slate-800/50 border ${
-                        errors.phoneNumber ? 'border-red-500/50' : 'border-slate-700/50'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/50 transition text-white placeholder:text-slate-600`}
-                      placeholder="e.g., 0712345678"
-                    />
-                  </div>
-                  {errors.phoneNumber && (
-                    <p className="text-xxs text-red-400 mt-1 flex items-center gap-1">
-                      <FiAlertCircle className="w-3 h-3" />
-                      {errors.phoneNumber}
-                    </p>
-                  )}
-                  <p className="text-xxs text-slate-500 mt-1">Must be 10 digits starting with 0</p>
-                </motion.div>
-
-                {/* Password */}
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xxs font-medium text-slate-300 mb-1">
-                    Password <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiLock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      name="password"
-                      value={formData.password}
-                      onChange={onChange}
-                      type={showPassword ? 'text' : 'password'}
-                      className={`w-full pl-9 pr-10 py-2.5 text-xs bg-slate-800/50 border ${
-                        errors.password ? 'border-red-500/50' : 'border-slate-700/50'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/50 transition text-white placeholder:text-slate-600`}
-                      placeholder="Create a password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
-                    >
-                      {showPassword ? <FiEyeOff className="w-3.5 h-3.5" /> : <FiEye className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-
-                  {/* Password Strength Indicator */}
-                  {formData.password && (
-                    <div className="mt-2 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 h-1 bg-slate-700 rounded-full overflow-hidden">
-                          <div 
-                            className={`h-full ${getStrengthColor()} transition-all duration-300`}
-                            style={{ width: `${passwordStrength}%` }}
-                          />
-                        </div>
-                        <span className="text-xxs text-slate-400 ml-2 min-w-[45px]">
-                          {getStrengthText()}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="flex items-center gap-1">
-                          <FiCheck className={`w-2.5 h-2.5 ${formData.password.length >= 8 ? 'text-emerald-400' : 'text-slate-600'}`} />
-                          <span className="text-xxs text-slate-500">8+ chars</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <FiCheck className={`w-2.5 h-2.5 ${/[A-Z]/.test(formData.password) ? 'text-emerald-400' : 'text-slate-600'}`} />
-                          <span className="text-xxs text-slate-500">Uppercase</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <FiCheck className={`w-2.5 h-2.5 ${/[0-9]/.test(formData.password) ? 'text-emerald-400' : 'text-slate-600'}`} />
-                          <span className="text-xxs text-slate-500">Number</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <FiCheck className={`w-2.5 h-2.5 ${/[!@#$%^&*]/.test(formData.password) ? 'text-emerald-400' : 'text-slate-600'}`} />
-                          <span className="text-xxs text-slate-500">Special</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {errors.password && (
-                    <p className="text-xxs text-red-400 mt-1 flex items-center gap-1">
-                      <FiAlertCircle className="w-3 h-3" />
-                      {errors.password}
-                    </p>
-                  )}
-                </motion.div>
-
-                {/* Terms Checkbox */}
-                <motion.div variants={itemVariants} className="flex items-start gap-2 pt-2">
-                  <input
-                    id="terms"
-                    type="checkbox"
-                    required
-                    className="w-4 h-4 mt-0.5 bg-slate-800/50 border-slate-700 rounded focus:ring-emerald-500/20 focus:border-emerald-500/50"
-                  />
-                  <label htmlFor="terms" className="text-xxs text-slate-400">
-                    I agree to the{' '}
-                    <a href="#" className="text-emerald-400 hover:text-emerald-300">Terms of Service</a>
-                    {' '}and{' '}
-                    <a href="#" className="text-emerald-400 hover:text-emerald-300">Privacy Policy</a>
-                  </label>
-                </motion.div>
-
-                {/* Submit Button */}
-                <motion.div variants={itemVariants} className="pt-4">
-                  <motion.button
-                    type="submit"
-                    disabled={isLoading}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full py-3 px-4 bg-linear-to-r from-emerald-600 to-teal-600 text-white text-xs font-medium rounded-lg shadow-lg shadow-emerald-600/20 hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Creating Account...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Create Account</span>
-                        <FiArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </motion.button>
-                </motion.div>
-
-                {/* Sign In Link */}
-                <motion.div variants={itemVariants} className="text-center">
-                  <p className="text-xxs text-slate-500">
-                    Already have an account?{' '}
-                    <a href="/" className="text-emerald-400 hover:text-emerald-300 font-medium">
-                      Sign in
-                    </a>
-                  </p>
-                </motion.div>
-              </form>
-            </div>
-          </motion.div>
+    <main className="min-h-screen bg-[#f5f7f5] text-slate-900 lg:grid lg:grid-cols-[0.95fr_1.05fr]">
+      <aside className="relative hidden min-h-screen overflow-hidden bg-[#102d25] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
+        <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.16) 1px, transparent 0)", backgroundSize: "28px 28px" }} />
+        <div className="relative z-10 flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-300/10"><img src={brandIcon} alt="" className="h-7 w-auto object-contain" /></span>
+          <span><span className="block text-lg font-bold tracking-tight">{COMPANY_NAME}</span><span className="block text-xs text-emerald-50/60">Enterprise workspace</span></span>
         </div>
-      </motion.div>
-    </motion.div>
+        <div className="relative z-10 mx-auto w-full max-w-xl py-12">
+          <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-emerald-100"><ShieldCheck className="h-4 w-4" /> A secure start to your workspace</span>
+          <h1 className="max-w-lg text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">Good work starts with <span className="text-emerald-300">a connected team.</span></h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-emerald-50/70">Set up your account to access the tools, documents and information you need—all in one place.</p>
+          <div className="mt-9 space-y-3">
+            {[["One connected workspace", "Your work essentials stay together."], ["Access that fits your role", "See the tools available to your account."], ["Security built in", "Your account is protected by secure sign-in."]].map(([title, description]) => (
+              <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-300/10 text-emerald-300"><Check className="h-4 w-4" /></span>
+                <span><span className="block text-sm font-semibold">{title}</span><span className="mt-1 block text-xs leading-5 text-emerald-50/65">{description}</span></span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="relative z-10 border-t border-white/10 pt-5 text-xs text-emerald-50/55">© {new Date().getFullYear()} {COMPANY_NAME}. Secure access for your team.</p>
+      </aside>
+
+      <section className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
+        <div className="pointer-events-none absolute -left-32 -top-28 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-36 -right-28 h-96 w-96 rounded-full bg-teal-100/80 blur-3xl" />
+        <div className="relative z-10 w-full max-w-[480px]">
+          <Link to="/auth/signin" className="mb-8 inline-flex items-center gap-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-800 shadow-lg shadow-emerald-900/15"><img src={brandIcon} alt="" className="h-6 w-auto object-contain" /></span>
+            <span><span className="block text-base font-bold tracking-tight text-slate-950">{COMPANY_NAME}</span><span className="block text-xs text-slate-500">Account setup</span></span>
+          </Link>
+          <div className="mb-6">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-sm"><span className="h-2 w-2 rounded-full bg-emerald-500" /> You’re almost there</div>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Create your account.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Confirm your details and choose a password to finish setting up your workspace.</p>
+          </div>
+          <form onSubmit={submit} className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_70px_-35px_rgba(15,23,42,0.28)] sm:p-8">
+            <div className="mb-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4">
+              <div className="flex items-center gap-3"><Mail className="h-4 w-4 shrink-0 text-emerald-800" /><div className="min-w-0"><p className="text-xs font-medium text-emerald-900">Invited email address</p><p className="mt-1 truncate text-sm font-semibold text-slate-800">{email || "Email missing from invitation"}</p></div></div>
+              {errors.email && <p role="alert" className="mt-2 text-xs text-rose-700">{errors.email}</p>}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><label htmlFor="firstName" className="mb-2 block text-sm font-medium text-slate-700">First name</label><div className="relative"><UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="firstName" name="firstName" autoComplete="given-name" required minLength={3} value={formData.firstName} onChange={onChange} placeholder="First name" className={`h-12 w-full rounded-xl border ${errors.firstName ? "border-rose-300" : "border-slate-200"} bg-slate-50/70 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10`} /></div>{errors.firstName && <p role="alert" className="mt-1.5 text-xs text-rose-700">{errors.firstName}</p>}</div>
+              <div><label htmlFor="lastName" className="mb-2 block text-sm font-medium text-slate-700">Last name</label><div className="relative"><UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="lastName" name="lastName" autoComplete="family-name" required minLength={3} value={formData.lastName} onChange={onChange} placeholder="Last name" className={`h-12 w-full rounded-xl border ${errors.lastName ? "border-rose-300" : "border-slate-200"} bg-slate-50/70 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10`} /></div>{errors.lastName && <p role="alert" className="mt-1.5 text-xs text-rose-700">{errors.lastName}</p>}</div>
+            </div>
+            <div className="mt-4"><label htmlFor="employeeNumber" className="mb-2 block text-sm font-medium text-slate-700">Employee number</label><div className="relative"><BriefcaseBusiness className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="employeeNumber" name="employeeNumber" autoComplete="off" required value={formData.employeeNumber} onChange={onChange} placeholder="Your employee number" className={`h-12 w-full rounded-xl border ${errors.employeeNumber ? "border-rose-300" : "border-slate-200"} bg-slate-50/70 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10`} /></div>{errors.employeeNumber && <p role="alert" className="mt-1.5 text-xs text-rose-700">{errors.employeeNumber}</p>}</div>
+            <div className="mt-4"><label htmlFor="phoneNumber" className="mb-2 block text-sm font-medium text-slate-700">Phone number</label><div className="relative"><Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="phoneNumber" name="phoneNumber" type="tel" inputMode="numeric" autoComplete="tel" required value={formData.phoneNumber} onChange={onChange} placeholder="071 234 5678" className={`h-12 w-full rounded-xl border ${errors.phoneNumber ? "border-rose-300" : "border-slate-200"} bg-slate-50/70 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10`} /></div>{errors.phoneNumber && <p role="alert" className="mt-1.5 text-xs text-rose-700">{errors.phoneNumber}</p>}<p className="mt-1.5 text-xs text-slate-500">Use 10 digits, starting with 0.</p></div>
+            <div className="mt-4"><div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="block text-sm font-medium text-slate-700">Create password</label><span className="text-xs text-slate-500">{checksPassed}/4 checks</span></div><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" required minLength={8} value={formData.password} onChange={onChange} placeholder="Create a strong password" className={`h-12 w-full rounded-xl border ${errors.password ? "border-rose-300" : "border-slate-200"} bg-slate-50/70 pl-10 pr-12 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10`} /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
+              <div className="mt-3 grid grid-cols-2 gap-2">{passwordChecks.map((check) => { const passed = check.test(formData.password); return <div key={check.label} className={`flex items-center gap-2 text-xs ${passed ? "text-emerald-700" : "text-slate-500"}`}><span className={`flex h-4 w-4 items-center justify-center rounded-full ${passed ? "bg-emerald-100" : "bg-slate-100"}`}><Check className="h-3 w-3" /></span>{check.label}</div>; })}</div>
+              {errors.password && <p role="alert" className="mt-1.5 text-xs text-rose-700">{errors.password}</p>}
+            </div>
+            <button type="submit" disabled={isLoading} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/20 disabled:cursor-not-allowed disabled:opacity-60">
+              {isLoading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />Creating your account…</> : <>Create account <ArrowRight className="h-4 w-4" /></>}
+            </button>
+            <div className="mt-5 flex items-start gap-3 rounded-xl bg-slate-50 px-3.5 py-3"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><p className="text-xs leading-5 text-slate-600">Your password is used to secure your account. Keep it private and never share it.</p></div>
+            <p className="mt-6 text-center text-sm text-slate-500">Already have an account? <Link to="/auth/signin" className="font-semibold text-emerald-800 hover:text-emerald-700 hover:underline">Sign in</Link></p>
+          </form>
+          <p className="mt-6 text-center text-xs text-slate-400">© {new Date().getFullYear()} {COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </section>
+    </main>
   );
 }
-
-export default Onboarding;

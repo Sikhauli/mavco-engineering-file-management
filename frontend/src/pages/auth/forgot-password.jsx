@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { KeyRound, Mail, ShieldCheck, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { API, AUTH_ENDPOINTS, getAxiosError } from "../../helpers/constants";
 import { AuthLayout, AuthField, AuthNotice, AuthButton, AuthLink, colorMap } from "./AuthUI";
@@ -8,6 +8,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPassword({ accent = "emerald" }) {
   const theme = colorMap[accent] || colorMap.emerald;
+  const navigate = useNavigate();
   const [stage, setStage] = useState("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -121,7 +122,7 @@ export default function ForgotPassword({ accent = "emerald" }) {
 
       {stage === "done" && <div className="space-y-5">
         <AuthNotice type="success" theme={theme}>{feedback?.message || "Password updated successfully."}</AuthNotice>
-        <AuthButton type="button" accent={accent} onClick={() => { window.location.assign("/auth/signin"); }}>Return to sign in</AuthButton>
+        <AuthButton type="button" accent={accent} onClick={() => navigate("/auth/signin")}>Return to sign in</AuthButton>
       </div>}
       {feedback && stage !== "done" && <div className="mt-4"><AuthNotice type={feedback.type} theme={theme}>{feedback.message}</AuthNotice></div>}
     </AuthLayout>

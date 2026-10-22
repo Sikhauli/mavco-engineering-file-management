@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { API, AUTH_ENDPOINTS, getAxiosError, isAdmin, isHR, isFinance, isLearner, isEmployee } from "../../helpers/constants";
 import { useDispatch, useSelector } from "react-redux";
+import { useSnackbar } from "notistack";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { setUser } from "../../redux/slices/userSlice";
 import { AuthLayout, AuthField, AuthNotice, AuthButton, AuthLink, colorMap } from "./AuthUI";
@@ -17,6 +18,7 @@ export default function SignIn({ accent = "emerald" }) {
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const dispatch = useDispatch();
+  const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
   const location = useLocation();
   const currentUser = useSelector((state) => state.user.value);
@@ -82,7 +84,7 @@ export default function SignIn({ accent = "emerald" }) {
       });
       const { password, ...user } = response || {};
       dispatch(setUser(user));
-      setFeedback({ type: "success", message: "Signed in successfully. Redirecting…" });
+      enqueueSnackbar("Signed in successfully.", { variant: "success" });
       handleRoutes(user);
     } catch (error) {
       setFeedback({ type: "error", message: getAxiosError(error) || "Invalid email or password." });

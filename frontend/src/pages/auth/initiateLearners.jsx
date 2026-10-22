@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { UserRound, Mail, LockKeyhole, Eye, EyeOff } from "lucide-react";
 import { API, LEARNER_ENDPOINTS, getAxiosError } from "../../helpers/constants";
 import { AuthLayout, AuthField, AuthNotice, AuthButton, AuthLink, colorMap } from "./AuthUI";

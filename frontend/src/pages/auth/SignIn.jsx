@@ -119,7 +119,7 @@ export default function SignIn({ accent = "emerald" }) {
         <AuthButton type="submit" accent={accent} loading={isLoading} disabled={isLoading}>Sign in securely <span aria-hidden="true">→</span></AuthButton>
       </form>
       <div className="mt-6 border-t border-white/10 pt-5 text-center text-sm text-slate-400">
-        Don’t have an employee invitation? <AuthLink to="/auth/onboarding" accent={accent}>Account onboarding</AuthLink>
+        Have an employee invitation? <AuthLink to="/auth/onboarding" accent={accent}>Account onboarding</AuthLink>
       </div>
     </AuthLayout>
   );

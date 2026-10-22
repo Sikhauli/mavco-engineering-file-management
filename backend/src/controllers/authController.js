@@ -684,43 +684,7 @@ const logout = async (req, res) => {
   return res.send("Logged out.");
 };
 
-const authenticateUser = async (req, res) => {
-  try {
-    const { TAST } = req.cookies;
-
-    if (!TAST) return res.status(401).send("Session expired!");
-
-    //verify token
-    JWT.verify(TAST, process.env.ACCESS_TOKEN, (err, decoded) => {
-      if (err) {
-        return res.status(402).send("Access Denied!");
-      }
-
-      if (
-        decoded.type !== USERS.ADMIN &&
-        decoded.type !== USERS.SUPER_ADMIN &&
-        decoded.type !== USERS.EMPLOYEE &&
-        decoded.type !== USERS.FINANCE &&
-        decoded.type !== USERS.HR 
-      )
-        return res.status(403).send("Access denied.");
-
-      req.user = decoded;
-    });
-
-    const user = await User.findById(req.user?._id);
-
-    if (!user) return res.status(402).send("Access Denied!");
-    //leave out password
-    const { password, ...others } = user._doc;
-
-    res.send({ ...others });
-  } catch (error) {
-    routeErrors(res, error, "User authentication failed!");
-  }
-};
-
-module.exports = {
+const authenticateUser = async (req, res) => {\n  try {\n    const token = req.cookies?.TAST;\n    if (!token) return res.status(401).send("Session expired!");\n\n    let decoded;\n    try {\n      decoded = JWT.verify(token, process.env.ACCESS_TOKEN);\n    } catch (error) {\n      return res.status(401).send("Access Denied!");\n    }\n\n    const allowedTypes = [USERS.ADMIN, USERS.SUPER_ADMIN, USERS.EMPLOYEE, USERS.FINANCE, USERS.HR, USERS.LEARNER];\n    if (!allowedTypes.includes(String(decoded.type || "").toUpperCase())) {\n      return res.status(403).send("Access denied.");\n    }\n\n    const [employee, learner] = await Promise.all([\n      User.findById(decoded._id),\n      Learner.findById(decoded._id)\n    ]);\n    const user = employee || learner;\n    if (!user) return res.status(401).send("Access Denied!");\n\n    const userObject = user.toObject();\n    delete userObject.password;\n    delete userObject.mfaSecret;\n    return res.status(200).send(userObject);\n  } catch (error) {\n    routeErrors(res, error, "User authentication failed!");\n  }\n};\n\nmodule.exports = {
   confirmVerificationCode,
   authenticateUser,
   registerUser,

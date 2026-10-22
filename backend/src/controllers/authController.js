@@ -137,7 +137,7 @@ const confirmVerificationCode = async (req, res) => {
   }
 };
 
-const forgotPassword = async (req, res) => {\n  try {\n    const rawEmail = typeof req.body?.email === "string" ? req.body.email.trim() : "";\n    const password = typeof req.body?.password === "string" ? req.body.password : "";\n    const validator = require("validator");\n    if (!validator.isEmail(rawEmail) || !password || password.length < 8) {\n      return res.status(400).send("A valid email and a password of at least 8 characters are required.");\n    }\n\n    const email = rawEmail.toLowerCase();\n    const emailQuery = { $expr: { $eq: [{ $toLower: "$email" }, email] } };\n    const [employee, learner] = await Promise.all([\n      User.findOne(emailQuery),\n      Learner.findOne(emailQuery)\n    ]);\n    const user = employee || learner;\n    if (!user) return res.status(401).send("Unable to reset password with the provided details.");\n\n    const status = String(user.status || "").toUpperCase();\n    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"].includes(status)) {\n      return res.status(401).send("Your account cannot reset its password. Contact Mavco Engineering for assistance.");\n    }\n\n    const salt = await bcrypt.genSalt(BCRYPT_SALT);\n    user.password = await bcrypt.hash(password, salt);\n    await user.save();\n    return res.send("password updated successfully.");\n  } catch (error) {\n    routeErrors(res, error, "Unable to update your password");\n  }\n};\n\n//Update login attempts
+const forgotPassword = async (req, res) => {\n  try {\n    const rawEmail = typeof req.body?.email === "string" ? req.body.email.trim() : "";\n    const password = typeof req.body?.password === "string" ? req.body.password : "";\n    const validator = require("validator");\n    if (!validator.isEmail(rawEmail) || !password || password.length < 8) {\n      return res.status(400).send("A valid email and a password of at least 8 characters are required.");\n    }\n\n    const email = rawEmail.toLowerCase();\n    const emailQuery = { $expr: { $eq: [{ $toLower: "$email" }, email] } };\n    const [employee, learner] = await Promise.all([\n      User.findOne(emailQuery),\n      Learner.findOne(emailQuery)\n    ]);\n    const user = employee || learner;\n    if (!user) return res.status(401).send("Unable to reset password with the provided details.");\n\n    const status = String(user.status || "").toUpperCase();\n    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT"].includes(status)) {\n      return res.status(401).send("Your account cannot reset its password. Contact Mavco Engineering for assistance.");\n    }\n\n    const salt = await bcrypt.genSalt(BCRYPT_SALT);\n    user.password = await bcrypt.hash(password, salt);\n    await user.save();\n    return res.send("password updated successfully.");\n  } catch (error) {\n    routeErrors(res, error, "Unable to update your password");\n  }\n};\n\n//Update login attempts
 const accessAttempts = (id, loginAttempts) => {
   User.findByIdAndUpdate(
     id,
@@ -226,7 +226,7 @@ const login = async (req, res) => {
     }
 
     const status = String(user.status || "").toUpperCase();
-    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"].includes(status)) {
+    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT"].includes(status)) {
       return res.status(403).json({ message: "This account cannot sign in. Contact Mavco Engineering for assistance." });
     }
 
@@ -502,7 +502,7 @@ const registerUser = async (req, res) => {
     }
 
     const status = String(user.status || "").toUpperCase();
-    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"].includes(status)) {
+    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT"].includes(status)) {
       return res.status(403).json({ message: "This account cannot sign in. Contact Mavco Engineering for assistance." });
     }
 

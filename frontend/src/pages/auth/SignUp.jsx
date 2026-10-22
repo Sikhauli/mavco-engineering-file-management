@@ -5,6 +5,7 @@ import { API, USER_ENDPOINTS, getAxiosError, isAdmin, isHR, isFinance, isLearner
 import { useDispatch } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";
 import { setUser } from "../../redux/slices/userSlice";
+import { useSnackbar } from "notistack";
 import { AuthLayout, AuthField, AuthNotice, AuthButton, AuthLink, colorMap } from "./AuthUI";
 
 const Onboarding = ({ accent = "emerald" }) => {
@@ -12,6 +13,7 @@ const Onboarding = ({ accent = "emerald" }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { enqueueSnackbar } = useSnackbar();
   const email = new URLSearchParams(location.search).get("email") || "";
   const [values, setValues] = useState({ firstName: "", lastName: "", employeeNumber: "", phoneNumber: "", password: "" });
   const [errors, setErrors] = useState({});
@@ -68,7 +70,7 @@ const Onboarding = ({ accent = "emerald" }) => {
         email: email.trim().toLowerCase()
       });
       dispatch(setUser(response));
-      setFeedback({ type: "success", message: "Your account has been created. Redirecting…" });
+      enqueueSnackbar("Your account has been created successfully.", { variant: "success" });
       handleRoutes(response);
     } catch (error) {
       setFeedback({ type: "error", message: getAxiosError(error) || "Unable to complete account setup." });

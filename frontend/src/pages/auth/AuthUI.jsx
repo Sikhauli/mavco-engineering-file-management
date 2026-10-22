@@ -68,7 +68,7 @@ export function AuthButton({ children, loading, disabled, accent = "emerald", ..
   );
 }
 
-export function AuthLink({ to, accent = "emerald", children, ...props }) {
+export function AuthLink({ to, accent = "emerald", children, className = "", ...props }) {
   const t = colorMap[accent] || colorMap.emerald;
-  return <Link to={to} className={`font-medium ${t.text} underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-white/30 rounded-sm`} {...props}>{children}</Link>;
+  return <Link to={to} className={`font-medium ${t.text} underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-white/30 rounded-sm ${className}`} {...props}>{children}</Link>;
 }

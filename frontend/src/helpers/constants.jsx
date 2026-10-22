@@ -21,6 +21,7 @@ export const AUTH_ENDPOINTS = {
   sendOtp: "auth/sendOtp",
   verifyOtp: "auth/verifyOtp",
   emailVerification: "auth/email-verification",
+  validateCode: "auth/validate-code",
   logout: "auth/logout",
   forgotPassword: "auth/forgot-password",
   authenticate: "/auth/authenticate",

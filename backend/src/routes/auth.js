@@ -1,5 +1,5 @@
 const {
-    // login,
+    login,
     sendOtp,
     verifyOtp,
     registerUser,
@@ -14,6 +14,8 @@ const {
   const router = require("express").Router();
   
   router.post("/register-user", registerUser);
+
+  router.post("/login", login);
 
   router.post("/sendOtp", sendOtp);
 

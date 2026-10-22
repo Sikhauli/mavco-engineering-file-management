@@ -247,7 +247,52 @@ const login = async (req, res) => {
     }
 
     const email = rawEmail.toLowerCase();
-    const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\const sendOtp = async (req, res) => {");
+    // $toLower makes lookup case-insensitive without interpolating user input into a regex.
+    const emailQuery = { $expr: { $eq: [{ $toLower: "$email" }, email] } };
+    const [employee, learner] = await Promise.all([
+      User.findOne(emailQuery),
+      Learner.findOne(emailQuery)
+    ]);
+    const user = employee || learner;
+
+    // Unknown emails and incorrect passwords intentionally share one response.
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+      if (user) {
+        user.loginAttempts = (user.loginAttempts || 0) + 1;
+        if (user.loginAttempts >= MAX_LOGIN_ATTEMPTS) user.status = "BLOCKED";
+        await user.save();
+      }
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    const status = String(user.status || "").toUpperCase();
+    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"].includes(status)) {
+      return res.status(403).json({ message: "This account cannot sign in. Contact Mavco Engineering for assistance." });
+    }
+
+    user.loginAttempts = 0;
+    if (employee && status === "PENDING") user.status = "ACTIVE";
+    await user.save();
+
+    // Preserve the existing TAST cookie, JWT payload and ten-hour expiry.
+    const token = createToken(user, user.type);
+    sendCookie(res, token, 10 * 60 * 60 * 1000);
+
+    const userObject = user.toObject();
+    delete userObject.password;
+    delete userObject.mfaSecret;
+    return res.status(200).json(userObject);
+  } catch (error) {
+    console.error("Login error:", error?.message || error);
+    return res.status(500).json({ message: "Unable to sign in right now. Please try again." });
+  }
+};
+
+// Manual smoke checklist: valid employee/admin and learner login; malformed/missing fields;
+// unknown email vs wrong password both return 401; repeated bad passwords increment attempts;
+// repeated auth requests remain governed by the existing /api/auth rate limiter.
+
+const sendOtp = async (req, res) => {");
     const emailQuery = { email: { $regex: `^${escapeRegex(email)}const bcrypt = require("bcrypt");
 const Otp = require("../models/Otp");
 const User = require("../models/user");

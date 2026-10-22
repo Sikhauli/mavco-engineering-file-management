@@ -227,6 +227,305 @@ const registerUser = async (req, res) => {
   }
 };
 
+
+const login = async (req, res) => {
+  try {
+    const rawEmail = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!rawEmail || !password) {
+      return res.status(400).json({ message: "Email and password are required." });
+    }
+
+    const validator = require("validator");
+    if (!validator.isEmail(rawEmail) || rawEmail.length > 254 || password.length < 8) {
+      return res.status(400).json({
+        message: !validator.isEmail(rawEmail) || rawEmail.length > 254
+          ? "Enter a valid email address."
+          : "Password must be at least 8 characters."
+      });
+    }
+
+    const email = rawEmail.toLowerCase();
+    const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\const sendOtp = async (req, res) => {");
+    const emailQuery = { email: { $regex: `^${escapeRegex(email)}const bcrypt = require("bcrypt");
+const Otp = require("../models/Otp");
+const User = require("../models/user");
+const Learner = require('../models/learner')
+const JWT = require("jsonwebtoken");
+const codeGenerator = require("generate-password");
+const EmailVerification = require("../models/EmailVerification");
+const { sendCookie, createToken, routeErrors, documentExists, generateOtp } = require("../helpers/helper");
+const sendEmail = require("../utils/emailHandler");
+const { emailVerificationTemplate, forgotPasswordEmailVerificationTemplate, minimalOtpTemplate } = require("../utils/emailTemplate");
+const {
+  USERS,
+  MAX_LOGIN_ATTEMPTS,
+  MAX_CONFIRM_EMAIL_ATTEMPTS,
+  BCRYPT_SALT,
+} = require("../utils/constants");
+
+require("dotenv").config();
+
+
+const verifyEmail = async (req, res) => {
+  try {
+    const { emails, companyCode } = req.body;
+
+    if (!Array.isArray(emails) || emails.length === 0) {
+      return res.status(400).send("No valid emails provided.");
+    }
+
+    for (const email of emails) {
+      const user = await User.findOne({ email });
+
+      if (user?.status?.toLowerCase() === "blocked") {
+        return res
+          .status(403)
+          .send(
+            `This email is blocked from proceeding with email verification process. Contact ${process.env.COMPANY_NAME} for help.`
+          );
+      }
+
+      const hashedCompanyCode = await bcrypt.hash(companyCode, BCRYPT_SALT);
+      await sendEmail(
+        email,
+        `Invited to create an account by ${process.env.COMPANY_NAME}`,
+        emailVerificationTemplate(hashedCompanyCode, "10 minutes")
+      );
+    }
+
+    return res.send(
+      `Email is successfully sent to provided emails.`
+    );
+  } catch (error) {
+    routeErrors(res, error, "Unable to send an email.");
+  }
+};
+
+const emailVerification = async (req, res) => {
+  try {
+    const code = codeGenerator.generate({
+      length: 6,
+      numbers: true,
+    });
+
+    const expiryCode = JWT.sign({ code }, process.env.ACCESS_TOKEN, {
+      expiresIn: "10m",
+    });
+
+    const user = await EmailVerification.findOne({
+      email: req.body.email,
+    });
+
+    if (user?.status?.toLowerCase() === "blocked") {
+      return res
+        .status(403)
+        .send(
+          `This email is blocked from proceeding with email verification process. Contact ${process.env.COMPANY_NAME} for help.`
+        );
+    }
+
+    if (user) {
+      const count = user?.numAttempts + 1;
+      const data =
+        count > MAX_CONFIRM_EMAIL_ATTEMPTS
+          ? { status: "blocked" }
+          : { numAttempts: count, code: expiryCode };
+
+      await EmailVerification.findByIdAndUpdate(user?._id, data, { new: true });
+    }
+
+    if (!user) {
+      const newRecord = new EmailVerification({
+        email: req.body.email,
+        code: expiryCode,
+      });
+      await newRecord.save();
+    }
+
+    if (user) {
+      user.code = expiryCode;
+      await user.save();
+    }
+
+    await sendEmail(
+      req.body.email,
+      "Email verification",
+      forgotPasswordEmailVerificationTemplate(code, "10 minutes")
+    );
+
+    return res.send(
+      `Verification code is successfully sent to ${req.body?.email}.`
+    );
+  } catch (error) {
+    routeErrors(res, error, "Unable to send an email.");
+  }
+};
+
+const confirmVerificationCode = async (req, res) => {
+  try {
+    const user = await EmailVerification.findOne({
+      email: req.body.email,
+    });
+
+    if (!user)
+      return res.send(`No valid Verification code sent to your email.`);
+
+    JWT.verify(user?.code, process.env.ACCESS_TOKEN, async (err, decoded) => {
+      if (err) return res.status(402).send("Invalid Varification code.");
+
+      if (req.body?.code === decoded?.code) {
+        await EmailVerification.findByIdAndDelete(user?._id);
+        return res.send({ code: decoded?.code });
+      } else {
+        return res.status(402).send("Invalid Varification code.");
+      }
+    });
+  } catch (error) {
+    routeErrors(res, error, "Unable to confirm the varification code.");
+  }
+};
+
+const forgotPassword = async (req, res) => {
+  try {
+    const user = await User.findOne({
+      email: req.body.email,
+    });
+
+    if (!user)
+      return res.status(401).send("No account exists with this email.");
+
+    if (user?.status?.toLowerCase() === "blocked")
+      return res
+        .status(401)
+        .send(
+          `Your account is blocked. Contact ${process.env.COMPANY_NAME} for help.`
+        );
+
+    if (user?.status?.toLowerCase() === "suspended")
+      return res
+        .status(401)
+        .send(
+          `Your account is suspended. Contact ${process.env.COMPANY_NAME} for help or wait for the suspension lift.`
+        );    
+
+    //Generate hashed password
+    const salt = await bcrypt.genSalt(BCRYPT_SALT);
+    const hashedpassword = await bcrypt.hash(req.body.password, salt);
+    req.body.password = hashedpassword;
+
+    await User.findByIdAndUpdate(
+      user?._id,
+      { password: req.body.password },
+      { new: true }
+    );
+
+    res.send("password updated successfully.");
+  } catch (error) {
+    routeErrors(res, error, "Unable to update your password");
+  }
+};
+
+//Update login attempts
+const accessAttempts = (id, loginAttempts) => {
+  User.findByIdAndUpdate(
+    id,
+    { loginAttempts: loginAttempts },
+    { new: true }
+  ).catch((error) => {
+    return console.log(error?.message);
+  });
+};
+
+const registerUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const employee = await User.findOne({
+      email: email,
+    })
+
+    if(employee){
+      return routeErrors(res, "", "User already exists with this email"); 
+    }
+
+    // Hash the password
+    const salt = await bcrypt.genSalt(BCRYPT_SALT);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new user
+    const newUser = new User({
+      ...req.body,
+      password: hashedPassword,
+      status: "ACTIVE",
+      loginAttempts: 0,
+    });
+
+    await newUser.save();
+
+    // Generate token
+    const token = createToken(newUser, newUser.type?.toLowerCase());
+    sendCookie(res, token);
+
+    // Don't send password
+    const { password: _, ...userWithoutPassword } = newUser._doc;
+
+    res.status(201).send(userWithoutPassword);
+  } catch (error) {
+    routeErrors(res, error, "Unable to register user.");
+  }
+};
+
+, $options: "i" } };
+
+    const [employee, learner] = await Promise.all([
+      User.findOne(emailQuery),
+      Learner.findOne(emailQuery)
+    ]);
+    const user = employee || learner;
+
+    // Keep account discovery private: unknown emails and incorrect passwords
+    // receive the same response.
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+      if (user) {
+        user.loginAttempts = (user.loginAttempts || 0) + 1;
+        if (user.loginAttempts >= MAX_LOGIN_ATTEMPTS) user.status = "BLOCKED";
+        await user.save();
+      }
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    const status = String(user.status || "").toUpperCase();
+    if (["BLOCKED", "SUSPENDED", "DROPPED-OUT", "COMPLETE"].includes(status)) {
+      return res.status(403).json({ message: "This account cannot sign in. Contact Mavco Engineering for assistance." });
+    }
+
+    user.loginAttempts = 0;
+    if (employee && status === "PENDING") user.status = "ACTIVE";
+    await user.save();
+
+    // Keep the existing TAST cookie, JWT payload and ten-hour expiry contract.
+    const token = createToken(user, user.type);
+    sendCookie(res, token, 10 * 60 * 60 * 1000);
+
+    const userObject = user.toObject();
+    delete userObject.password;
+    delete userObject.mfaSecret;
+    return res.status(200).json(userObject);
+  } catch (error) {
+    console.error("Login error:", error?.message || error);
+    return res.status(500).json({ message: "Unable to sign in right now. Please try again." });
+  }
+};
+
+// Manual smoke checklist:
+// - Valid employee/admin credentials and valid learner credentials set TAST and return a password-free user.
+// - Invalid email format / missing fields return 400.
+// - Unknown email and wrong password both return 401 with the same message.
+// - Repeated incorrect passwords increment loginAttempts and eventually block the account.
+// - Repeated auth requests still pass through the existing /api/auth rate limiter.
+
 const sendOtp = async (req, res) => {
   try {
     const { email } = req.body;
@@ -422,7 +721,7 @@ module.exports = {
   registerUser,
   sendOtp,
   verifyOtp,
-  // login,
+  login,
   verifyEmail,
   forgotPassword,
   logout,

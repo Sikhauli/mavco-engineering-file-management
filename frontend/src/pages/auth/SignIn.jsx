@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { API, AUTH_ENDPOINTS, getAxiosError, isAdmin, isHR, isFinance, isLearner, isEmployee } from "../../helpers/constants";
 import { useDispatch, useSelector } from "react-redux";
 import { hideLoading, showLoading } from "../../redux/slices/loadingSlice";

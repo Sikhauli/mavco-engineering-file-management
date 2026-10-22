@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { KeyRound, Mail, ShieldCheck, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { API, AUTH_ENDPOINTS, getAxiosError } from "../../helpers/constants";
-import { AuthLayout, AuthField, AuthNotice, AuthButton, AuthLink, colorMap } from "./AuthUI";
+import { AuthLayout, AuthField, AuthNotice, AuthButton, colorMap } from "./AuthUI";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
